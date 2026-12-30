@@ -211,8 +211,10 @@ export function filmDress(ch, name) {
   window.__filmDbg.hemY = +window.__hemY.toFixed(3);
   window.__filmDbg.H = +m.H.toFixed(3);
   // the cloth has a tone of its own: at #f6f1e2 a white mundu in daylight clipped to paper with no folds
-  const LOOK = { cloth: '#c3b795', border: '#a8842e', mundu: true, shoe: '#3a2a1e' };
-  if (look.woman) addSetMundu(ch.root, { ...LOOK, pallu: false, fit: true });
+  const LOOK = { cloth: '#c3b795', border: '#a8842e', mundu: true, shoe: '#3a2a1e', skin: look.woman ? '#8a5433' : undefined };
+  // the woman goes through the same cloth path as the men: her garment was still the old rigid
+  // cylinder, which is why she read as a modern woman in a tube skirt standing in a village shop
+  if (look.woman) addMundu(ch.root, { ...LOOK, pallu: false });
   else addMundu(ch.root, LOOK);
   ch.root.updateMatrixWorld(true);
   ch.height = m.H;

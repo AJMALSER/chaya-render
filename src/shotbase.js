@@ -443,6 +443,23 @@ export async function initShot() {
       (window.__spread = window.__spread || []).push({ a: cast[i].name, b: cast[j].name, was: +d.toFixed(2), push: +push.toFixed(2) });
     }
   }
+  // AND NOBODY'S HEAD IS TOUCHING ANYBODY ELSE'S. A body's width at the root still lets two heads
+  // meet when people lean in, and two heads meeting in a village tea shop says something the script
+  // did not. Measured at head height, and the later-placed person is the one who moves.
+  for (let i = 0; i < cast.length; i++) {
+    for (let j = i + 1; j < cast.length; j++) {
+      const a = cast[i].root.position, b = cast[j].root.position;
+      let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+      const MINH = 0.72;
+      if (d >= MINH) continue;
+      if (d < 1e-3) { dx = 1; dz = 0; d = 1; }
+      const push = MINH - d + 0.02;
+      b.x += (dx / d) * push; b.z += (dz / d) * push;
+      b.y = floorAt(b.x, b.z);
+      cast[j].root.updateMatrixWorld(true);
+      (window.__headSpread = window.__headSpread || []).push({ a: cast[i].name, b: cast[j].name, was: +d.toFixed(2) });
+    }
+  }
   // THE GARMENT SITS ON THE FLOOR IT IS ON. The hem offset was computed when the mundu was a
   // different shape, so the cloth hung five centimetres above the boards with a shadow under it.
   // Measured from the garment that is actually there, after everything else is built.
@@ -735,7 +752,8 @@ export async function initShot() {
     const vfov = THREE.MathUtils.degToRad(camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
     const need = Math.max((size.y / 2) / Math.tan(vfov / 2), halfW / Math.tan(hfov / 2));
-    const fit = S.fit ?? (cast.length === 1 ? 0.62 : 0.52);
+    // main's note: a man at a counter fills a third of the frame, not a tenth of it
+    const fit = S.fit ?? (cast.length === 1 ? 0.85 : 0.72);
     const dist = Math.max(need / fit, 1.2);
 
     // the people themselves must not block the ray: their own bodies, garments and shadow blobs
