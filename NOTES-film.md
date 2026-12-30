@@ -752,3 +752,24 @@ was ~190x out of reach. Moved the render to GitHub Actions on the user's account
 
 Push protection blocked a commit that contained .ghtok (GH013). .ghtok is now gitignored; never
 `git add -A` in this directory without checking it is excluded.
+
+## 12:29 The cast swap (decided, in progress)
+The parent's verdict after three face passes: the Quaternius packs cannot give a face the user accepts.
+Route (b), his instruction: rigged textured humans, recolour, keep the low-poly set, fog, low sun, rain, DOF.
+
+Probed the candidates (probe.html + probe_run.js, both committed):
+- models/Soldier.glb  49 mixamo bones, 2 meshes, diffuse+normal, clips Idle/Run/Walk/TPose, height 1.83. Armoured soldier: wrong clothes for a tea shop, but the clip route works.
+- models/Michelle.glb 65 bones, 1 mesh, textured, clips SambaDance/TPose. One woman.
+- models/readyplayer.me.glb  10 meshes, real face (Wolf3D_Head + teeth + beard), textured outfit, 1.87 tall, NO clips, bones named Hips/Spine/LeftArm (mixamo without the prefix).
+Downloaded Soldier/Michelle from threejs.org/examples/models/gltf with curl, no sign-in.
+
+First RPM frame in the shop (out/rpm1/still.png): a real face at phone distance - eyes, brows, nose, lips, moustache, skin texture. It settles the question: use the RPM body for the ten.
+Open problems, in order:
+1. Bald: the hair lives in Wolf3D_Headwear, which is a cowboy hat, and dress() hides it. Needs a hair mesh (raycast skull shell, as planned for the packs) or hair found inside the GLB.
+2. Wrong clothes: wedding outfit with pink lapels, bow tie and a rose. Tint by material name (outfit-*-top / -bottom / -footwear) to shirt, mundu, sandals; hide the boutonniere.
+3. Ten from one face: vary scale, beard on/off, moustache, hair colour, skin tint, posture. Expect cloned faces unless the beard/hat variation carries it.
+4. pose()/reach() now work on this rig (aliases added in cast3d loadCharacter).
+5. Framing: the RPM head is bigger relative to the body, so every shot's fit needs re-checking.
+
+How to render a test frame:
+node render.js --page 'shot.html?n=2&cast=rpm&fit=1.5&eye=1.7&msaa=0&shadow=1024&shrad=3&shblur=8&mist=8&rain=0.5&grassn=1000&bloomres=0.35' --mode still --dur 6 --still 1.0 --out out/rpmX
