@@ -588,17 +588,17 @@ function makeShop(T, seed = 3) {
   }
 
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffdcae }));
-  bulb.position.set(0.9, H - 0.86, -D / 2 + 1.85);
+  bulb.position.set(-0.55, H - 1.08, -D / 2 + 1.35);
   g.add(bulb);
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.4, 4), darkWood);
-  cord.geometry.dispose(); cord.geometry = new THREE.CylinderGeometry(0.006, 0.006, 0.86, 4);
-  cord.position.set(0.9, H - 0.43, -D / 2 + 1.85); g.add(cord);
+  cord.geometry.dispose(); cord.geometry = new THREE.CylinderGeometry(0.006, 0.006, 1.08, 4);
+  cord.position.set(-0.55, H - 0.54, -D / 2 + 1.35); g.add(cord);
 
-  const lampLight = new THREE.PointLight(0xffb063, 5.0, 14, 2.0);
-  lampLight.position.set(0.9, H - 0.94, -D / 2 + 1.85);
+  const lampLight = new THREE.PointLight(0xffb063, 5.0, 6.5, 2.0);
+  lampLight.position.set(-0.55, H - 1.16, -D / 2 + 1.35);
   g.add(lampLight);
 
-  const innerLight = new THREE.PointLight(0xffb070, 1.1, 7, 2.0);
+  const innerLight = new THREE.PointLight(0xffb070, 0.42, 6, 2.0);
   innerLight.position.set(0, 2.2, -D / 2 + 1.6);
   g.add(innerLight);
 
@@ -608,8 +608,8 @@ function makeShop(T, seed = 3) {
     blending: THREE.AdditiveBlending, fog: false
   }));
   glow.position.copy(bulb.position);
-  glow.scale.set(2.9, 2.9, 1);
-  glow.material.opacity = 0.52;
+  glow.scale.set(0.62, 0.62, 1);
+  glow.material.opacity = 0.38;
   g.add(glow);
   // a small bright core inside the halo, so the source itself reads as hot
   const core = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -617,19 +617,19 @@ function makeShop(T, seed = 3) {
     blending: THREE.AdditiveBlending, fog: false
   }));
   core.position.copy(bulb.position);
-  core.scale.set(0.92, 0.92, 1);
+  core.scale.set(0.26, 0.26, 1);
   g.add(core);
   // the warm pool the bulb throws on the boards behind and around it
   const pool = new THREE.SpotLight(0xffb877, 2.6, 6.5, 0.72, 0.9, 1.7);
   pool.position.copy(bulb.position);
-  pool.target.position.set(bulb.position.x, 1.0, -D / 2 + 1.4);
+  pool.target.position.set(bulb.position.x + 0.15, 1.0, -D / 2 + 1.2);
   g.add(pool); g.add(pool.target);
   // a wet floor: the bulb smeared down the damp boards under it
   const sheen = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.6),
     new THREE.MeshBasicMaterial({ map: T.blob, color: 0xffb877, transparent: true, opacity: 0.30,
       depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   sheen.rotation.x = -Math.PI / 2;
-  sheen.position.set(bulb.position.x, 0.03, -D / 2 + 2.3);
+  sheen.position.set(bulb.position.x + 0.1, 0.03, -D / 2 + 1.9);
   sheen.material.opacity = 0.22;
   g.add(sheen);
 
@@ -984,7 +984,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   );
   // ---- lamps: real emissive bulbs so the night shots have a source in frame, not only spill
   if (opts.lamps !== false) {
-    const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffc470, emissiveIntensity: opts.lampIntensity ?? 6, roughness: 0.4 });
+    const bulbMat = new THREE.MeshStandardMaterial({ color: 0xffe2b0, emissive: 0xffc470, emissiveIntensity: Math.min(3, opts.lampIntensity ?? 6), roughness: 0.4 });
     const bulbs = [];
     const sx = shop.position.x, sz = shop.position.z;
     const addBulb = (x, y, z) => {
@@ -994,9 +994,13 @@ export function buildWorld(scene, T, renderer, opts = {}) {
       pl.position.set(x, y - 0.30, z + 0.35); scene.add(pl);
       return b;
     };
-    addBulb(sx - 1.6, 2.62, sz - 0.2);
-    addBulb(sx + 1.6, 2.62, sz - 0.2);
-    if (opts.lampInside !== false) addBulb(sx + 0.2, 2.66, sz - 1.2);
+    // these were inside the shop's own footprint, so they read as two floating white discs on the wall
+    // behind the counter. Move them out past the veranda, where they belong.
+    addBulb(sx - 1.6, 2.62, sz + 3.4);
+    addBulb(sx + 1.6, 2.62, sz + 3.4);
+    // the shop's own light is the hanging bulb inside the set; the old wall discs read as a second
+    // source in frame, so the interior lamp is off by default now
+    if (opts.lampInside === true) addBulb(sx + 0.2, 2.66, sz - 1.2);
     stats.bulbs = bulbs;
   }
 

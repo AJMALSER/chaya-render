@@ -94,11 +94,11 @@ export const LIGHT = {
   // shopdusk: the tea shop at dusk in the rain. One warm bulb is the key and the only warm thing
   // in the frame; everything away from it falls into cool shadow. Exposure is held down so a white
   // shirt keeps its folds instead of blowing to paper.
-  shopdusk: { fog: { color: '#3c4650', density: 0.013 }, hemi: 0.30,
+  shopdusk: { fog: { color: '#3c4650', density: 0.013 }, hemi: 0.13,
            grassColor: 0x4a4434, groundColor: 0x38332b,
            sun: { pos: [-58, 24, -22], color: '#9db3cc', intensity: 0.50 },
-           fill: 0.16, rainRim: 1.45,
-           lampIntensity: 5.0, lampLight: 9.0, exposure: 0.86 },
+           fill: 0.09, rainRim: 1.45,
+           lampIntensity: 3.4, lampLight: 9.0, exposure: 0.78 },
   // night: the film's register is a figure rimmed against the rain, not a lit face. The frontal fill
   // goes down, the cool edge goes up, and the warm lamps behind carry the silhouette.
   night: { fog: { color: '#38424c', density: 0.0155 }, hemi: 0.58,
@@ -589,7 +589,7 @@ export async function initShot() {
   const POST = Q.get('post') || 'full';
   if (Q.get('nobokeh') !== '1' && POST === 'full') composer.addPass(bokeh);
   const BR = +(Q.get('bloomres') || '1');
-  const bloom = new UnrealBloomPass(new THREE.Vector2(W * BR, H * BR), S.bloom ?? 0.42, 0.72, 0.82);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W * BR, H * BR), S.bloom ?? 0.24, 0.60, 1.02);
   if (POST === 'full') composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new GradePass();

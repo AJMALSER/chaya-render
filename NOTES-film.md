@@ -1409,3 +1409,18 @@ as old wood. shopdusk: lamp 5.0, exposure 0.86, rainRim 1.45; inner light cut to
 - The bulb is still not in frame in shot 2, so the halo does not read; only a warm gradient at the top.
 - The window is at the frame edge (one streak visible).
 - Counter foreground dominates the bottom third.
+
+## Set pass 3 (20:57)
+Bulb lowered to H-1.08 and moved to x -0.55 so it sits in the top of the medium with a small halo
+(sprite scale 0.62 - it had been 2.9 metres across, which is why the halo blew the frame out).
+Bloom threshold raised to 1.02, strength 0.24. Inner light 0.42, lamp light range 6.5, lamp emissive
+capped at 3. shopdusk: hemi 0.13, sun 0.20, fill 0.09, exposure 0.78, lampIntensity 3.4.
+The two street lamps that stood inside the shop footprint moved out past the veranda.
+
+## Open after this pass
+- The room is still warm and evenly lit: no cool shadow side, no dusk. Needs the wall light cut to a
+  pool and a cool fill from the window only.
+- A pale disc still floats on the wall at upper left of shot 2. It is not one of the three lamps and not
+  found by geometry search yet. Find it before the next frame goes out.
+- The window reads as one streak at the frame edge; move it into the counter wall behind him.
+- The counter fills the bottom third; the medium needs the camera higher and closer.
