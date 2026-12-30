@@ -121,12 +121,31 @@ export async function getChar(name, base = 'models/') {
   const face = addFace(ch, { faceY: 0.104, iris: 0x2a1a10, blink: 0.22 });
   if (face) {
     const d = face.dbg;
-    const hairMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(spec.hair), roughness: 0.95, metalness: 0, flatShading: true });
-    const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), hairMat);
-    const hh = d.hh || 0.24, ry = hh * 0.34;
-    cap.scale.set((d.hw || 0.085) * 1.04, ry * 0.92, (d.depth || 0.20) * 0.62);
-    cap.position.set(d.C[0], d.C[1] + 0.038 + ry * 0.92, d.C[2] - 0.014);
+    const hairCol = new THREE.Color(spec.hair);
+    const hairMat = new THREE.MeshStandardMaterial({ color: hairCol, roughness: 1.0, metalness: 0, flatShading: true, envMapIntensity: 0 });
+    const hairUnder = new THREE.MeshStandardMaterial({ color: hairCol.clone().multiplyScalar(0.62), roughness: 1.0, metalness: 0, flatShading: true, envMapIntensity: 0 });
+    // a bowl cut, not a beret: the rim of the dome lands on the forehead so the hairline reads,
+    // and the sides come down past the temples the way a Malayali man's hair sits
+    const hh = d.hh || 0.24, ry = hh * 0.27;
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.60), hairMat);
+    cap.scale.set((d.hw || 0.085) * 1.10, ry, (d.depth || 0.20) * 0.66);
+    cap.position.set(d.C[0], d.C[1] + 0.044 + Math.cos(Math.PI * 0.60) * ry * -1, d.C[2] - 0.008);
     cap.castShadow = false;
+    // break the perfect dome: nudge every vertex a few millimetres, deterministically
+    const pa = cap.geometry.attributes.position;
+    for (let i = 0; i < pa.count; i++) {
+      const k = Math.sin(i * 12.9898) * 43758.5453, j = k - Math.floor(k);
+      pa.setXYZ(i, pa.getX(i) * (0.97 + j * 0.07), pa.getY(i) * (0.97 + (1 - j) * 0.06), pa.getZ(i) * (0.97 + j * 0.06));
+    }
+    pa.needsUpdate = true; cap.geometry.computeVertexNormals();
+    // the darker under-layer sits a hair outside the cap and reads along the hairline
+    const under = new THREE.Mesh(cap.geometry, hairUnder);
+    under.scale.copy(cap.scale).multiplyScalar(1.02);
+    under.position.copy(cap.position);
+    under.position.y -= 0.006;
+    under.position.z -= 0.020;   // only the back and sides show, so the front hairline stays clean
+    under.castShadow = false;
+    face.group.add(under);
     face.group.add(cap);
   }
   ch.__base = { ...spec.base };
