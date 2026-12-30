@@ -953,3 +953,6 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
   plus per-shot mean_volume from mix.wav. Timeline math checked (35 shots, 285.0 s).
 - Prep done: fetch_arts (wipes out/arts, always re-downloads), assemble (frame counts, concat, mux, probe), review.
   Everything is ready to run in one go the moment the 35 clips exist.
+- 13:50 The cancels cleared the queue but took my run with them (52707438315 = cancelled). Fresh run pushed:
+  run 52710786774 on commit 6aeb355 (same render code as 1ef96f6, only notes/scripts above it). Queue is now clear.
+  Use ./fetch_new.sh 52710786774 to pull clips as they land (incremental, only from that run).
