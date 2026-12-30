@@ -875,3 +875,16 @@ matrix argument.
   clearly with tea in it. probe6.js (glass world position, what the camera is inside, nearest meshes) committed.
 - Lesson for the rest of the fit pass: props placed on the counter may sit under the shelf. Check any counter
   prop's y against 1.01 (counter top) and 1.08 (shelf underside) before assuming it is visible.
+
+## 13:04 Fit pass, first nine shots checked (rpm cast, current commit)
+Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
+- GOOD: 3 (interior wide, two figures at the counter, bulb, packet shelf), 4 (exterior, painted sign board
+  reads, figure at the right distance), 9 (blue suit from behind, veranda post, rain), 11 (shop front, sign,
+  two figures), 2 (Babu face frame).
+- BAD, camera inside set geometry or nobody in frame: 1 (a plank mass fills the frame, no cast),
+  7 (empty rain street, the car is not in shot), 13, 15, 17 (empty street). These are the pass's real work.
+- Shot 5 fixed (glass on the veranda bench, out/h5d).
+- Order for the rest of the pass: render 1, 6..35 in batches of four, montage, inspect, then fix each bad
+  shot by moving the camera (preferred) or the set piece. Do not delete a shot.
+- Parent ruled 13:03: no queue escalation; the stale runs drain in ~35-40 min and that time is for this pass.
+  Do not raise the queue with the user. Next message to main is the film.
