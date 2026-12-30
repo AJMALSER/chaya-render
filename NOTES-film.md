@@ -1226,3 +1226,13 @@ stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
 - The avatar's own clothing mesh is a suit: jacket with lapels, waistcoat and bow tie. Cutting the
   broken sleeves out of it leaves torn jacket fragments and the bow tie, so it cannot serve as the
   cream shirt. The shirt shell stays until we have an avatar whose own outfit is a plain shirt.
+
+## 19:00 - the suit cannot be the shirt either
+- Tried main's route: suit recoloured cream, small islands stripped, sleeves and shoulders left
+  untouched, plus a rebind of the mesh (bindMatrix identity). The sleeves are broken inside the
+  asset: with the arms at rest the sleeve geometry throws long strips above the head, and the bow
+  tie is not a separate small island (it survives the strip). Frame: /downloads/char/v45_front.png.
+- So the only garment that holds on this avatar is the built shirt shell. The suit is retired again.
+- Head: reshaping the fedora crown into a short crop works in principle (dark dome on top, side
+  hair kept) but the side hair breaks into fragments at the temples and the crown has a pinch at
+  the front. Needs another pass on crownScale/crownOffset and a crop of island 0.

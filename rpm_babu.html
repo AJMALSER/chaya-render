@@ -108,7 +108,7 @@ function rollSleeves(mesh, bones, keep = 0.45) {
   return idx.length - out.length;
 }
 
-const LOOK = { hairIslands: [0,1,2,3,4,5], ownShirt: false, skin: '#ffffff', armSkin: '#b98a63', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true};
+const LOOK = { hairIslands: [0,1], crownScale: [0.96,0.9,0.96], crownOffset: [0,0.004,-0.006], hairTint: '#2a1a12', suitShirt: false, rebind: false, skin: '#ffffff', armSkin: '#b98a63', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true};
 
 try {
   const ch = await loadCharacter('/models/readyplayer.me.glb');
@@ -218,6 +218,23 @@ try {
   ch.root.updateMatrixWorld(true);
   // the arms are world-space limbs placed from the bones, so they follow any pose change here
   if (window.__fitArms) window.__fitArms();
+  if (Q.get('fingertest') === '1') {
+    const b0 = bones.LeftHandIndex1, tip = bones.LeftHandIndex4, wrist = bones.LeftHand;
+    if (b0 && tip && wrist) {
+      const base = b0.quaternion.clone();
+      const out = [];
+      for (const ax of ['x', 'y', 'z']) for (const sg of [1, -1]) {
+        b0.quaternion.copy(base);
+        b0.rotation[ax] += sg * 0.7;
+        ch.root.updateMatrixWorld(true);
+        const d = tip.getWorldPosition(new THREE.Vector3()).distanceTo(wrist.getWorldPosition(new THREE.Vector3()));
+        out.push(ax + (sg > 0 ? '+' : '-') + ' ' + d.toFixed(3));
+      }
+      b0.quaternion.copy(base);
+      ch.root.updateMatrixWorld(true);
+      window.__fing = out;
+    }
+  }
 
   const box = new THREE.Box3().setFromObject(ch.root);
   const Ht = box.max.y - box.min.y;
@@ -228,7 +245,7 @@ try {
   else if (VIEW === 'gesture') { camera.position.set(1.9, cy + 0.55, 2.9); camera.lookAt(0, cy + 0.28, 0); }
   else if (VIEW === 'waist') { camera.position.set(0.2, cy + 0.35, 2.6); camera.lookAt(0, cy + 0.25, 0); }
   camera.updateProjectionMatrix();
-  window.__h = { Ht, headY, cy, v: 16, ownHair: window.__ownHair, isl: window.__isl, body: window.__body, names: window.__names, bsc: window.__bsc, b3: window.__bones3, geo: window.__geo, hands: window.__hands, axis: window.__axistest, posed: window.__posedBones, sl: window.__sleeveDbg, cut: window.__cut, b3: window.__bones3, geo: window.__geo, arms: window.__arms, hat: window.__hatTris };
+  window.__h = { Ht, headY, cy, v: 16, fing: window.__fing, ownHair: window.__ownHair, isl: window.__isl, body: window.__body, names: window.__names, bsc: window.__bsc, b3: window.__bones3, geo: window.__geo, hands: window.__hands, axis: window.__axistest, posed: window.__posedBones, sl: window.__sleeveDbg, cut: window.__cut, b3: window.__bones3, geo: window.__geo, arms: window.__arms, hat: window.__hatTris };
 
   window.__root = ch.root;
   renderer.render(scene, camera);
