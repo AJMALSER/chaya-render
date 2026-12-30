@@ -82,6 +82,7 @@ export async function initShot() {
   if (Q.get('fit')) S.fit = +Q.get('fit');
   if (Q.get('eye')) S.eye = +Q.get('eye');
   if (Q.get('cast') === 'rpm') window.__rpm = true;
+  if (Q.get('nohair')) window.__noHair = true;
   const errors = [];
   window.__errors = errors;
 

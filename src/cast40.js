@@ -32,7 +32,7 @@ export function dress(ch, look) {
   // ---- hair: the RPM head is bald without its cowboy hat, so the hair is built from the head
   // mesh itself: a clone pushed out along the skull normals, with the triangles below the
   // hairline dropped. Because it is the head's own topology it follows the temples and the nape.
-  if (look.hairShell) {
+  if (look.hairShell && !window.__noHair) {
     let headMesh = null;
     ch.root.traverse((o) => { if (!headMesh && /wolf3d_head$/i.test(o.name || '')) headMesh = o; });
     if (headMesh && headMesh.geometry) {

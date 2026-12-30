@@ -821,3 +821,13 @@ Decisive test next run, one render: set look.hairShell = false and render the sa
 - cap still cream  -> it is the texture; then either replace the head material's map region, or
   build the hair as a separate dome/raycast shell positioned in the head bone's world frame.
 - head goes bald   -> the cap was the shell and only its material is wrong.
+
+## 12:33 decisive: the cap IS my shell, and the debug may be reading the wrong character
+With look.hairShell off the head is bald (out/rpm9), so the cream cap is my hair shell.
+But the debug hook says colour 241a12. The hook is written to window.__hairDbg on every dress()
+call, so it holds the LAST character dressed in the shot, not necessarily Babu. Shot 2 may hold
+more than one figure, and a light-haired character (soman, hair #cfc9bd) would give exactly the
+cream seen. Next run: make the hook an array keyed by character name (window.__hairDbg = [],
+push {name, color, tris, ...}), re-render, and read it. If Babu's entry is 241a12 and the cap is
+still cream, the mesh in frame belongs to another character standing in his place - check who
+shot 2 actually places and where.
