@@ -702,6 +702,115 @@ export async function initShot() {
     } catch (e) { errors.push('prop ' + key + ': ' + e.message); }
   }
 
+  // ---- THE PASS. Most of the shot data's cameras were drafts: they aimed at a roof, a wall or a
+  // dark room, and two people a metre and a half apart still stacked one behind the other because
+  // the lens looked straight down the line between them. The lens now goes where there is a clear
+  // line to the people the shot is about: candidate directions around them are ray-tested against
+  // the set, and the clearest one closest to what the shot asked for wins.
+  if (Q.get('reframe') && cast.length) {
+    const box = new THREE.Box3();
+    for (const ch of cast) box.expandByObject(ch.root);
+    const c = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    const aimY = c.y + size.y * 0.30;
+    const pts = cast.map((ch) => ch.root.position.clone());
+    let axis = new THREE.Vector3(1, 0, 0);
+    if (pts.length > 1) {
+      let best = -1;
+      for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+        const d = pts[i].distanceTo(pts[j]);
+        if (d > best) { best = d; axis = pts[j].clone().sub(pts[i]).setY(0).normalize(); }
+      }
+    } else {
+      const q = new THREE.Quaternion(); cast[0].root.getWorldQuaternion(q);
+      axis = new THREE.Vector3(1, 0, 0).applyQuaternion(q).setY(0).normalize();
+    }
+    if (axis.lengthSq() < 1e-4) axis.set(1, 0, 0);
+    let halfW = 0.35;
+    for (const ch of cast) halfW = Math.max(halfW, Math.abs(ch.root.position.clone().sub(c).dot(axis)) + 0.45);
+    const vfov = THREE.MathUtils.degToRad(camera.fov);
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+    const need = Math.max((size.y / 2) / Math.tan(vfov / 2), halfW / Math.tan(hfov / 2));
+    const fit = S.fit ?? (cast.length === 1 ? 0.62 : 0.52);
+    const dist = Math.max(need / fit, 1.2);
+
+    // the people themselves must not block the ray: their own bodies, garments and shadow blobs
+    const castSet = new Set();
+    for (const ch of cast) ch.root.traverse((o) => castSet.add(o));
+    const blockers = [];
+    scene.traverse((o) => {
+      if (!o.isMesh || !o.visible) return;
+      for (let q = o; q; q = q.parent) if (castSet.has(q)) return;
+      if (o.name === 'mundu' || o.name === 'munduCloth') return;
+      if (o.material && o.material.transparent) return;
+      blockers.push(o);
+    });
+    const rc = new THREE.Raycaster();
+    const eyeAt = new THREE.Vector3(c.x, c.y + size.y * 0.62, c.z);
+    const orig = new THREE.Vector3().subVectors(camFrom, c).setY(0);
+    if (orig.lengthSq() < 1e-4) orig.set(0, 0, 1);
+    orig.normalize();
+    let bestDir = null, bestScore = -1;
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+      rc.set(eyeAt, d); rc.far = dist + 1.5;
+      const hits = rc.intersectObjects(blockers, false);
+      const clear = hits.length ? hits[0].distance : dist + 1.5;
+      if (clear < dist) continue;                     // no room for the lens this way
+      const score = 1 + 0.6 * d.dot(orig) + Math.min(clear - dist, 6) * 0.05;
+      if (score > bestScore) { bestScore = score; bestDir = d; }
+    }
+    if (!bestDir) bestDir = orig;
+    const from = c.clone().addScaledVector(bestDir, dist);
+    from.y = c.y + size.y * 0.62;
+    camFrom.copy(from); camTo.copy(from);
+    lookFrom.set(c.x, aimY, c.z); lookTo.set(c.x, aimY, c.z);
+    window.__reframe = { dist: +dist.toFixed(2), from: from.toArray().map((v) => +v.toFixed(2)), dir: bestDir.toArray().map((v) => +v.toFixed(2)), score: +bestScore.toFixed(2), blockers: blockers.length };
+  }
+
+  // ---- the pass, for the shots that have no people in them: the subject is the prop the shot is
+  // about (a glass of tea, a car, a ledger), and the draft cameras were pointing at a wall.
+  if (Q.get('reframe') && !cast.length) {
+    const keys = Object.keys(props);
+    const subj = keys.length ? props[keys[0]] : null;
+    if (subj) {
+      const p = new THREE.Vector3(); subj.getWorldPosition(p);
+      // a lens 1.5 m away in whatever direction the draft camera happened to sit ends up inside the
+      // counter or inside the prop. Walk round the subject instead and take the first direction with
+      // a clear line at the distance the shot wants.
+      const blockers = [];
+      scene.traverse((o) => {
+        if (!o.isMesh || !o.visible) return;
+        for (let q = o; q; q = q.parent) if (q === subj) return;
+        if (o.material && o.material.transparent) return;
+        blockers.push(o);
+      });
+      const rc = new THREE.Raycaster();
+      const want = S.closeup ?? 1.4;
+      const eye = new THREE.Vector3(p.x, p.y + (S.closeupY ?? 0.35), p.z);
+      const orig = new THREE.Vector3().subVectors(camFrom, p).setY(0);
+      if (orig.lengthSq() < 1e-4) orig.set(0, 0, 1);
+      orig.normalize();
+      let bestDir = null, bestScore = -1, bestClear = 0;
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        const d = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));
+        rc.set(eye, d); rc.far = want + 0.6;
+        const hits = rc.intersectObjects(blockers, false);
+        const clear = hits.length ? hits[0].distance : want + 0.6;
+        if (clear < want) continue;
+        const score = 0.8 + 0.5 * d.dot(orig) + Math.min(clear - want, 2) * 0.1;
+        if (score > bestScore) { bestScore = score; bestDir = d; bestClear = clear; }
+      }
+      if (!bestDir) bestDir = orig;
+      const from = eye.clone().addScaledVector(bestDir, want);
+      camFrom.copy(from); camTo.copy(from);
+      lookFrom.copy(p); lookTo.copy(p);
+      window.__reframe = { prop: keys[0], from: from.toArray().map((v) => +v.toFixed(2)), clear: +bestClear.toFixed(2) };
+    }
+  }
+
   // ---- framing direction: carry the film on wide and medium shots. The cast reads as figures in
   // light and rain, not as faces, so no shot sits closer than S.minDist to the people in it; a
   // close-up of these models is the weakest thing in the film and it is not what the story needs.
