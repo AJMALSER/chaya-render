@@ -300,7 +300,7 @@ function makeShop(T, seed = 3) {
   const roofMat = new THREE.MeshStandardMaterial({ map: T.corrugated, normalMap: T.corrugatedNormal || null, roughnessMap: T.corrugatedRough || null, color: 0x6d675f, roughness: 0.62, metalness: 0.38, envMapIntensity: 1.0 });
 
   const slab = new THREE.Mesh(new THREE.BoxGeometry(W + 0.7, 0.24, D + 0.7), new THREE.MeshStandardMaterial({ color: 0x3b3b37, roughness: 0.65, metalness: 0.08, envMapIntensity: 0.9 }));
-  slab.position.set(0, 0.02, 0); slab.receiveShadow = true; g.add(slab);
+  slab.position.set(0, 0.02, 0); slab.receiveShadow = true; slab.userData.shopFloor = true; g.add(slab);
 
   const back = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.16), woodMat);
   back.position.set(0, H / 2, -D / 2); back.castShadow = true; back.receiveShadow = true; g.add(back);
@@ -950,7 +950,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   });
   const gGeo2 = new THREE.PlaneGeometry(0.8, 0.8);
   gGeo2.translate(0, 0.4, 0);
-  const grassCount = opts.grassCount ?? 2600;
+  const grassCount = opts.grassCount ?? 4200;
   const grass = new THREE.InstancedMesh(gGeo2, grassMat, grassCount);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < grassCount; i++) {
@@ -965,8 +965,10 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     if (Math.hypot(x - shop.position.x, z - shop.position.z) < 7.2) dummy.scale.set(0, 0, 0);
     dummy.updateMatrix();
     grass.setMatrixAt(i, dummy.matrix);
+    grass.setColorAt(i, new THREE.Color().setHSL(0.22 + (r() - 0.5) * 0.06, 0.40 + r() * 0.22, 0.30 + r() * 0.16));
   }
   grass.instanceMatrix.needsUpdate = true;
+  if (grass.instanceColor) grass.instanceColor.needsUpdate = true;
   scene.add(grass);
   stats.grass = grass;
 
@@ -978,7 +980,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   });
   const bushGeo = new THREE.PlaneGeometry(2.2, 1.5);
   stats.bushMat = bushMat;
-  const bushCount = 420;
+  const bushCount = opts.bushCount ?? 1400;
   const bushes = new THREE.InstancedMesh(bushGeo, bushMat, bushCount);
   for (let i = 0; i < bushCount; i++) {
     const z = 48 - r() * 165;
@@ -992,10 +994,105 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     dummy.scale.set(s2, s2 * (0.7 + r() * 0.6), s2);
     dummy.updateMatrix();
     bushes.setMatrixAt(i, dummy.matrix);
+    bushes.setColorAt(i, new THREE.Color().setHSL(0.25 + (r() - 0.5) * 0.07, 0.42 + r() * 0.25, 0.26 + r() * 0.14));
   }
   bushes.instanceMatrix.needsUpdate = true;
+  if (bushes.instanceColor) bushes.instanceColor.needsUpdate = true;
   bushes.castShadow = false;
   scene.add(bushes);
+
+  // ---- instanced palms and lollipop trees: hundreds of them, varied in size, rotation and tint,
+  // so the roadside reads as a planted world instead of a repeated prop. One merged geometry each,
+  // one draw call, per-instance colour.
+  const mergeGeo = (geos) => {
+    const total = geos.reduce((n, g) => n + g.attributes.position.count, 0);
+    const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2);
+    const idx = [];
+    let vo = 0, po = 0, uo = 0;
+    for (const g of geos) {
+      const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, ix = g.index;
+      pos.set(p.array, po); nor.set(n.array, po);
+      if (u) uv.set(u.array, uo);
+      if (ix) for (let i = 0; i < ix.count; i++) idx.push(ix.array[i] + vo);
+      else for (let i = 0; i < p.count; i++) idx.push(i + vo);
+      vo += p.count; po += p.count * 3; uo += p.count * 2;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    return g;
+  };
+
+  // palm: a tapered trunk and eight solid fronds, all flat colour
+  const palmParts = [];
+  const trunkG = new THREE.CylinderGeometry(0.16, 0.30, 7.2, 8);
+  trunkG.translate(0, 3.6, 0);
+  palmParts.push(trunkG);
+  for (let i = 0; i < 8; i++) {
+    const f = new THREE.PlaneGeometry(3.4, 0.85, 4, 1);
+    const pa = f.attributes.position;
+    for (let k = 0; k < pa.count; k++) {
+      const x = pa.getX(k);
+      pa.setY(k, pa.getY(k) * (1 - Math.abs(x) / 2.1));   // taper the frond to a point
+      pa.setZ(k, Math.sin((x / 1.7) * 1.2) * 0.35);        // droop
+    }
+    f.computeVertexNormals();
+    f.translate(1.55, 7.1, 0);
+    f.rotateY((i / 8) * Math.PI * 2);
+    f.rotateZ(-0.18);
+    palmParts.push(f);
+  }
+  const palmGeo = mergeGeo(palmParts);
+  const palmMat = new THREE.MeshStandardMaterial({ color: 0x4f9c3a, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.4 });
+  const palmN = 240;
+  const palmInst = new THREE.InstancedMesh(palmGeo, palmMat, palmN);
+  palmInst.castShadow = false;
+  for (let i = 0; i < palmN; i++) {
+    const z = 70 - r() * 220;
+    const side = r() > 0.5 ? 1 : -1;
+    const x = ROAD.x(z) + side * (9 + Math.pow(r(), 0.55) * 46);
+    dummy.position.set(x, terrainHeight(x, z), z);
+    dummy.rotation.set(0, r() * 6.28, (r() - 0.5) * 0.06);
+    const s3 = 0.75 + r() * 0.75;
+    dummy.scale.set(s3, s3 * (0.85 + r() * 0.5), s3);
+    dummy.updateMatrix();
+    palmInst.setMatrixAt(i, dummy.matrix);
+    const tint = new THREE.Color().setHSL(0.27 + (r() - 0.5) * 0.05, 0.45 + r() * 0.2, 0.34 + r() * 0.12);
+    palmInst.setColorAt(i, tint);
+  }
+  palmInst.instanceMatrix.needsUpdate = true;
+  if (palmInst.instanceColor) palmInst.instanceColor.needsUpdate = true;
+  scene.add(palmInst);
+  stats.palms = palmInst;
+
+  // lollipop tree: a straight trunk and a round crown
+  const lollyParts = [];
+  const lt = new THREE.CylinderGeometry(0.16, 0.22, 3.2, 8); lt.translate(0, 1.6, 0);
+  lollyParts.push(lt);
+  const lc = new THREE.SphereGeometry(1.35, 12, 10); lc.translate(0, 3.7, 0);
+  lollyParts.push(lc);
+  const lollyGeo = mergeGeo(lollyParts);
+  const lollyMat = new THREE.MeshStandardMaterial({ color: 0x4aa845, roughness: 0.85, metalness: 0 });
+  const lollyN = 160;
+  const lollyInst = new THREE.InstancedMesh(lollyGeo, lollyMat, lollyN);
+  for (let i = 0; i < lollyN; i++) {
+    const z = 60 - r() * 200;
+    const side = r() > 0.5 ? 1 : -1;
+    const x = ROAD.x(z) + side * (7 + Math.pow(r(), 0.6) * 34);
+    dummy.position.set(x, terrainHeight(x, z), z);
+    dummy.rotation.set(0, r() * 6.28, 0);
+    const s4 = 0.7 + r() * 0.8;
+    dummy.scale.set(s4, s4 * (0.9 + r() * 0.4), s4);
+    dummy.updateMatrix();
+    lollyInst.setMatrixAt(i, dummy.matrix);
+    lollyInst.setColorAt(i, new THREE.Color().setHSL(0.26 + (r() - 0.5) * 0.06, 0.5 + r() * 0.2, 0.32 + r() * 0.14));
+  }
+  lollyInst.instanceMatrix.needsUpdate = true;
+  if (lollyInst.instanceColor) lollyInst.instanceColor.needsUpdate = true;
+  scene.add(lollyInst);
+  stats.lollies = lollyInst;
 
 
   // distant hill ridge, silhouetted into the mist

@@ -78,11 +78,11 @@ class GradePass extends Pass {
 export const LIGHT = {
   // The cartoon register: bright saturated daylight, soft shadows, clean surfaces. The noir night
   // preset stays in the file for the old look but no shot uses it while the cartoon cast is on.
-  toon:  { fog: { color: '#cfeaf7', density: 0.0009 }, hemi: 0.85,
+  toon:  { fog: { color: '#cfe9f7', density: 0.0006 }, hemi: 1.55,
            grassColor: 0x9a8f5a, groundColor: 0xa2825c,
-           sun: { pos: [-46, 72, 30], color: '#fff6e2', intensity: 1.65 },
+           sun: { pos: [-46, 72, 30], color: '#fff8e8', intensity: 2.70 },
            fill: 0.30, rainRim: 0.10,
-           lampIntensity: 0.28, lampLight: 0.25, exposure: 0.86 },
+           lampIntensity: 1.1, lampLight: 0.95, exposure: 1.22 },
   day:   { fog: { color: '#a6b3b6', density: 0.0105 }, hemi: 1.05,
            grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
            sun: { pos: [-64, 30, -10], color: '#ffe0b8', intensity: 2.35 },
@@ -179,9 +179,9 @@ export async function initShot() {
         o.visible = false;
       }
     });
-    scene.background = new THREE.Color('#bfe4f5');
+    scene.background = new THREE.Color('#9fd8f4');
     scene.environmentIntensity = 0.35;
-    if (scene.background && scene.background.isTexture) scene.background = new THREE.Color('#bfe4f5');
+    if (scene.background && scene.background.isTexture) scene.background = new THREE.Color('#9fd8f4');
   }
   if (window.__toon) {
     // PBR surfaces, not flat paint: keep every colour, roughness and normal map, and only tune the
@@ -191,12 +191,12 @@ export async function initShot() {
       [T.corrugated, { color: '#c2603f', rough: 0.55, metal: 0.25 }],
       [T.roofColor, { color: '#b0523a', rough: 0.6 }],
       [T.barkColor, { color: '#c79a68', rough: 0.9 }],
-      [T.frondColor, { color: '#3f9c3a', rough: 0.8 }],
-      [T.frondAlpha, { color: '#3f9c3a', rough: 0.8 }],
-      [T.canopy, { color: '#37953c', rough: 0.85 }],
-      [T.treeSil, { color: '#37953c', rough: 0.9 }],
-      [T.grassAlpha, { color: '#8a9a4a', rough: 0.9 }],
-      [T.groundColor, { color: '#a2825c', rough: 0.95 }],
+      [T.frondColor, { color: '#4fae44', rough: 0.8 }],
+      [T.frondAlpha, { color: '#4fae44', rough: 0.8 }],
+      [T.canopy, { color: '#49a83f', rough: 0.85 }],
+      [T.treeSil, { color: '#49a83f', rough: 0.9 }],
+      [T.grassAlpha, { color: '#6f9c3f', rough: 0.9 }],
+      [T.groundColor, { color: '#b08a5e', rough: 0.95 }],
       [T.groundRough, { color: '#a2825c', rough: 0.95 }],
       [T.groundNormal, { color: '#a2825c', rough: 0.95 }],
     ]);
@@ -207,6 +207,7 @@ export async function initShot() {
         if (!m || !m.isMeshStandardMaterial) continue;
         if (m.userData && m.userData.keepMap) continue;
         if (m.map === T.rainVeil || m.map === T.blob || m.map === T.mist) continue;
+        if (o.userData && o.userData.shopFloor) { m.color.set('#cdc0ad'); m.roughness = 0.9; m.metalness = 0; m.needsUpdate = true; continue; }
         if (m.userData && m.userData.road) { m.color.set('#8fa6bd'); m.roughness = 0.55; m.metalness = 0.12; m.needsUpdate = true; continue; }
         const tint = m.map && TINT.get(m.map);
         if (tint) {
@@ -231,6 +232,13 @@ export async function initShot() {
     camFrom = v(a.split(',').map(Number)); camTo = camFrom.clone();
     lookFrom = v(b.split(',').map(Number)); lookTo = lookFrom.clone();
   }
+  // In the cartoon register the people are shorter and the faces are the point: bring the camera to
+  // their eye level and aim at the head, so a shot framed for a 1.7 m figure does not stare at the roof.
+  if (window.__toon) {
+    const EYE = 1.30, HEAD = 1.42;
+    for (const p of [camFrom, camTo]) { if (p.y > EYE + 0.15) p.y = EYE + 0.05; if (p.y < 0.55) p.y = 0.75; }
+    for (const p of [lookFrom, lookTo]) { if (p.y > HEAD) p.y = HEAD - 0.10; if (p.y < 0.9) p.y = 1.15; }
+  }
   const ease = (u) => u * u * (3 - 2 * u);
 
   // ---- cast
@@ -252,6 +260,33 @@ export async function initShot() {
       }
       cast.push(ch);
     } catch (e) { errors.push('cast ' + c.who + ': ' + e.message); }
+  }
+  // ---- cartoon contact: a soft blob under every person. Real shadow maps at this scale give a hard
+  // stamp that fights the flat look; a painted blob is what the reference does.
+  const blobShadows = [];
+  if (window.__toon) {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const cx = c.getContext('2d');
+    const gr = cx.createRadialGradient(64, 64, 2, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(40,26,14,0.46)'); gr.addColorStop(0.55, 'rgba(40,26,14,0.26)');
+    gr.addColorStop(1, 'rgba(40,26,14,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
+    const bt = new THREE.CanvasTexture(c);
+    const bgeo = new THREE.PlaneGeometry(1, 1);
+    for (const ch of cast) {
+      const mat = new THREE.MeshBasicMaterial({ map: bt, transparent: true, depthWrite: false });
+      const m = new THREE.Mesh(bgeo, mat);
+      m.rotation.x = -Math.PI / 2; m.renderOrder = 2;
+      m.position.set(ch.root.position.x, (ch.root.position.y || 0) + 0.015, ch.root.position.z);
+      const sc = ch.__chibi ? 0.95 : 0.75;
+      m.scale.set(sc, sc, 1);
+      scene.add(m);
+      blobShadows.push({ m, ch, base: sc });
+    }
+    // warm bounce inside the shop: the open front catches the sun and throws it back on the faces
+    const warm = new THREE.PointLight(0xffd2a0, 5.2, 11, 2);
+    warm.position.set(0.2, 2.0, 1.2);
+    scene.add(warm);
   }
   // every character plays a real clip from the first frame - idle by default, walk when the shot
   // moves them. Hand-authored joint offsets are gone: they read as a mannequin lineup.
@@ -456,6 +491,7 @@ export async function initShot() {
   if (POST === 'full') composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new GradePass();
+  if (window.__toon) { grade.material.uniforms.uVig.value = 0.12; grade.material.uniforms.uGrain.value = 0.006; }
   grade.renderToScreen = true;
   composer.addPass(grade);
 
@@ -511,6 +547,10 @@ export async function initShot() {
         walking = uu > 0 && uu < 1;
       }
       ch.__chibiAnim.update(t, { walk: walking, baseY: ch.__groundY || 0 });
+      for (const b of blobShadows) {
+        if (b.ch !== ch) continue;
+        b.m.position.set(ch.root.position.x, (ch.root.position.y || 0) + 0.015, ch.root.position.z);
+      }
     }
     if (shotLines.length) {
       for (const ch of cast) {
