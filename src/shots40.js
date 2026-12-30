@@ -32,22 +32,27 @@ export const SHOTS = {
 
   2: { light: 'day', fov: 30, dur: 6.0, aperture: 0.0007, maxblur: 0.009,
        cam: { from: P(2.6, -0.7, 1.62), to: P(2.3, -0.5, 1.55), look: P(-1.2, -0.1, 1.15) },
-       props: ['steam'],
-       cast: [{ who: 'babu', at: P2(BABU), yaw: FACE_OUT - 14, look: 1 }] },
+       props: ['steam', 'kettle', 'glass'],
+       cast: [{ who: 'babu', at: P2(BABU), yaw: FACE_OUT - 14, look: 1,
+                act: { poseTo: { shoulderFwd: 52, elbowFwd: 44, chest: 7, neck: 5 }, over: 2.2, delay: 0.4 } }] },
 
   3: { light: 'day', fov: 32, dur: 11.5, fit: 0.5, rise: 0.3,
        cam: { from: P(5.3, 0.5, 1.74), to: P(4.9, 0.35, 1.70), look: P(-1.0, 0.0, 1.26) },
        cast: [
-         { who: 'soman', at: P2(CTR, -0.85), yaw: FACE_IN + 10, talk: 1, look: 1 },
-         { who: 'babu', at: P2(BABU), yaw: FACE_OUT - 8, look: 1 },
-       ] },
+         { who: 'soman', at: P2(CTR, -0.85), yaw: FACE_IN + 10, talk: 1, look: 1,
+           act: { poseTo: { shoulderFwd: 34, elbowFwd: 62, chest: 2 }, over: 1.2, delay: 0.6 } },
+         { who: 'babu', at: P2(BABU), yaw: FACE_OUT - 8, look: 1,
+           act: { poseTo: { shoulderFwd: 46, elbowFwd: 40, chest: 5 }, over: 1.0, delay: 0.3 } },
+       ],
+       props: ['glass', 'kettle'] },
 
   4: { light: 'day', fov: 32, dur: 15.5,
        cam: { from: P(3.6, 1.35, 1.52), to: P(3.3, 1.2, 1.48), look: P(9.0, 2.0, 1.15) },
        cast: [
          { who: 'dasan', at: P2(CTR, 0.8), yaw: FACE_OUT + 58, look: 1 },
          { who: 'babu', at: P2(BABU, 0.6), yaw: FACE_OUT - 4, look: 1 },
-         { who: 'kunhappu', at: [ROADX(-32) - 3.2, YARD, -32], yaw: 6, walk: 0.3 },
+         { who: 'kunhappu', at: [ROADX(-36) - 3.6, YARD, -36], yaw: 6, walk: 0.3,
+           act: { from: [ROADX(-36) - 3.6, -36], to: [ROADX(-30) - 3.1, -30], over: 12.0, delay: 0.5 } },
        ],
        props: ['sack'] },
 
@@ -81,9 +86,12 @@ export const SHOTS = {
   10: { light: 'day', fov: 31, dur: 15.5,
         cam: { from: P(3.6, 0.35, 1.56), to: P(3.25, 0.25, 1.52), look: P(-1.1, 0.05, 1.20) },
         cast: [
-          { who: 'philip', at: P2(CTR, 0.1), yaw: FACE_IN, talk: 1, look: 1 },
-          { who: 'babu', at: P2(BABU), yaw: FACE_OUT - 6, talk: 1, look: 1 },
-        ] },
+          { who: 'philip', at: P2(CTR, 0.1), yaw: FACE_IN, talk: 1, look: 1,
+            act: { poseTo: { shoulderFwd: 40, elbowFwd: 52, chest: 4 }, over: 2.0, delay: 1.2 } },
+          { who: 'babu', at: P2(BABU), yaw: FACE_OUT - 6, talk: 1, look: 1,
+            act: { poseTo: { shoulderFwd: 44, elbowFwd: 38, chest: 4 }, over: 1.4, delay: 0.4 } },
+        ],
+        props: ['glass', 'kettle'] },
 
   11: { light: 'day', fov: 29, dur: 15.0,
         cam: { from: P(2.9, -0.55, 1.50), to: P(2.7, -0.45, 1.48), look: P(-1.0, -0.25, 1.20) },
@@ -96,7 +104,8 @@ export const SHOTS = {
   // ------------------------------------------------------------ scene 4: the sip
   12: { light: 'day', fov: 26, dur: 5.0, aperture: 0.0009, maxblur: 0.011,
         cam: { from: P(1.6, 0.55, 1.45), to: P(1.45, 0.45, 1.42), look: P(-0.35, 0.25, 1.30) },
-        cast: [{ who: 'philip', at: P2(CTR, 0.25), yaw: FACE_IN - 18, look: 1 }],
+        cast: [{ who: 'philip', at: P2(CTR, 0.25), yaw: FACE_IN - 18, look: 1,
+                 act: { poseTo: { shoulderFwd: 56, elbowFwd: 46, chest: 5 }, over: 1.6, delay: 0.4 } }],
         props: ['glass'] },
 
   13: { light: 'day', fov: 22, dur: 6.0, aperture: 0.0012, maxblur: 0.014,
@@ -110,13 +119,15 @@ export const SHOTS = {
   // ------------------------------------------------------------ scene 5: Kunhappu
   15: { light: 'day', fov: 30, dur: 4.0,
         cam: { from: P(4.0, 1.9, 1.15), to: P(3.7, 1.75, 1.10), look: P(2.2, 1.5, 0.85) },
-        cast: [{ who: 'kunhappu', at: P(2.3, 1.75, YARD), yaw: FACE_IN + 28, look: 1 }],
+        cast: [{ who: 'kunhappu', at: P(2.3, 1.75, YARD), yaw: FACE_IN + 28, look: 1,
+                 act: { poseTo: { shoulderFwd: 40, elbowFwd: 26, chest: 22, hipsPitch: 8 }, over: 2.0, delay: 0.5 } }],
         props: ['sack'] },
 
   16: { light: 'day', fov: 30, dur: 13.0,
         cam: { from: P(3.8, 1.25, 1.50), to: P(3.5, 1.15, 1.46), look: P(0.2, 0.9, 1.25) },
         cast: [
-          { who: 'babu', at: P(0.6, 0.35, IN), yaw: FACE_IN - 38, talk: 1, look: 1 },
+          { who: 'babu', at: P(0.4, 0.2, IN), yaw: FACE_IN - 38, talk: 1, look: 1,
+            act: { from: [P(0.4, 0.2)[0], P(0.4, 0.2)[2]], to: [P(1.0, 0.7)[0], P(1.0, 0.7)[2]], over: 2.4, delay: 0.8 } },
           { who: 'kunhappu', at: P(1.9, 1.55, YARD), yaw: FACE_OUT + 32, talk: 1, look: 1 },
         ] },
 
@@ -159,7 +170,8 @@ export const SHOTS = {
 
   22: { light: 'late', fov: 32, dur: 5.0,
         cam: { from: P(4.6, -0.5, 1.25), to: P(4.3, -0.6, 1.2), look: P(1.2, 0.0, 0.95) },
-        cast: [{ who: 'john', at: P(2.2, -0.55, YARD), yaw: FACE_IN - 4, look: 1 }],
+        cast: [{ who: 'john', at: P(3.4, -0.55, YARD), yaw: FACE_IN - 4, look: 1,
+                 act: { from: [P(3.4, -0.55)[0], P(3.4, -0.55)[2]], to: [P(2.0, -0.55)[0], P(2.0, -0.55)[2]], over: 4.2, delay: 0.3, poseTo: { shoulderFwd: 40, elbowFwd: 34 } } }],
         props: ['glass'] },
 
   23: { light: 'late', fov: 31, dur: 12.0,
@@ -173,8 +185,10 @@ export const SHOTS = {
   24: { light: 'late', fov: 27, dur: 4.0, aperture: 0.0010, maxblur: 0.012,
         cam: { from: P(3.0, 1.6, 1.2), to: P(2.85, 1.5, 1.18), look: P(1.9, 1.0, 1.0) },
         cast: [
-          { who: 'john', at: P(2.15, 0.9, YARD), yaw: FACE_IN - 22, look: 1 },
-          { who: 'suni', at: P(2.5, 1.95, YARD), yaw: FACE_OUT + 28, look: 1 },
+          { who: 'john', at: P(2.15, 0.9, YARD), yaw: FACE_IN - 22, look: 1,
+            act: { poseTo: { shoulderFwd: 44, elbowFwd: 40 }, over: 1.2, delay: 0.3 } },
+          { who: 'suni', at: P(2.5, 1.95, YARD), yaw: FACE_OUT + 28, look: 1,
+            act: { poseTo: { shoulderFwd: 58, elbowFwd: 48 }, over: 1.4, delay: 1.4 } },
         ],
         props: ['glass'] },
 
@@ -197,9 +211,12 @@ export const SHOTS = {
   27: { light: 'late', fov: 28, dur: 3.5,
         cam: { from: P(3.2, 1.05, 1.4), to: P(3.1, 1.0, 1.38), look: P(1.7, 0.65, 1.15) },
         cast: [
-          { who: 'john', at: P(2.1, 0.65, YARD), yaw: FACE_IN - 28, look: 1 },
-          { who: 'kunhappu', at: P(1.9, 1.35, YARD), yaw: FACE_OUT + 18, look: 1 },
-        ] },
+          { who: 'john', at: P(2.1, 0.65, YARD), yaw: FACE_IN - 28, look: 1,
+            act: { poseTo: { shoulderFwd: 50, elbowFwd: 44, chest: 4 }, over: 1.6, delay: 0.3 } },
+          { who: 'kunhappu', at: P(1.9, 1.35, YARD), yaw: FACE_OUT + 18, look: 1,
+            act: { poseTo: { shoulderFwd: 54, elbowFwd: 46, chest: -2 }, over: 1.6, delay: 1.5 } },
+        ],
+        props: ['envelope'] },
 
   28: { light: 'late', fov: 20, dur: 3.0, aperture: 0.0012, maxblur: 0.014,
         cam: { from: P(2.15, 1.35, 1.66), to: P(2.08, 1.33, 1.64), look: P(1.95, 1.34, 1.6) },
@@ -227,7 +244,9 @@ export const SHOTS = {
   // ------------------------------------------------------------ scene 9: the ledger
   32: { light: 'late', fov: 24, dur: 4.0, aperture: 0.0011, maxblur: 0.013,
         cam: { from: P(2.55, -1.05, 1.05), to: P(2.45, -1.0, 1.02), look: P(1.7, -1.3, 0.55) },
-        props: ['bench', 'ledger', 'coin'] },
+        props: ['bench', 'ledger', 'coin'],
+        cast: [{ who: 'babu', at: P(1.5, -0.55, 0.14), yaw: FACE_OUT + 6, look: 1,
+                 act: { poseTo: { shoulderFwd: 42, elbowFwd: 46, chest: 6 }, over: 1.6, delay: 0.5 } }] },
 
   33: { light: 'late', fov: 26, dur: 9.5,
         cam: { from: P(2.9, 0.4, 1.35), to: P(2.75, 0.35, 1.32), look: P(1.2, 0.35, 1.1) },
@@ -246,5 +265,6 @@ export const SHOTS = {
 
   35: { light: 'late', fov: 20, dur: 6.0, aperture: 0.0010, maxblur: 0.012,
         cam: { from: [CAR[0] + 1.5, 1.52, CAR[2] + 2.1], to: [CAR[0] + 1.45, 1.5, CAR[2] + 2.05], look: [CAR[0] + 1.15, 1.42, CAR[2] + 1.7] },
-        cast: [{ who: 'john', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 172, look: 1 }] },
+        cast: [{ who: 'john', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 172, look: 1,
+                 act: { yawFrom: FACE_IN + 172, yawTo: FACE_IN + 92, over: 3.2, delay: 1.2 } }] },
 };

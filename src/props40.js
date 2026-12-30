@@ -198,7 +198,33 @@ export function flash() {
   return m;
 }
 
+// The brass kettle that pours the tea, and the tumbler it pours into.
+export function kettle() {
+  const g = new THREE.Group();
+  const brass = M({ color: 0x9a7638, roughness: 0.34, metalness: 0.85, envMapIntensity: 1.2 });
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 10), brass);
+  body.scale.set(1, 0.85, 1); body.position.y = 0.085; g.add(body);
+  const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.020, 0.13, 8), brass);
+  spout.position.set(0.10, 0.10, 0); spout.rotation.z = -0.9; g.add(spout);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.055, 0.009, 6, 14, Math.PI), brass);
+  handle.position.set(-0.07, 0.13, 0); handle.rotation.z = -0.4; g.add(handle);
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.02, 12), brass);
+  lid.position.y = 0.155; g.add(lid);
+  g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+
+export function envelope() {
+  const g = new THREE.Group();
+  const paper = M({ color: 0xd9cfae, roughness: 0.92 });
+  const b = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.012, 0.13), paper);
+  b.castShadow = true; g.add(b);
+  return g;
+}
+
 export const PROP = {
+  envelope: (scene) => { const g = envelope(); scene.add(g); return g; },
+  kettle: (scene) => { const g = kettle(); scene.add(g); return g; },
   glass: (scene) => { const g = teaGlass(); scene.add(g); return g; },
   steam: (scene) => { const g = steam(); scene.add(g); return g; },
   bench: (scene) => { const g = bench(); scene.add(g); return g; },

@@ -10,6 +10,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { buildTextures, loadRealTextures } from './tex.js';
 import { buildWorld, ROAD, terrainHeight } from './world.js';
 import { getChar, place, CHAR40 } from './cast40.js';
+import { reach, pose as poseChar } from './cast3d.js';
 import { SHOTS } from './shots40.js';
 import { PROP } from './props40.js';
 
@@ -132,6 +133,7 @@ export async function initShot() {
       ch.root.rotation.y = THREE.MathUtils.degToRad(c.yaw ?? 0);
       scene.add(ch.root);
       ch.__animOpts = { talk: c.talk || 0, walk: c.walk || 0, look: c.look || 0, gesture: c.gesture || 0 };
+      ch.__act = c.act || null;
       if (c.pose) {
         const { pose } = await import('./cast3d.js');
         pose(ch, { ...ch.__base, ...c.pose });
@@ -205,6 +207,8 @@ export async function initShot() {
     sack: at(2.3, 1.7, -0.04),
     umbrella: at(1.9, -0.6, -0.04),
     phone: at(2.4, 0.9, 0.0),
+    kettle: at(-1.15, 0.35, 1.02),
+    envelope: at(-0.45, 0.15, 1.12),
     car: null, jeep: null,
     rainGlass: null, flash: null,
   };
@@ -221,6 +225,40 @@ export async function initShot() {
         props[key] = made;
       }
     } catch (e) { errors.push('prop ' + key + ': ' + e.message); }
+  }
+
+  // ---- action: a shot is alive because someone is doing something in it. Each staged action
+  // names a hand target on a prop, or a move across the frame; the pose is baked at both ends and
+  // the shot plays the movement over its first seconds instead of holding a statue.
+  const ACT_BONES = ['Hips', 'Chest', 'Neck', 'Head', 'UpperArm.L', 'UpperArm.R', 'LowerArm.L', 'LowerArm.R', 'Hand.L', 'Hand.R'];
+  const boneOf = (ch, n) => ch.bones[n] || ch.bones[n.replace(/[^A-Za-z0-9]/g, '')] || null;
+  for (const ch of cast) {
+    const A = ch.__act;
+    if (!A) continue;
+    try {
+      const snap = () => { const m = new Map(); for (const n of ACT_BONES) { const b = boneOf(ch, n); if (b) m.set(n, b.quaternion.clone()); } return m; };
+      const qa = snap();
+      if (A.poseTo) {
+        // a staged gesture, expressed in the same pose() vocabulary the shots already use:
+        // arms forward to the counter, a hand up to the mouth, a bend over a sack.
+        poseChar(ch, { ...ch.__base, ...A.poseTo });
+      }
+      for (const side of ['L', 'R']) {
+        const tgt = A['hand' + side];
+        if (!tgt || A.poseTo) continue;
+        let p = tgt;
+        if (typeof p === 'string') { const pr = props[p]; if (pr) p = [pr.position.x, pr.position.y + 0.10, pr.position.z]; }
+        if (!p) continue;
+        reach(ch, side, new THREE.Vector3(p[0], p[1], p[2]), { iters: 12 });
+      }
+      const { captureBase } = await import('./anim.js');
+      captureBase(ch);
+      const qb = snap();
+      for (const [n, q] of qa) { const b = boneOf(ch, n); if (b) b.quaternion.copy(q); }
+      captureBase(ch);
+      ch.__actData = { qa, qb, over: A.over ?? 1.5, delay: A.delay ?? 0.3,
+                       from: A.from || null, to: A.to || null, yawFrom: A.yawFrom, yawTo: A.yawTo };
+    } catch (e) { errors.push('act ' + ch.name + ': ' + e.message); }
   }
 
   // ---- post: bloom for the lamps, bokeh for the shallow depth, then the grade
@@ -247,6 +285,19 @@ export async function initShot() {
     camera.lookAt(look);
     if (S.cam.roll) camera.rotation.z += S.cam.roll * e;
     for (const ch of cast) if (ch.__blob) ch.__blob.position.set(ch.root.position.x, (ch.root.position.y || 0) + 0.012, ch.root.position.z);
+    for (const ch of cast) {
+      const A = ch.__actData;
+      if (!A) continue;
+      const u = Math.max(0, Math.min(1, (t - A.delay) / Math.max(0.01, A.over)));
+      const e = u * u * (3 - 2 * u);
+      for (const [n, qa] of A.qa) { const b = boneOf(ch, n); const qb = A.qb.get(n); if (b && qb) b.quaternion.copy(qa).slerp(qb, e); }
+      if (A.from && A.to) {
+        ch.root.position.x = A.from[0] + (A.to[0] - A.from[0]) * e;
+        ch.root.position.z = A.from[1] + (A.to[1] - A.from[1]) * e;
+        ch.__animOpts.walk = (u > 0 && u < 1) ? 0.85 : 0;
+      }
+      if (A.yawFrom != null && A.yawTo != null) ch.root.rotation.y = THREE.MathUtils.degToRad(A.yawFrom + (A.yawTo - A.yawFrom) * e);
+    }
     if (S.tick) S.tick(t, { scene, camera, cast, props, world, THREE });
     world.update(t, camera);
     grade.material.uniforms.uTime.value = t;
