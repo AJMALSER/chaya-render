@@ -1031,3 +1031,12 @@ NEXT RUN, in order: (1) light the night: drop world.js fill, raise rainRim, add 
 give the night preset a little more exposure (S.exposure override already exists per shot); (2) re-render 7/9/12/13/
 14/17/21/22/23/26/35 and check they read; (3) shot 6 - move the car out of the left of frame or pull the camera
 round so the sign shows; (4) then tell main ready-to-push and wait for his cancel of run 52710786774.
+- 14:37 Second 35-shot pass with clips + minDist + night rim + arms-in (out/v40/shot-N.png, /downloads/v41_sheet.png).
+  Fixes since the 14:21 pass: night preset fill 0.30 / rainRim 1.75 / hemi 0.58 / sun 0.85 / exposure 1.38 and the
+  lamps at 8.5; the cast's upper arms rotate 28 deg about their own local X (measured with probe_in.js: the hand
+  goes from 0.475 to 0.256 out and 1.072 to 0.99 high), which removes the doll A-stance. Committed 63ba33c.
+  Sheet verdict: nobody clipped, nobody in geometry, no lens blocked, no face close-ups. Weak and left as they are:
+  inserts 1/5/13/14/17 (props on plain wood), shot 6 (car + sign), 15/31/32 (stiff backs at medium range),
+  8/9/12/23/26/35 (darkest silhouettes), no lip movement anywhere.
+- 14:38 Told main ready-to-push and asked him to cancel run 52710786774. Waiting for his go; the next action is the
+  .render-trigger push on commit 63ba33c or later.
