@@ -83,10 +83,14 @@ export const LIGHT = {
            sun: { pos: [-46, 72, 30], color: '#fff8e8', intensity: 2.70 },
            fill: 0.30, rainRim: 0.10,
            lampIntensity: 1.1, lampLight: 0.95, exposure: 1.22 },
-  day:   { fog: { color: '#a6b3b6', density: 0.0105 }, hemi: 1.05,
+  // day: midday, but a tea shop at midday is not a lit box. The sun stands on the street side of the
+  // shop, so the open front is the only way in and it throws one hard shape across the floor; the
+  // hemisphere fill comes down so the inside sits two stops under the street and the far wall falls
+  // off into its own shadow. The bulb is off in daylight.
+  day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 0.52,
            grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
-           sun: { pos: [-64, 30, -10], color: '#ffe0b8', intensity: 2.35 },
-           lampIntensity: 0.55, lampLight: 0.55, exposure: 1.02 },
+           sun: { pos: [14.2, 18, -1.0], color: '#ffe6c8', intensity: 3.6 },
+           lampIntensity: 0.10, lampLight: 0.12, exposure: 1.0 },
   late:  { fog: { color: '#a39aa0', density: 0.0125 }, hemi: 0.9,
            grassColor: 0xa8873f, groundColor: 0x8a6f4a,
            sun: { pos: [-78, 13, -22], color: '#ffb877', intensity: 2.5 },
@@ -144,7 +148,10 @@ export async function initShot() {
   // a shot that names a filmic preset (dusk, night, shopdusk) keeps its own materials and its own sky:
   // the toon repaint below was overriding the wood, the roof and the palms with flat cartoon colours
   // on every frame, which is most of why the set read as a test scene whatever the lights did
-  const FILMIC = !!(S.light && S.light !== 'toon' && S.light !== 'day');
+  // day is a filmic preset too. It used to fall through to the cartoon repaint, which strips every
+  // map off the set and paints it a flat light wood - that is why no amount of light work moved the
+  // inside of the shop in daylight: the surfaces were not being lit, they were being painted.
+  const FILMIC = !!(S.light && S.light !== 'toon');
   // Quality knobs that cost nothing visible: MSAA on the composer target, shadow map size,
   // particle counts. Frame rate is bought here, never in resolution or the fog and light.
   const MSAA = parseInt(Q.get('msaa') || '0', 10);
@@ -157,6 +164,15 @@ export async function initShot() {
     mistCount: parseInt(Q.get('mist') || '14', 10),
   };
   renderer.toneMappingExposure = S.exposure ?? L.exposure;
+
+  // the day preset keeps the real materials, so it needs the sky set to daylight by hand
+  if (S.light === 'day') {
+    scene.traverse((o) => {
+      const u = o.material && o.material.uniforms;
+      if (u && u.uTop) { u.uTop.value.set('#4a9fd8'); u.uMid.value.set('#9cd2f2'); u.uHorizon.value.set('#e2f1fa'); u.uGlow.value.set('#ffffff'); }
+    });
+    scene.background = new THREE.Color('#a8d8f0');
+  }
 
   await ensureMalayalamFont();   // every glyph on screen depends on this having finished
   const T = buildTextures();
@@ -194,7 +210,10 @@ export async function initShot() {
       }
     });
     scene.background = new THREE.Color('#9fd8f4');
-    scene.environmentIntensity = 0.35;
+    // the image-based fill is the same on every surface and no lamp can out-shout it, so in daylight
+    // it is what flattened the inside of the shop to one value. Day keeps a little of it for the
+    // street and very little inside.
+    scene.environmentIntensity = (S.light === 'day') ? 0.10 : 0.35;
     // the environment is an even fill that no light switch can touch: for the dusk and night presets it
     // has to come almost all the way down or the room stays flat however the lamps are set
     if (scene.background && scene.background.isTexture) scene.background = new THREE.Color('#9fd8f4');
