@@ -1018,3 +1018,16 @@ Idle clips running on everyone.
   standing inside the bench, and any shot that is still a face close-up; (b) turn the faces away / into shadow on
   the shots that still show them front-on, and lift the rim light (world.js fill is 0.62, rainRim 0.85 - the fill is
   the one to drop); (c) push one render trigger only after main cancels the stale run 52710786774.
+- 14:21 35-shot pass rendered with the clip rig + minDist (out/v40/shot-N.png, sheet /downloads/v40_sheet.png).
+  What the sheet shows:
+  * Nobody is clipped by the frame edge and nobody stands inside the bench any more. Framing holds.
+  * The night shots are too dark to read: 7, 9, 12, 13, 14, 17, 21, 22, 23, 26, 35 are murky brown-black. Main's
+    direction (rim-lit figures against rain) needs light behind the cast and a touch more exposure, not less.
+  * Shot 6 is still the car filling the left of frame in the dark, sign hidden.
+  * Inserts 1, 5, 13, 14, 17 are prop stills with no readable subject (glass, coin, kettle) on plain wood.
+  * Shots 15, 31, 32 show a figure from behind at medium range with the arms slightly out - acceptable but stiff.
+  * Good as they stand: 3, 19, 24, 25, 27, 29, 30, 33 (shop front, groups, sign, rain on the road).
+NEXT RUN, in order: (1) light the night: drop world.js fill, raise rainRim, add a warm spill behind the cast, and
+give the night preset a little more exposure (S.exposure override already exists per shot); (2) re-render 7/9/12/13/
+14/17/21/22/23/26/35 and check they read; (3) shot 6 - move the car out of the left of frame or pull the camera
+round so the sign shows; (4) then tell main ready-to-push and wait for his cancel of run 52710786774.
