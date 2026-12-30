@@ -809,3 +809,15 @@ in cast40 after adding the shell, set window.__hairDbg = { found: !!headMesh, tr
 color: hairMat.color.getHexString(), visible: hairMesh.visible, pos: hairMesh.position.toArray(),
 parent: hairMesh.parent && hairMesh.parent.name }; and read it from the page the way probe_run.js
 reads window.__probe. That answers absent vs skin-coloured in one render.
+
+## 12:33 hair: the cream cap is probably painted into the head texture
+Debug data from hairprobe.js (works, reads window.__hairDbg): the shell exists - 282 triangles,
+colour 241a12, no map, visible, parent Armature, skinned. It still renders cream with DoubleSide
+and depthWrite on. The cap edge moved when I changed the hairline constant, which suggested the
+shell was visible; but a dark matte material cannot render cream, so the likelier reading is
+that the cream cap is painted hair in the Wolf3D head texture and my shell is somewhere else in
+bind space (282 tris is a small patch).
+Decisive test next run, one render: set look.hairShell = false and render the same frame.
+- cap still cream  -> it is the texture; then either replace the head material's map region, or
+  build the hair as a separate dome/raycast shell positioned in the head bone's world frame.
+- head goes bald   -> the cap was the shell and only its material is wrong.

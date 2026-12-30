@@ -60,7 +60,7 @@ export function dress(ch, look) {
         }
         g.setIndex(keep);
       }
-      const hairMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#241a12'), roughness: 1.0, metalness: 0, envMapIntensity: 0, side: THREE.DoubleSide });
+      const hairMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#241a12'), roughness: 1.0, metalness: 0, envMapIntensity: 0, side: THREE.DoubleSide, depthWrite: true });
       // a fresh SkinnedMesh bound to the same skeleton: cloning a skinned mesh keeps the
       // original material alive and the shell came out skin-coloured
       const hairMesh = headMesh.isSkinnedMesh
@@ -75,9 +75,14 @@ export function dress(ch, look) {
       hairMesh.scale.copy(headMesh.scale);
       hairMesh.frustumCulled = false;
       hairMesh.castShadow = false;
+      hairMesh.material.side = THREE.DoubleSide;
       hairMesh.material.map = null;
       hairMesh.material.needsUpdate = true;
       headMesh.parent.add(hairMesh);
+      window.__hairDbg = { found: !!headMesh, tris: g.index ? g.index.count / 3 : -1,
+        color: hairMat.color.getHexString(), map: !!hairMat.map, visible: hairMesh.visible,
+        parent: hairMesh.parent && hairMesh.parent.name, pos: hairMesh.position.toArray(),
+        isSkinned: !!hairMesh.isSkinnedMesh, side: hairMesh.material.side, inScene: !!hairMesh.parent };
     }
   }
   const box = new THREE.Box3();
