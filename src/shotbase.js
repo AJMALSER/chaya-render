@@ -81,8 +81,9 @@ export async function initShot() {
   // framing overrides for a one-off portrait frame
   if (Q.get('fit')) S.fit = +Q.get('fit');
   if (Q.get('eye')) S.eye = +Q.get('eye');
-  if (Q.get('cast') === 'rpm') window.__rpm = true;
+  window.__rpm = Q.get('cast') !== 'pack';   // the textured cast is the film's cast now
   if (Q.get('nohair')) window.__noHair = true;
+  if (Q.get('hideshell')) window.__hideShell = true;
   const errors = [];
   window.__errors = errors;
 

@@ -21,70 +21,109 @@ export function dress(ch, look) {
       // suit to a tea-shop shirt and mundu without losing the cloth detail
       // the RPM outfit is one baked texture with a bow tie and a rose in it: tinting cannot
       // remove them, so the garment maps are dropped and the cloth is a flat colour
-      if (/outfit_top/i.test(nm) && look.shirt) { m.map = null; m.color.set(look.shirt); m.needsUpdate = true; }
-      else if (/outfit_bottom/i.test(nm) && look.trousers) { m.map = null; m.color.set(look.trousers); m.needsUpdate = true; }
-      else if (/outfit_footwear/i.test(nm) && look.shoe) { m.map = null; m.color.set(look.shoe); m.needsUpdate = true; }
-      else if (/outfit_top|outfit_bottom|outfit_footwear/i.test(nm)) { m.map = null; m.color.set('#8a7f6c'); m.needsUpdate = true; }
+      const isTop = /top|shirt|jacket/i.test(nm), isBottom = /bottom|trouser|pant/i.test(nm), isShoe = /footwear|shoe/i.test(nm);
+      if (isTop || isBottom || isShoe) {
+        // the RPM garments carry an emissive term that lifts them to white whatever the light
+        if (m.emissive) m.emissive.setRGB(0, 0, 0);
+        m.emissiveMap = null; m.emissiveIntensity = 0;
+        if ('sheen' in m) m.sheen = 0;
+        if ('specularIntensity' in m) m.specularIntensity = 0;
+        m.roughness = 1.0; m.metalness = 0.0;
+      }
+      if (isTop) { m.map = null; m.color.set(look.shirt || '#d8d0bc'); m.needsUpdate = true; }
+      else if (isBottom) { m.map = null; m.color.set(look.trousers || '#e6e0d2'); m.needsUpdate = true; }
+      else if (isShoe) { m.map = null; m.color.set(look.shoe || '#3a3128'); m.needsUpdate = true; }
     }
-    ch.root.traverse((o) => { if (o.isMesh && /beard/i.test(o.name)) o.visible = look.beard !== false; if (o.isMesh && /headwear/i.test(o.name)) o.visible = look.hat === true; });
+    ch.root.traverse((o) => {
+      if (!o.isMesh) return;
+      if (/beard/i.test(o.name)) o.visible = look.beard !== false;
+      if (/headwear/i.test(o.name)) o.visible = look.hat === true;
+      // replace the garment material outright: editing the captured material left the mesh
+      // drawing with a second one, which is why the shirt stayed white through every tint
+      const flat = (c) => new THREE.MeshStandardMaterial({ color: new THREE.Color(c), roughness: 1.0, metalness: 0.0, envMapIntensity: 0.15, side: THREE.FrontSide });
+      if (/outfit_top/i.test(o.name)) o.material = flat(look.shirt || '#d8d0bc');
+      else if (/outfit_bottom/i.test(o.name)) o.material = flat(look.trousers || '#e6e0d2');
+      else if (/outfit_footwear/i.test(o.name)) o.material = flat(look.shoe || '#3a3128');
+    });
+    (window.__dressDbg = window.__dressDbg || []).push({ who: ch.name, mats: Object.keys(ch.materials || {}).map((k) => k + '=' + ((ch.materials[k] && ch.materials[k].color && ch.materials[k].color.getHexString()) || '?') + (ch.materials[k] && ch.materials[k].map ? '+map' : '')) });
   }
 
-  // ---- hair: the RPM head is bald without its cowboy hat, so the hair is built from the head
-  // mesh itself: a clone pushed out along the skull normals, with the triangles below the
-  // hairline dropped. Because it is the head's own topology it follows the temples and the nape.
-  if (look.hairShell && !window.__noHair) {
-    let headMesh = null;
-    ch.root.traverse((o) => { if (!headMesh && /wolf3d_head$/i.test(o.name || '')) headMesh = o; });
-    if (headMesh && headMesh.geometry) {
-      const g = headMesh.geometry.clone();
-      const pos = g.attributes.position, nor = g.attributes.normal;
-      if (nor) for (let i = 0; i < pos.count; i++) {
-        pos.setXYZ(i, pos.getX(i) + nor.getX(i) * 0.011, pos.getY(i) + nor.getY(i) * 0.011, pos.getZ(i) + nor.getZ(i) * 0.011);
-      }
-      g.computeBoundingBox();
-      const bb = g.boundingBox, h = bb.max.y - bb.min.y;
-      const idx = g.index ? Array.from(g.index.array) : null;
-      if (idx) {
-        const keep = [];
-        for (let t = 0; t < idx.length; t += 3) {
-          const a = idx[t], b = idx[t + 1], c = idx[t + 2];
-          const cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
-          const cz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
-          const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
-          const yn = (cy - bb.min.y) / h;
-          // hairline: high across the forehead, lower at the temples and the nape
-          const front = Math.max(0, cz) / Math.max(1e-4, bb.max.z);
-          const side = Math.min(1, Math.abs(cx) / Math.max(1e-4, Math.max(Math.abs(bb.max.x), Math.abs(bb.min.x))));
-          const line = 0.78 + 0.04 * front - 0.16 * side - 0.30 * Math.max(0, -cz) / Math.max(1e-4, -bb.min.z);
-          if (yn > line) keep.push(a, b, c);
+  // ---- strip the RPM outfit's accessories: the bow tie and the rose are separate islands of
+  // geometry inside Wolf3D_Outfit_Top, so they are found as small connected components and
+  // dropped, leaving a plain shirt that can be tinted for any role.
+  if (look.stripAccessories) {
+    let top = null;
+    ch.root.traverse((o) => { if (!top && /outfit_top/i.test(o.name || '')) top = o; });
+    if (top && top.geometry && top.geometry.index) {
+      const g = top.geometry, pos = g.attributes.position, idx = g.index.array;
+      const n = pos.count;
+      const parent = new Int32Array(n);
+      for (let i = 0; i < n; i++) parent[i] = i;
+      const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+      const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[rb] = ra; };
+      for (let t = 0; t < idx.length; t += 3) { union(idx[t], idx[t + 1]); union(idx[t], idx[t + 2]); }
+      const comp = new Map();
+      for (let t = 0; t < idx.length; t += 3) {
+        const r = find(idx[t]);
+        let c = comp.get(r);
+        if (!c) { c = { tris: 0, min: [1e9, 1e9, 1e9], max: [-1e9, -1e9, -1e9] }; comp.set(r, c); }
+        c.tris++;
+        for (let k = 0; k < 3; k++) {
+          const v = idx[t + k];
+          const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+          if (x < c.min[0]) c.min[0] = x; if (x > c.max[0]) c.max[0] = x;
+          if (y < c.min[1]) c.min[1] = y; if (y > c.max[1]) c.max[1] = y;
+          if (z < c.min[2]) c.min[2] = z; if (z > c.max[2]) c.max[2] = z;
         }
+      }
+      const bb = new THREE.Box3().setFromBufferAttribute(pos);
+      const drop = new Set();
+      for (const [root, c] of comp) {
+        const dx = c.max[0] - c.min[0], dy = c.max[1] - c.min[1], dz = c.max[2] - c.min[2];
+        const biggest = Math.max(dx, dy, dz);
+        // small, and sitting in front of the chest: a tie, a rose, a pocket square
+        if (biggest < 0.16 && (c.min[2] + c.max[2]) / 2 > (bb.min.z + bb.max.z) / 2 + 0.02) drop.add(root);
+      }
+      if (drop.size) {
+        const keep = [];
+        for (let t = 0; t < idx.length; t += 3) if (!drop.has(find(idx[t]))) keep.push(idx[t], idx[t + 1], idx[t + 2]);
         g.setIndex(keep);
+        window.__stripDbg = { components: comp.size, dropped: drop.size, trisBefore: idx.length / 3, trisAfter: keep.length / 3 };
       }
-      const hairMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#241a12'), roughness: 1.0, metalness: 0, envMapIntensity: 0, side: THREE.DoubleSide, depthWrite: true });
-      // a fresh SkinnedMesh bound to the same skeleton: cloning a skinned mesh keeps the
-      // original material alive and the shell came out skin-coloured
-      const hairMesh = headMesh.isSkinnedMesh
-        ? new THREE.SkinnedMesh(g, hairMat)
-        : new THREE.Mesh(g, hairMat);
-      if (headMesh.isSkinnedMesh) {
-        hairMesh.bindMode = headMesh.bindMode;
-        hairMesh.bind(headMesh.skeleton, headMesh.bindMatrix);
-      }
-      hairMesh.position.copy(headMesh.position);
-      hairMesh.quaternion.copy(headMesh.quaternion);
-      hairMesh.scale.copy(headMesh.scale);
-      hairMesh.frustumCulled = false;
-      hairMesh.castShadow = false;
-      hairMesh.material.side = THREE.DoubleSide;
-      hairMesh.material.map = null;
-      hairMesh.material.needsUpdate = true;
-      headMesh.parent.add(hairMesh);
-      (window.__hairDbg = window.__hairDbg || []).push({ who: ch.name, found: !!headMesh, tris: g.index ? g.index.count / 3 : -1,
-        color: hairMat.color.getHexString(), map: !!hairMat.map, visible: hairMesh.visible,
-        parent: hairMesh.parent && hairMesh.parent.name, pos: hairMesh.position.toArray(),
-        isSkinned: !!hairMesh.isSkinnedMesh, side: hairMesh.material.side, inScene: !!hairMesh.parent });
     }
   }
+
+  // ---- hair: the RPM head is bald without its cowboy hat. A dome parented to the head bone:
+  // a skull-clone shell kept drawing with the head's own surface colour through the skin matrix,
+  // and a dome on the bone is cheaper and predictable - it follows the head because the bone does.
+  if (look.hairShell && !window.__noHair) {
+    let headMesh = null, headBone = null;
+    ch.root.traverse((o) => {
+      if (!headMesh && /wolf3d_head$/i.test(o.name || '')) headMesh = o;
+      if (!headBone && /^(head|mixamorighead)$/i.test(o.name || '')) headBone = o;
+    });
+    if (headMesh && headBone) {
+      ch.root.updateMatrixWorld(true);
+      const bb = new THREE.Box3().setFromObject(headMesh);
+      const size = bb.getSize(new THREE.Vector3());
+      const ctr = bb.getCenter(new THREE.Vector3());
+      const r = size.x * 0.44;
+      const dome = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+        new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#241a12'), roughness: 1.0, metalness: 0, envMapIntensity: 0 })
+      );
+      const ry = size.y * 0.26;
+      const top = new THREE.Vector3(ctr.x, bb.min.y + size.y * 0.72 + 0.248 * ry, ctr.z - size.z * 0.02);
+      const local = headBone.worldToLocal(top.clone());
+      const bs = headBone.getWorldScale(new THREE.Vector3());
+      dome.position.copy(local);
+      dome.scale.set(r / bs.x, ry / bs.y, size.z * 0.52 / bs.z);
+      dome.castShadow = false;
+      headBone.add(dome);
+      (window.__hairDbg = window.__hairDbg || []).push({ who: ch.name, dome: true, r: +r.toFixed(3), headH: +size.y.toFixed(3), col: look.hair || '#241a12' });
+    }
+  }
+
   const box = new THREE.Box3();
   const setCol = (m, c) => { if (m && c && m.color) m.color.set(c); };
   for (const name of Object.keys(ch.materials)) {
@@ -137,7 +176,7 @@ const FILE = {
 // skin: warm dark south-Indian tones; hair goes grey for the two old men.
 export const CHAR40 = {
   soman: { file: 'Adventurer', scale: 0.96, skin: '#7d5238', hair: '#cfc9bd',
-    shirt: '#cfc9b8', trousers: '#d8d2c0', shoe: '#4a4038',
+    shirt: '#b0a894', trousers: '#c2bba8', shoe: '#4a4038',
     base: { armL: 82, armR: 82, elbowL: 8, elbowR: 8, chest: -3, neck: 3, headScale: 1.14 } },
 
   babu: { file: 'Casual2', scale: 1.0, skin: '#744a2e', hair: '#241a12',
@@ -179,17 +218,46 @@ export const CHAR40 = {
 
 const cache = new Map();
 
-const RPM = { file: 'readyplayer.me', keepTextures: true, hairShell: true, scale: 1.0,
+const RPM = { file: 'readyplayer.me', keepTextures: true, hairShell: true, stripAccessories: true, scale: 1.0,
   base: { armL: 78, armR: 78, elbowL: 12, elbowR: 12, chest: 1, headScale: 1.0 } };
+
+// The ten of the film on the textured body: one face is all this model has, so they are told
+// apart by age, hair, beard, cloth, build and posture. The script's colours are kept.
+export const RPM_CAST = {
+  babu:       { shirt: '#7d7563', trousers: '#9a927f', shoe: '#3a3128', hair: '#241a12', beard: false, scale: 1.00, build: 1.02,
+                base: { armL: 78, armR: 78, elbowL: 14, elbowR: 14, chest: 1, headPitch: 2 } },
+  babu_young: { shirt: '#aeb8b2', trousers: '#8d7a52', shoe: '#332b22', hair: '#1c140e', beard: false, scale: 0.99, build: 0.97,
+                base: { armL: 80, armR: 80, elbowL: 10, elbowR: 10, chest: -2 } },
+  kunhappu:   { shirt: '#a89f8c', trousers: '#d6cfbd', shoe: '#3a3128', hair: '#c9c2b4', beard: true, scale: 0.94, build: 0.94,
+                base: { armL: 74, armR: 74, elbowL: 18, elbowR: 18, chest: 6, headPitch: 5 } },
+  philip:     { shirt: '#2f3440', trousers: '#232733', shoe: '#14161a', hair: '#14100c', beard: false, scale: 1.03, build: 1.00,
+                base: { armL: 81, armR: 81, elbowL: 8, elbowR: 8, chest: 0 } },
+  john:       { shirt: '#15171c', trousers: '#101216', shoe: '#0c0d10', hair: '#0e0b08', beard: false, scale: 1.05, build: 1.04,
+                base: { armL: 83, armR: 83, elbowL: 6, elbowR: 6, chest: -1 } },
+  soman:      { shirt: '#b0a894', trousers: '#c2bba8', shoe: '#4a4038', hair: '#cfc9bd', beard: true, scale: 0.96, build: 0.96,
+                base: { armL: 82, armR: 82, elbowL: 9, elbowR: 9, chest: -3 } },
+  dasan:      { shirt: '#7a6a52', trousers: '#6d6152', shoe: '#332b22', hair: '#241a12', beard: true, scale: 1.01, build: 1.03,
+                base: { armL: 79, armR: 79, elbowL: 12, elbowR: 12, chest: 2 } },
+  suni:       { shirt: '#4a5a6a', trousers: '#3c3f42', shoe: '#2a2622', hair: '#1a1209', beard: false, scale: 1.02, build: 0.98,
+                base: { armL: 76, armR: 76, elbowL: 16, elbowR: 16, chest: -4 } },
+  mani:       { shirt: '#6b5a44', trousers: '#4f463a', shoe: '#2a2622', hair: '#241a10', beard: true, scale: 1.00, build: 1.05,
+                base: { armL: 77, armR: 77, elbowL: 15, elbowR: 15, chest: -2 } },
+  varkey:     { shirt: '#6f6a60', trousers: '#645e55', shoe: '#3a3128', hair: '#a9a196', beard: true, scale: 0.97, build: 0.99,
+                base: { armL: 80, armR: 80, elbowL: 11, elbowR: 11, chest: 1 } },
+};
 
 export async function getChar(name, base = 'models/') {
   if (window.__rpm) {
-    const spec = Object.assign({}, RPM, CHAR40[name] || {});
+    if (cache.has('rpm:' + name)) return cache.get('rpm:' + name);
+    const spec = Object.assign({}, RPM, RPM_CAST[name] || RPM_CAST.babu);
     const ch = await loadCharacter(base + 'readyplayer.me.glb');
     ch.name = name; ch.spec = spec;
     ch.root.scale.multiplyScalar(spec.scale || 1);
+    if (spec.build && ch.bones && ch.bones.Chest) ch.bones.Chest.scale.x *= spec.build;
     dress(ch, spec);
+    pose(ch, spec.base);
     ch.__base = { ...spec.base };
+    cache.set('rpm:' + name, ch);
     return ch;
   }
   const spec = CHAR40[name];

@@ -1100,7 +1100,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
       for (const f of fronds) f.rotation.z = f.userData.base + Math.sin(t * 2.1 + f.userData.phase) * 0.03;
     }
     const fl = 0.95 + Math.sin(t * 9.3) * 0.018 + Math.sin(t * 23.7) * 0.012;
-    shop.userData.lampLight.intensity = 12.0 * fl * (shop.userData.lampScale ?? 1);
+    shop.userData.lampLight.intensity = 3.2 * fl * (shop.userData.lampScale ?? 1);
 
     const p = drip.geometry.attributes.position;
     for (let i = 0; i < 64; i++) {
