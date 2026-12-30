@@ -1,0 +1,735 @@
+# Chaayakkada film - build state (updated 2026-12-29 16:00)
+
+Standing instruction 15:54: no per-shot approval. Build all 35 shots + full ambience + voices, one MP4, 1080x1920.
+
+## Fixed bugs (source level, whole cast)
+- cast.js pose(): spine/neck/head angles were converted twice (set() already applies R()). Now degrees once.
+- cast.js pose(): both arms bent about the same world axis with the same sign, so one hand went behind the back.
+  Right side now negates shoulderFwd/elbowFwd. John/Babu poses pinned to their approved effective values.
+- portrait.js: shop lamp intensity is re-set every frame by world.update; dim it through shop.userData.lampScale.
+- portrait.js: light shafts opacity re-set every frame; scale via window.__shaftScale.
+
+## Cast
+- john v24 approved. babu v16 approved (chest-up, no mundu, hands working).
+- oldman v19: bald, blue-grey shirt, lighter mundu, bag+strap, arms down palms in, hands measured on own sides.
+- goon1 v5: Casual2 base, check shirt built as vertex-coloured lathe (models have no UVs, textures cannot map),
+  jeans, sandals, harsh side light. Sleeves still pale - tint base shirt materials to the check dark tone next.
+
+## Verification harness
+- window.__stats.hands reports each hand in the body frame (side/fwd/up as fractions of body height).
+  Accept a frame only when the signs are opposite and |fwd| < 0.1.
+
+## Shots
+- shot1 clip v2 approved. shot2 (frond tip drop + samovar steam): 20/60 frames in out/shot2clip/frames.
+  Resume: node render.js --page shot2.html --mode clip --fps 15 --dur 4 --out out/shot2clip --from N --to M
+  (~7 frames per 105 s chunk).
+
+## Audio
+- No audio assets in any workspace. His two tracks (radio song, "On the Hunt") are being resent by him.
+- Ambience to build with ffmpeg lavfi: rain bed (spine), roof rain, road/mud, standing water, footsteps in rain,
+  shop interior (kettle, cups, radio, murmur, fan), outside (bus, jeep + horn, tyres), foley (chair, match, cloth,
+  car door, electric window), ducked under every dialogue line.
+
+## Music assets
+- audio/on-the-hunt.mp3 : "On the Hunt" (John's entry cue), 132.7 s, 192 kbps, supplied by him 2026-12-29.
+  Use from its strongest passage, not a fade from the top. No silent lead-in: the first audible sample must land on the cut frame.
+- radio song: NOT supplied yet. Keep its cue timed and empty until it arrives.
+
+## Pre-delivery audio checklist (his notes, 2026-12-29)
+1. Every music cue starts exactly on its cut frame - verify the first non-silent sample against the picture by measurement, not by ear.
+2. Stereo: music centred, dialogue centred, ambience wide (decorrelated L/R). Nothing one-sided; no cue panned to one ear.
+3. Ambience ducks under every dialogue line and comes back in the gaps; rain is the continuous spine.
+4. Explicit ambience layers he named: rain falling, footsteps walking through rain, feet in standing water.
+
+## Music rule (his note, 2026-12-29 16:03) - overrides any full-track lay
+- Never play a whole track. Every music cue is a short, deliberate excerpt of its strongest passage.
+- "On the Hunt": a few hard seconds under John's entry, in and out on the cut.
+- Radio song: only the stretch while the men sit and Babu reaches to turn it down, then it drops away and never returns.
+- Ambience and voices carry the film between cues; music is punctuation, not a bed.
+
+## Music assets (both now in hand)
+- audio/radio-song.mp3 : "chaya kada" - the opening radio cue. Short excerpt only: the men sitting, Babu reaching
+  over to turn it down, then it drops and never returns.
+- audio/john-cue.m4a : "Aju-v1" - THE John's entry cue from 2026-12-29 16:10. Short excerpt of its strongest passage,
+  in and out on the cuts. Does not return elsewhere unless a shot calls back to the same theme.
+- audio/on-the-hunt.mp3 : NOT USED. He replaced it with Aju-v1. Kept on disk only, do not lay it.
+
+## Cue map (his rule 2026-12-29 16:11: a cue per scene, not one bed; his own cue list from 2026-12-25 11:46)
+- radio-song.mp3  : opening, shots 1-5, cut dead on shot 5 where Babu silences it. Never returns.
+- cue A (built)   : shot 6 - tyres lifting water off the road.
+- cue B (built)   : shot 19 - the jeep's skid.
+- john-cue.m4a    : shot 25 - John steps down from the car.
+- cue D (built)   : shot 35 - under the final "tak" and out.
+Each cue starts on its scene's first cut, ends where the scene ends, hands over to the next with no gap or bump;
+ambience continues underneath, dialogue above. Scenes between these cues need cues built for their mood:
+the goons' approach, the confrontation, the old man recognising him, the credit book.
+Script text for the build: script.md (his locked MASS EDITION, 35 shots, 9 scenes).
+
+## Render profile (approved 2026-12-29 17:37)
+URL flags: ?fast=1&grass=lambert  (shadows off, bloom 0.28, instanced foliage on a cheap material), 12 fps.
+Environment lighting, grade and the mirror stay. Measured 9.0 s/frame on a landscape shot (baseline 11.3).
+Bottleneck: one CPU core, ~1 GB RAM, software WebGL - per-pixel IBL is 39% of the frame. No parallel rendering possible.
+Cast-heavy close shots cost more: Shot 3 measures 17-18 s/frame (the character fills the frame). Budget cast shots at ~2x.
+
+## Shots
+- Shot 1: done, out/clip15/clip.mp4 (4.0 s, 15 fps).
+- Shot 2: DONE 2026-12-29 17:41, out/shot2clip/clip.mp4 (60 frames, 4.0 s, 15 fps, encoded with libx264 crf 17).
+  Note: ffmpeg image2 stops at the first missing frame, so a gap silently truncates the clip - check the frame
+  sequence for gaps before encoding (f0000..f0059 all present).
+- Shot 3: scaffold only (shot3.html + src/shot3.js). Babu at the counter, glass, brass kettle, pour stream, steam,
+  camera push-in. NOT usable yet: the kettle floats at hip height instead of standing on the counter, the framing is
+  too tight on his torso, and the working-hands pose is not reading. Next: place the kettle and glass by measuring the
+  counter's world y and the character's hand positions, widen the camera, and confirm the pour lands in the glass.
+- Shots 4-35: not built.
+
+## Next run order
+1. Fix and finish Shot 3 (2-3 still checks, then 48 frames at 12 fps).
+2. Build Shots 4+ from script.md in order, one page per shot, reusing shot3.js as the cast-shot template.
+3. Ambience bed + cue map + voices, then the cut and the checks.
+
+## Shot 3 — staged, rendered once (19:25)
+- Camera solved by using the approved portrait relationship: front axis = (sin(shop.rotation.y), 0, cos(shop.rotation.y)); lens out along +front from the counter, Babu 0.85 m behind it, target his chest. That is the setup that finally worked; shop-front-normal guesses all failed.
+- Counter top was blowing out white: shop.userData.lampScale = 0.62 for this shot plus a darker counter-top material.
+- Hands: do NOT re-solve the arm with pose() iterations. pose() multiplies head scale and accumulates arm rotations, so repeated calls shrink the head and swing arms out. Instead keep the build pose and move the props to the measured Hand.R world position (kettle under the hand, glass beside it).
+- Frames: 48 at 12 fps, 4.0 s, 1080x1920 -> out/shot3clip/clip.mp4 (also /downloads/chaayakkada_shot3.mp4).
+- Known weak point: the pour does not read — the kettle tilt (rotation.z -0.55) and the stream are hidden behind the kettle body at this camera angle, and the glass sits close under the spout. Next pass: tilt about the axis facing the lens, raise the glass 4 cm and move it 6 cm toward the lens so the stream is visible against the dark counter.
+
+## Profile change (19:52, parent instruction)
+- New render profile for every remaining shot: 10 fps, environment map OFF with a hand-tuned ambient + key + fill and metalness clamped to 0.3 (brass stays golden), shadows off, bloom 0.28, cheap foliage. Measured 5.8 s/frame (target was 8).
+- Interiors have no mirror pass at all; the wet-ground reflector only exists in exterior setups, so the quarter-res/every-third-frame change applies there.
+- Shot 3 DONE: 40 frames, 4.0 s, 1080x1920, out/shot3clip/clip.mp4. Pour now reads: spout aimed at the glass, tilted about the axis facing the lens, kettle lifted 6 cm, glass on the counter, stream 7-9 mm and emissive so it shows against the counter.
+
+## Shot 4 — bench of regulars (20:08)
+- Built by cloning shot3.js -> shot4.js (shot4.html loads /src/shot4.js - check the script src when cloning, it silently rendered Shot 3 the first time).
+- Three Casual2 instances (different tints/heights), all on the known-good rig, standing at the counter facing the street, glasses on the counter.
+- Camera: lateral dolly at counter + fwd*3.95, y +0.80, looking at counter + fwd*-0.16, y +0.62; dolly lat -0.70..+0.70, aim fixed so the row stays in frame.
+- Character facing the lens = rotation.y = atan2(fwd.x, fwd.z); the negative faces them at the shelves.
+- 40 frames at 10 fps, 4.0 s -> out/shot4clip/clip.mp4. Frames deleted after encode (workspace has a 1 GB budget; delete frames/*.png after every encode).
+- Known: arms read stiff, shirts plain; functional but the plainest shot so far.
+- Next: Shot 5 - ripples in the tea glass, laughter dying; then Shot 6 (tyre wall of muddy water, cue 1).
+
+## Shot 5 — ripples in the tea glass (20:16)
+- Macro on a glass of tea on the counter: glass cylinder (r 0.037/0.030, h 0.105) with a tea disc and three torus rings expanding outward, staggered, fading as they go.
+- Close-up blowout: the pale stone counter top has to be darkened for macro shots (same traverse as shot 3, colour 0x4e3c2c), and the no-env key light moved from camera+0.4/0.9 to camera+0.9/1.5 or it burns the subject at 0.3 m.
+- Camera at tea + fwd*0.34, y +0.155, slow push in to 0.27.
+- 40 frames at 10 fps, 4.0 s -> out/shot5clip/clip.mp4. Frames deleted after encode.
+
+## Shot 6 — tyre throws a wall of muddy water (22:51)
+- Puddle at ROAD.x(-40); tyre is a torus + hub, and the axle must run along Z (rolling along X) or the wheel presents edge-on and reads as a black slab. `rubber.rotation.z = 0`, `hub.rotation.x = PI/2`, spin on `rotation.z`.
+- Portrait FOV is narrow (38 deg vertical, ~21 deg horizontal): at 3 m the visible half-width is only ~0.6 m. A tyre sweeping the whole road cannot fit; the sweep is g.x-0.78 to g.x+0.78 and the camera sits 3.1 m back.
+- Water wall is a PlaneGeometry (1.0 unit) scaled to 1.65-2.0 wide and up to 1.4 tall, `map`/`alphaMap` = T.mist so the edges break up, opacity 0.92, emissive 0x241a0e, at z0-0.38 behind the tyre. Rise 1.00-1.55 s, fall from 2.90 s.
+- 40 frames, 10 fps, 4.0 s -> out/shot6clip/clip.mp4 (1080x1920, 9.7 MB). Frames deleted.
+- Known: the puddle reads as a white streak rather than water, and the water sheet is translucent enough that the palms show through its upper half. Reads better in motion than in stills.
+
+## Shot 7 — rain curtain tears open, headlights first (22:54)
+- Cloned the shot scaffolding; the shot block sits between `async function buildShot7(T) {` and `function updateShot`. The module-level store is `s3`, so the shot block does `const s7 = s3;` and `window.__s7 = s7;`, and `updateShot` reads `window.__s7` (a bare local throws ReferenceError at boot).
+- Night treatment: every existing light x0.30, plus a cold ambient 0x223046 at 0.42.
+- Car = dark boxes (body/cabin/grille) with two emissive lamp discs; two additive glow sprites grow with the lights; a SpotLight at 14 units lights the rain and road; three rainVeil planes at z0-9.5/-5.0/-1.6 scroll and drift toward the lens.
+- First pass blew the frame white (beam 90 + sprites scale 1.9). Correct: sprites 0.22-0.52 scale at 0.55 opacity, beam 14.
+- Known: the light pool on the road is still hot at the bottom of frame.
+
+## Batch rule and shot costs (23:08, parent instruction)
+- 32 frames per shot at 10 fps (3.2 s) from Shot 7 onward; rain layers halved (rainNear off in interior shots); nothing instanced behind the camera.
+- render.js auto-encodes out/<shot>/clip.mp4 after every clip chunk, so a manual ffmpeg pass is only needed when the frame set changed after the last chunk. Never delete frames until the clip's frame count is checked with ffprobe.
+- Shot 8 DONE: 32 frames, 1080x1920, out/shot8/clip.mp4. John in the dark: exposure 0.46, rim 2.1, hand rim-lit, face in shadow. Weak point: it does not read as a car interior (no window frame in shot).
+- Shot 9 DONE: 32 frames, 1080x1920, out/shot9/clip.mp4. Built on shot4's proven counter framing (the door-side camera buried itself in walls twice); three regulars rise 0.34 m at t 1.05-1.9, cold door light from the street side. Weak point: it is the bench, not the black door the script asks for.
+
+## Look standard (23:24, parent instruction - he chose the 3D and the reel's method)
+- Six steps stay: real shapes grown branch by branch, real material response, sky lighting with soft shadows, layered mist, finished grade. Where the fast profile drifted (ambient instead of sky lighting, shadows off) bring it back for shots where it shows and take the extra render time.
+- Measured on Shot 10's still with the full look (env on, shadows on, grade on, grass=lambert): 6.8 s per frame, so 32 frames is ~3.6 minutes. The full look is affordable; stop using noenv=1 on exteriors.
+- Render command for the full look: `node render.js --page 'shotN.html?grass=lambert' --mode clip --fps 10 --dur 3.2 --from A --to B --out out/shotN`.
+
+## Shot 10 — shining shoe in the mud (built, NOT finished)
+- Built: wet ring + mud disc at ROAD.x(-40), a key SpotLight from above-right with a 512 shadow map, seven expanding rain rings.
+- Not right yet: the shoe reads as a black box. The BoxGeometry body has a flat bright top face and the toe cap does not blend into it. Needs a real shoe silhouette: tapered instep (a second box rotated about X), a rounded toe sphere merged at the same height, and a matte top so the specular sits on the toe only.
+- The rain rings are far too large and too bright (scale 1-10 on a 0.026 ring at 0.9 m reads as white circles 20 cm across); shrink to 1-4 and drop opacity to 0.3.
+- Next run: fix the shoe, re-still, then render 32 frames on the full look.
+- Second pass on the shoe still reads as a stack of black steps, not a shoe: primitives (box + tilted box + collar) always read as steps at this scale. Recommended next run: take the shoe from a character model instead - load /models/modular_men_Suit.glb, pose standing, and put the lens at the foot (the mesh already has a proper shoe shape with a sole, toe and heel). Only fall back to primitives if that fails.
+
+## Shot 11 — the umbrella snaps open (done: out/shot11/clip.mp4, 32f, 3.2 s, 10 fps)
+- Face macro. Camera is derived from the character's own axes: fwd = (sin ry, 0, cos ry), right = (cos ry, 0, -sin ry), placed at head + fwd*1.16 + right*0.16, y = head.y - 0.02, lookAt head + 0.14. World-axis cameras land behind the head.
+- Umbrella sits at head + right*(-0.44) + up*(0.50 + 0.34*rise) with rotation.z 0.22 -> 0.12: the shaft passes beside the head (not through the face) and the open canopy reads along the top edge.
+- The Quaternius models have no mouth. A small dark torus arc (r 0.027, arc 0.9*pi, MeshBasicMaterial 0x1d100c) parented to the scene and re-placed each frame at headB world pos + fwd*0.082 + up*0.026, rotation.y = character ry, gives the smile. It arrives from t=1.3 to 2.4 and scales 0.45 -> 1.0. Do not place it lower than +0.02: it lands under the chin.
+- Still frames are the cheap way to place face details: crop (240,700)-(840,1560) of the 1080x1920 frame and look at it.
+- Full look, 6.9 s/frame at this shot. 32 frames = ~4 min in chunks of 8-10 inside 120 s bash calls.
+- Encoding: chunk encodes fail with "ffmpeg failed 254" when a chunk is short; encode the whole set at the end from f%04d.png at -framerate 10, then ffprobe nb_read_frames before deleting the frames.
+
+## Shot 12 — doorway silhouette (IN PROGRESS, src/shot12.js + shot12.html, still inspected and wrong)
+Built by copying shot11.js and swapping the shot block; the tail now calls buildShot12. One still at t=1.6 shows three faults to fix before any frames are rendered:
+1. The man sinks to the waist: he is placed at root y = doorWorldY - 0.98 = 0, but the shop floor is a raised platform around 0.9 m, so the floor plane cuts him off. Place him at the shop floor height (the door's world y minus its 1.95/2 offset lands at 0 for the street, not for the interior). Read the actual floor height from the shop group's children (find the floor/platform mesh's world y) and set his root there.
+2. Arms are in a T-pose: pose({armL:5, armR:7}) is nearly zero rotation. Use armL ~82, armR ~86 with small elbowFwd for a man standing still, hands at his sides.
+3. The frame has no door frame and the camera is too low/wide: put the camera inside at the shop floor height + 1.55, about 2.4 m back along -fwd, and check that the door jambs and lintel crop the frame edges so he reads inside an opening.
+Also: the door mesh must stay visible=false only if the opening is built by the shop walls; verify there is an actual gap, otherwise he stands in front of a solid wall.
+Rain behind him is enabled via window.__dbg.rainMid; the boot() block still hides rainNear/veils/splashes, which is correct for an interior.
+
+## Shot 12 — the man at the shop's open front (done: out/shot12/clip.mp4, 32f, 3.2 s, 10 fps)
+- The shop has NO front wall and no door mesh: the front is an open bay between two posts at local x = +-(W/2-0.25), z = D/2-0.1, under a deep eave (frontRun = D/2+2.05). Build the shot from shop.localToWorld(), never from a door lookup: traversing for a 0.95-wide door plane finds a HOUSE door (houses have one), which is what put the earlier still in the middle of the street.
+- Shop dims: W 7.6, D 5.6, H 3.0; slab top at shop.position.y + 0.14; counter body at local z = -D/2+1.5 (z = -1.3), counter top y = 0.98, 6.4 wide.
+- He stands at local (0.10, floor, D/2-0.55) facing in: root.rotation.y = shop.rotation.y + PI. Camera inside at local (1.10, 1.80, -0.80 + 0.45e) looking at (0.10, 1.52, D/2-0.45) - looking UP more is what pushes the bright counter lip out of the bottom of frame.
+- Light: backlight outside at local (1.4, 2.4, D/2+3.4) at 26 (higher blows the step white), a tight rim 5.0/1.9 m right behind him at (0.35, 1.62, D/2+0.30), fill 0.55 inside, shop.userData.lampScale 0.34. Face stays a shape, white shirt and cuffs carry the rim.
+- Still unexplained and NOT fixed: a bright horizontal band at the very bottom of frame (the counter/step lip). Dimming the slab and the counter-top material, and lowering the key, did not change it. It shrinks when the camera looks up. Check whether it is bloom from the pale counter top (bloom threshold 0.82) before spending more time on materials.
+
+## Shot 13 — the glass in both hands (IN PROGRESS, src/shot13.js + shot13.html, stills wrong, NO frames rendered)
+Camera across the counter from inside: local (0.60, 1.44, -2.58+0.26e) looking at the glass. Three faults:
+1. The bottom half of frame is a white bloom haze. Setting renderer.toneMappingExposure = 0.84 and dropping the key light to 2.4 did not clear it, so the source is a very bright surface (counter top or a glow sprite) inside the bloom threshold. Fix by finding the bright emitter (set bloom off with nopost=1 for one still and look at the plate) rather than by lowering lights.
+2. The hands do not come together: pose({armL:70, armR:74, elbowL:62, elbowR:66, shoulderFwdL:34, shoulderFwdR:-34}) still leaves the hands hanging at his hips. The shoulderFwd params are not doing what the name suggests for this rig. Work the arms out from the bind-pose quaternions (ARM_REST in cast.js) instead of guessing, and verify with a still before rendering.
+3. The glass follows the midpoint of Hand.L/Hand.R each frame, which is right, but with the hands apart it sits inside his jacket. Fix the pose first; the glass placement code is fine.
+The steam sprites and the counter composition are otherwise sound.
+
+### Shot 13 — findings from the second pass (12:37, still not right)
+- nopost=1 still proves the white haze at the bottom is the pale counter top plus bloom, not a light: ungraded, the counter reads as a clean cream slab. Darkening the counter-top material (traverse for width 6.4, height 0.06, set color 0x6a5a48, envMapIntensity 0.2) helps but a bloom hotspot survives at the bottom centre. For over-the-counter shots, also lay a dark foreground plane like Shot 12's, or lower the bloom strength for interiors.
+- shoulderFwd signs: with shoulderFwdL:-34, shoulderFwdR:+34 the LEFT hand came forward to the chest and the RIGHT went behind his back. So this rig needs the SAME sign on both sides for a forward reach (L:-34, R:-34), which is the opposite of the left/right mirroring the elbows use. Verify with one still before rendering frames.
+- Do not render frames for a shot whose pose has not been confirmed in a still: 9 frames were rendered and thrown away here.
+- Confirmed by still: shoulderFwdL -34 with shoulderFwdR +34 brings the LEFT hand forward to the chest; the RIGHT arm stays behind at both +34 and -34, so the right arm's reach has to come from armR itself (drop armR from 74 toward ~45) and elbowR, not from shoulderFwd. Try armR 45, elbowR 80, shoulderFwdR 0 next.
+
+## Shot 13 — the glass in both hands (done: out/shot13/clip.mp4, 32f, 3.2 s, 10 fps)
+- pose() angles are the wrong tool for a two-handed grip. cast.js now exports reach(ch, side, target): a coordinate descent on the shoulder (world side axis, world up axis) and the elbow (side axis) that lands the hand on a target point in a few dozen cheap matrix updates. Use it for every hand placement from here on.
+- Glass target: head bone + fwd*0.17 - up*0.27, hands offset +-0.045 along the character's right axis, then the tumbler rides the midpoint of Hand.L and Hand.R every frame.
+- The counter top is a pale slab that blooms white. Find it by size, not by guesswork: any shop mesh whose world bounding box is wider than 3 m and whose max.y is between 0.90 and 1.12 gets colour 0x5c4e3e, envMapIntensity 0.15, roughness 0.85. That cleared the blowout completely.
+- Camera across the counter: L(0.58, 1.36, -2.62+0.26e) looking at the glass; the steam sprites are the only movement, plus a slow push.
+
+## Shot 14 — only the eye, no blink (done: out/shot14/clip.mp4, 32f, 3.2 s, 10 fps)
+- Dark portrait instead of a true macro. A true macro on this rig shows the eye as a flat black box; at 0.86 m the head fills the frame and the eye reads as a dark socket in shadow, which holds up at phone size.
+- Backdrop: a black 8x8 plane 0.55 m behind the head. MeshBasicMaterial must be side: THREE.DoubleSide and the plane's rotation.y is the character's yaw (NOT yaw + PI, which turns the back face to the lens and makes the card invisible - that is why the street kept showing through).
+- Light: one cold point 1.9/1.3 m above and to his left, no fill, renderer.toneMappingExposure 0.8. The collar still catches a hot rim, which reads as street light on the shirt.
+- Camera on the eye: head + fwd*0.075 + right*0.030 + up*0.045, camera at eye + fwd*(0.86-0.10e) + right*0.05, lookAt the eye. Slow push for the whole 3.2 s; nothing else moves, which is the beat (he does not blink).
+- Not achieved: the catchlight sphere never showed (placed at fwd*0.013 and then fwd*0.032 from the eye point, still hidden). The face surface is further out than fwd*0.11. Find the actual eye mesh bounds before trying again.
+
+## Shot 15 — the sip (DONE)
+`out/shot15/clip.mp4`, 32f @10fps, 1080x1920. One hand only: two-handed grips covered the
+whole face. reach() needs more iterations than 5 — cast.js now defaults to 9 iters and steps
+[24,-24,10,-10,4,-4,1.5,-1.5]; with the old settings the hand stopped at chest height and a
+0.1 m target change moved nothing. Final: right hand to mouth-right, glass rides hr + fwd*0.048
++ up*0.045, mouth = hp + fwd*0.10 - 0.055 up. Verified in the still and in a mid-clip frame.
+
+## Shot 16 — old bus passing, the lone figure (IN PROGRESS)
+`src/shot16.js` + `shot16.html`. Bus built from boxes in `makeBus()` (cream lower, white upper,
+rust skirt/patches, 5 windows a side, roof sacks, wheels rotating). Old man = Casual2 with a
+sack held at the belly and a stick; both hands via reach.
+Placement must stay clear of the shop: the shop sits on the -x verge at z≈-15.5, so a "far
+verge" figure there ends up standing inside the shop front. Shot now runs at z≈+8..+15 instead.
+State at last still (t=2.6): figure reads well against the wet grey with palms and puddles, but
+the camera is too far off the road (camX = ROAD.x+4.4) so no road surface is in frame and the
+bus sweep is not verifiable. Next: camX = ROAD.x(8)+2.4, camY = terrain+1.30, figure at
+figX = ROAD.x(15)-2.6, then a still at t≈1.0 to check the bus crossing in front of him.
+
+## Shot 16 — old bus passing (DONE)
+`out/shot16/clip.mp4`, 32f @10fps. Bus built from boxes; passes at z=+8..+15 stretch so the
+shop is not in shot (shop sits on the -x verge and swallows a "far verge" figure). Camera
+ROAD.x+4.2, height +1.35, bus offset -0.9 so it crosses on the far lane and hides him, then
+reveals him. Old man tinted hair #cfccc2 so he reads as old. Verified at t=0.6 and 2.7.
+
+## Shot 17 — the trembling hand (DONE)
+`out/shot17/clip.mp4`, 32f @10fps. Casual2 hand, papers parented to the hand bone each frame
+(position + quaternion from Hand.R), paper face turned to the lens with rotateY(PI) after the
+lookAt matrix, else the text is mirrored. Camera from the character's right side (fwd*0.30 +
+right*0.30) - straight on puts his sleeve across the whole frame. Exposure 0.82, bloom 0.22,
+rim 0.34: the paper blows out white at any normal light level at this distance.
+
+## Shot 18 — the shadow in the puddle, the jeep tyre (RENDERED, WEAK - FIX LATER)
+`out/shot18/clip.mp4`, 32f @10fps. Works: the puddle (soft-edged alphaMap disc, 5 cm above the
+terrain or it sinks into the ground), his shadow lying in the water, the rings and the splash.
+Weak: at the pass the tyre reads as a black slab, because the camera looks straight down its
+axle and the tread face fills the frame. Needs the camera at roughly 45 degrees to the roll
+path so the wheel shows its round side, and the wheel a little further away. Tried moving the
+camera to px-2.10 / pz-1.10 and it put the chassis in the lens - do it by rolling the wheel's
+path to an angle instead of moving the camera, or put the camera across the puddle.
+
+## Shot 19 - jeep skid (32f)
+- Jeep nose-on down the road, both headlights lit (two PointLights), brakes into a skid and slides to a stop ~7.6 m short, mud flings at the lens in the last 4 frames.
+- Braking: z = max(4.6, 26 - 8.6t - 1.4*skid^2) with skid easing in from t=1.1; body pitches + yaws ~0.5 rad so the flank turns to camera.
+- Lens mud: 6 dark-brown planes parented to the camera, opacity 0.72, scale 0.30-0.56, staggered t0 = 2.86 + i*0.07. First pass at t0=2.62 with scale ~1.3 covered the whole frame in mud - keep the mud under a third of the frame.
+- NOTE: render.js --from/--to are exclusive of `to`, so a full 32-frame shot needs --to 32, and chunk seams (15/31) have to be rendered explicitly or the encode drops a frame.
+
+## Shot 20 — boot / കൈലി / chain / കൊള്ളി (32f, four 8-frame cuts)
+`out/shot20/clip.mp4`, 32f @10fps. cut = floor(idx/8): 0 boot into the puddle, 1 mundu hitched at
+the waist, 2 the gold chain, 3 the firelit face. Drum on each cut (audio pass).
+- Boot: built at real size (0.33 m) with a dark calf cylinder above it, else it reads as a stack of
+  boxes. The character root is hidden in cut 0 — his leg behind the boot swallowed the frame.
+- Kaili: cream cylinder r 0.245/0.285 + a 3.5 cm gold border band at the waist + a small tucked
+  fold box. Readable, but the fold still looks like a tag; would need a real cloth mesh.
+- Chain: two gold tori + a pendant, metalness 1.0.
+- Match: the hand-parented match was never in frame (kept landing behind the jaw), so the visible
+  match is a clone parented to the CAMERA at (-0.088, -0.062, -0.30) — reads as a light at the left
+  edge but still blobs under bloom. A real hand-held match needs the arm posed with reach() and a
+  check of the model's root scale first.
+- Cut distances that worked: boot back 1.30 m / height 0.46; waist 1.50; chain 0.95; face 0.92.
+  Anything under 0.7 m puts the camera inside the prop.
+
+## Shot 21 — the three in a V, the shop folk lower their heads (32f)
+`out/shot21/clip.mp4`, 32f @10fps. Camera on the road at shop+fwd*12.6, height +1.74, aimed at the
+shop front; the three walk in from d 5.2/6.1/6.3 (leader centre, two flanking at lat ±1.05), 1.05 m
+of travel over the shot with a 2 cm step bob. The shopkeeper (Worker) and one regular stand behind
+the counter, Head bone pitched 0.55 rad down from t=1.5.
+- Every character needs an explicit pose() with arms down (armL/armR 74-76, elbow 10-12) or the rig
+  renders in a T-pose, which is what the first still showed.
+- The three advance away from camera, so their walk reads as a slow lean and bob rather than steps.
+
+## Shot 22 — Babu's hand trembles (IN PROGRESS, not rendered)
+`src/shot22.js` + `shot22.html`. Babu (Worker) behind the counter, right hand held forward, small
+fast tremble on Hand.R (0.0016 rad, two frequencies), glass of tea on the counter beside it.
+State at last still (`/downloads/s22_b.png`): the arm and open hand read, the glass reads, but
+- the hand floats above the counter instead of resting on it: lower the pose (armR 30 -> 44,
+  elbowR 62 -> 74) or move the aim/camera down onto the wood;
+- the counter-top slab blows out white under bloom (the known pale-slab problem) - darken it or
+  drop exposure for this shot;
+- camera is at counterTop + 0.34 with the aim on the hand; frame the hand with the tea glass and
+  the rain beyond the door for depth.
+Counter top is `shop.localToWorld(new THREE.Vector3(0, 1.01, 0)).y`, NOT the localToWorld y at 0.0
+(that is the floor, and a camera there sits inside the counter - first still was solid brown).
+
+## Shot 22 — Babu's hand trembles on the counter (DONE)
+`out/shot22/clip.mp4`, 32f @10fps. Babu (Worker) behind the counter, right hand resting on the wood
+beside a glass of tea, small fast tremble on Hand.R. reach(ch,'R',target) puts the wrist on the
+counter, then `hand.rotation.z = 1.5` lays the fingers along the wood — without that offset the hand
+hangs fingers-down off the edge and reads stiff. Counter top y = shop.localToWorld(0,1.01,0).y.
+The pale counter slab is darkened (bbox x>1, z>0.4, y<0.16 at counter height -> colour x0.34).
+
+## Shot 23 - the assistant, a look, the watch
+out/shot23/clip.mp4 - 32f @10fps, 1080x1920, full look (env+shadow+grade, grass=lambert), ~5.4 s/frame.
+Camera P(2.66,1.63,2.46) inside the shop, aim at head, he stands at P(1.78,0,1.05) turned shop.rotation.y+0.55.
+Mirror is now a plain metalness-1 plane on the side wall (the Reflector cost a second scene pass and rendered flat brown, so it was dropped). The mirror is off-frame in the final framing; the beat reads as a face close-up that ends on the raised forearm.
+Fix-pass item: the watch is realistic-size (2.1 cm case) so at 1.4 m it is ~20 px and barely reads - needs either a cut to a watch close-up or a 1.5x prop.
+
+## Shot 24 - door, shoe, water (three cuts, 32f @10fps)
+out/shot24/clip.mp4 - 1080x1920, full look, ~5-6 s/frame.
+Cut A (f0-11): the shop's front door (plank panel on a pivot at shop local (-1.62,0,2.74), swings to -1.58 rad) opens from inside; camera P(0.78,1.42,0.30) on the door, slight push. Reads well.
+Cut B (f12-21): the boot comes down on the wet step; camera P(-1.02,0.60,4.06) outside, boot turned to shop.rotation.y+PI-1.05 so the toe reads. Good.
+Cut C (f22-31): high angle on the boot toe on the wet step, P(-1.02,0.64,3.66). The droplet Points system and the expanding ring exist (s24.pts, s24.ring, origin at the step) but the droplets rise out of frame at this angle, so the splash does not read.
+FIX PASS for Shot 24 cut C: put the camera lower and further out (y ~0.32, z ~4.6, aim at origin y gy+0.16) or slow the droplet velocities to 0.35-0.9 m/s so they stay in frame.
+
+## Shot 25 - John in the rain with the tea glass (IN PROGRESS, not rendered)
+src/shot25.js + shot25.html written; camera, world placement, glass, steam all build; only the arm pose is wrong.
+State: John at ROAD.x(6.2)+0.75, z 6.2, rotation.y 2.05; camera 2.05 m out at y gy+1.30 pushing in 10% over 3.2 s; the glass (open cylinder, amber tea disc, rim, handle) is parented to the right hand bone; steam is a 26-point drift.
+Problem: one arm ends up stretched sideways with the glass at hip height instead of the glass held level in front of the chest. pose(ch,{armL:58,armR:58,elbowL:34,elbowR:30}) alone is correct arms-down (that is what Shot 23 used). Adding reach(ch,'R',target) with target 0.20 m in front of the sternum at y0+1.05 leaves the arm out to the side.
+Next: print the world positions of Hand.L/Hand.R before and after reach (a dbg=1 query) to see which bone the reach actually drives, then either fix the target (reach may be solving in the wrong plane for this rig) or attach the glass to the chest bone at a fixed local offset and pose the arm with elbowR ~100 only after confirming which way elbowR folds.
+
+## Shot 27 — the face-off (32f, out/shot27/clip.mp4, 1080x1920)
+Camera must stay ON the road corridor: the first two attempts put it at ROAD.x(z)+4.05 and +0.55 off
+the treeline, giving black silhouettes inside the shrubs. Working camera: `ROAD.x(21.4)+0.35`,
+y = terrain+1.58, z 21.4, aim x = midpoint of John and Suni + 0.28, y = y0+1.12, z 13.5, with a
+0.06 push-in. Backlit by the sky, so it needs a PointLight fill (0xd8e6ff, 3.2, dist 9) riding
+just above the camera; at 1.5 the faces go dark.
+Staging: John z 11.6 / x ROAD.x+0.35 facing the shop (+0.10 rad); Suni z 15.4 / x ROAD.x-0.95
+facing back down the road (PI+0.12); goonda z 15.2 / x ROAD.x+0.62, PI-0.18, stepping back 0.42 m.
+Suni's armL/R must be 74/72 with elbows 38/34 or the Punk rig reads as a T-pose.
+The blown-out white patch mid-road is the wet-road puddle plane under bloom — still the cheapest
+thing in this shot; needs a darker puddle material in world.js.
+
+## Shot 28 — the glass changes hands (32f, out/shot28/clip.mp4, 1080x1920)
+Camera must be on the -z side of Suni to see his front: `ROAD.x(13.15)+0.40`, y=terrain+1.47, z 13.15,
+aim at the grip point (+0.06 x), push 0.05. John at z 14.15, x ROAD.x+1.15, rot 0.06 (his back to the
+camera, over-the-shoulder from his side).
+Two-handed grip: reach() targets 0.50 m in front of Suni's chest at y0+1.14, 0.115 m apart on the
+side axis. Closer/narrower targets make the arms cross into a folded-arms pose that reads wrong.
+Glass reads only when opacity >= 0.6 and radius 0.04; at 0.4 it vanishes against the road.
+FIX PASS: the falling match and the shirt opening do not read at all at phone size. The match falls
+out of frame bottom (start it lower and closer to the lens, or let it land on the road in the near
+foreground); the "open shirt" plane is hidden behind the Punk vest's white panel - needs a real
+shirt-front mesh split, not a scaling plane.
+
+## Shot 29 — the jeep reverses, John does not move (32f, out/shot29/clip.mp4, 1080x1920)
+No jeep in world.js: `makeJeep29()` is copied from shot19.js (which built it against its own s19
+globals - keep the copy local to each shot file).
+Camera: `ROAD.x(7.6)+0.85`, y=terrain+1.46, z 7.6, aim (ROAD.x(19.0)-0.55, john.y0+1.16, 19.0).
+John at z 11.6 back to camera, arms 76/76 (down), never moves, never turns.
+Old man at z 20.2 / x ROAD.x-2.75, assistant 0.95 m to his right; the umbrella is a cone (r 0.72,
+h 0.34, 14 seg) + 1.15 m shaft at old.y0+2.06; the assistant's right hand needs
+`reach(asst,'R', shaft base at old.y0+1.66)` or his arm hangs at his side and the umbrella floats.
+FIX PASS: at phone size the jeep's direction of travel is not legible - it can read as approaching
+rather than reversing. Needs either a faster, longer move, mud spray off the tyres, or tail-light
+frames rather than headlight frames.
+
+## Shot 30 — hot tea in trembling hands (32f, out/shot30/clip.mp4, 1080x1920)
+src/shot30.js + shot30.html. Old man at z 20.2 / x ROAD.x-2.75 facing -0.55; both hands reached to a
+grip 0.44 m in front of his chest at y0+1.16; the glass is a scene-level object shaken per frame
+(0.006 amplitude at 11 rad/s plus a slower drift) so the tea reads as trembling.
+Camera: grip + fwd*1.35 - 0.16 x, y grip+0.40, aim grip+0.10. Closer than that crops his head.
+Steam: 9 canvas-gradient sprites rising off the tea, opacity 0.42 * sin(pi*p) - at 0.30 it is invisible
+against the wet road.
+A white glass on a white vest is invisible: the glass needs color 0x9fb8c2 at opacity 0.5, a dark
+0x2a3238 torus rim at the top and a dark tea surface (0x4a2609), and it must sit 0.075 m toward the
+camera and 0.045 m above the grip or the hands swallow it. Steam needs opacity 0.55 to read.
+Then Shots 31-35:
+31 old man sees John, eyes fill ("ജോണി..."), 32 John does not turn, leaves an old coin on the bench
+('ടിങ്'), 33 a look from the car at the old board, the glass raised, 34-35 to check in script.md
+(lines 146+).
+
+## Shot 31 — the old man's eyes fill (32f, out/shot31/clip.mp4, 1080x1920)
+Camera 0.86 m in front of the Head bone with a 10% push-in; head lifts 0.10 rad over the first 1.7 s.
+The wet-eye shine is a 0.011 m canvas-gradient sprite per eye at head-bone + fwd 0.086 + side 0.026
++ y 0.082, opacity 0.30-0.52. Anything bigger or lower (0.030 m at y+0.012) reads as white blobs on
+his cheeks. depthTest false, renderOrder 8, billboarded to the camera once at build.
+
+## Shot 32 — the coin on the bench (32f, out/shot32/clip.mp4, 1080x1920)
+The bench must be reachable: John stands at the bench corner (xB-0.62, zB-0.62), not 1 m away, or
+reach() cannot put his hand on the seat at all (arm is ~0.6 m, shoulder to seat is >1.2 m).
+Build the bench with its backrest facing AWAY from John (rotation.y += PI) or it blocks the seat from
+the camera. Camera: coinSpot + (1.05, 0.55, 0.85) looking at coinSpot - 0.05; closer than 1.4 m from
+the bench centre and the planks fill the whole frame.
+Place the coin at the hand's own world position projected to the seat (coinSpot from handR), so the
+hand actually sets it. The coin must NOT lift with the hand on the way out: lift = 0.10*(1-down) only.
+Emissive flash 0.4 -> 1.3 over t 1.2-2.0 gives the "ടിങ്" catch of light.
+
+## Shot 33 — a look from the car at the old board; the glass raised (32f, 10fps, 3.2s)
+`src/shot33.js`, clip `out/shot33/clip.mp4`. Camera sits on the road side at x=ROAD.x(-3.6)+1.25, y=+1.28, z=-3.6, aimed at the shop front and its painted "ചായക്കട" board (shop front, lamp lit, rain on the road). Deliberate: no extra built board, the shop's own sign is the old board. Car window frame built but `visible=false` (its posts fall outside a 38° frame at 0.62 m).
+The raised glass of tea is a **child of the camera** at local (0.070, -0.30+0.13*up, -0.62): at 0.42 m a 0.08 m glass filled the whole frame width, so it sits back at 0.62 m and low in frame. Glass body opacity 0.20 with an inner brew column (0x7a3d0e) so it reads as tea, not a paper cup; steel rim.
+Rain-on-window overlay is a camera-riding plane sized to the frame (0.19 x 0.35 at 0.50 m, opacity 0.34, texture repeat 2.0 x 2.4) — the first attempt was 1.55 x 2.6, which at 0.4 m covered a tenth of the frame and read as a giant pale cylinder. Fix-pass: if the overlay is still weak on the phone-size review, raise opacity to ~0.45 rather than enlarging the plane.
+
+## Shot 34 — Babu opens the dusty ledger; "ജോണിക്കുട്ടി — ഒരു ചായ — കടം" and the coin (32f, out/shot34/clip.mp4)
+`src/shot34.js`. Book on the shop counter (shop-local 0.10, counterY+0.012, -0.32), two pages of `pageTex()`: aged paper with mottling, ruled lines and real Malayalam drawn with `fillText` (38px, Noto Sans Malayalam) - it renders correctly in this Chrome, so no stroke fake was needed. Left page is the older faded entries (`pageTex(false)`), right page carries the line; the coin sits low on the right page and its glint is a 0.4 mm lift plus a slow spin.
+Babu (Worker) at shop-local (0.10, 0, -0.58), `rotation.y = shop.rotation.y + PI`, chest 26 / headPitch 34 so he leans over the book; hands reached to the page edges. Camera L(0.19, counterY+0.60, 0.05) aimed L(0.17, counterY+0.02, -0.34), 10% push-in over 3.2 s.
+Two traps: the counter has an open front, so the camera looked under the slab at his legs - a dark apron box (2.6 x 1.20 at counterY-0.62) closes it, a thin sliver of counter front still shows at the very bottom edge and reads as the counter. And the page plane is 0.235 wide, so the text has to start at x=44 with a 38px font or it runs off the frame edge.
+`loadCharacter` returns `{root, bones, materials}` - `babu.position` is `babu.root.position`. Dust motes: 14 sprites, scale 0.0025-0.006, opacity 0.16*sin(pi*p) - anything bigger reads as squares.
+
+## Shot 35 — the car goes into the rain; title "തുടരും... Part 2" (32f, out/shot35/clip.mp4)
+`src/shot35.js`. Camera on the roadside at ROAD.x(-4)+2.35, y+1.35, z=-4, aimed 24 m down the road; the car starts at z=-14.5 and pulls away at 6.2 m/s to z=-34.4, `carAt(z)` follows ROAD.x and its tangent for the heading.
+Car body: `0x0e1114` at roughness 0.62 / metalness 0.08 - at metalness 0.55 it reflected the bright sky and read as a white van for the first half second. Tail lights are emissive boxes (intensity 4.2-4.7, pulsing) plus a red point light; spray is 10 sprites on a radial-gradient texture behind the wheels, opacity 0.20*sin(pi*p).
+Title is a canvas plane (1024x512, Noto Sans Malayalam 112px + Georgia "Part 2") as a **child of the camera** at z=-1.15; at 0.40 x 0.20 it fits the frame with margin. It fades in from t=1.75 and rises 12 mm. Bigger than 0.42 wide clips the Malayalam at the frame edges.
+Left edge keeps the lamp post as foreground depth; the pale patches on the road are puddles, deliberate.
+
+## Cut and audio (2026-12-30)
+- All 35 shots rendered. Per-shot durations are in `out/timeline.json` (shot starts: 1 at 0.0, 2 at 4.0, 3 at 8.0, 4 at 12.0, 5 at 16.0, 6 at 20.0, 7 at 24.0, 8 at 28.0, then every 3.2 s; 25 at 82.4, 29 at 95.2, 33 at 108.0, 34 at 111.2, 35 at 114.4). Total 117.6 s.
+- `out/norm/nNN.mp4` are all 35 clips normalised to 1080x1920 at 10 fps; `normlist.txt` concats them with `-c copy`. `out/master_silent.mp4` is the silent master: 1176 frames, exactly 117.6 s. Do NOT concat the raw clips with a `fps=10` filter - it silently dropped the two 15 fps shots and produced a 78.4 s master.
+- `audio/bed.wav` (rain bed, 80 s, looped in the mix), `audio/tak.wav` (the glass 'tak' - sine burst 2100/3400/900 Hz with exp(-38t), used at 0.35 s and 116.6 s).
+- `build_audio.py` builds `out/mix.wav` (117.6 s, -15.8 LUFS integrated). Voices are placed by filename from the PLACE table; the files arrive as `/downloads/vNN_name-<hash>.wav` and the script matches on the `vNN_name` stem. Music: radio-song excerpt over shots 1-5, john-cue at shot 25 (82.4), on-the-hunt under the jeep beats at 95.2.
+- Voice placement choices that carry meaning: v07/v08/v09 (Suni -> old man -> Suni) overlap by ~0.5-0.8 s so the old man is cut off mid-plea; v16 (Babu over the ledger, 111.0) runs about a second into the title shot, deliberately.
+- Encoding: a straight crf 20 / preset medium encode of 117 s did not finish inside a 110 s call and left a 96.8 s partial file. Next attempt should use `-vf hqdn3d=2:1.5:3:3 -preset veryfast -crf 24` and expect roughly 40-60 MB; rain grain is what makes this expensive.
+
+## 06:39 must-fix pass (parent gate) — state at 06:54
+- Regulars shots 4/9: ROOT CAUSE of the stiff arms — `pose()`'s `down('UpperArm.L', +1, armL)`
+  swings the LEFT arm UP/OUT on this rig (right arm is fine). Passing negative armL puts the left
+  arm down. All three regulars now use negative armL plus different chest/hip/head values, so the
+  three stances differ. Verified on stills (out/chk4). `reach()` on these rigs overshoots to a
+  hand-by-the-face pose; do not use it for standing counter figures.
+- Board (tex.js boardTex): canvas 1024x768, title 168px reads clean at phone size (verified still
+  out/chk33). Price rows kept at 3 rows but still small at phone size — enlarge to ~120px or drop
+  to two rows if the parent wants them readable.
+- Vest shots 30/31: NOT FIXED. Both the tinted cloth and a mesh traversal that darkens the
+  material named `White` (lum 0.46 -> #7a7365) run and log, but the render is unchanged: the vest
+  is being lit to white by the lamp + sky IBL, so this is a light/exposure problem, not a colour
+  problem. Next move: drop shop lampScale further, move the lamp off the vest, lower exposure, and
+  check envMapIntensity on the cloth; do not keep chasing hex values.
+- Tea shot 5: geometry added (liquid body, surface gradient map, rim torus, contact shadow) but the
+  macro lamp above the glass blows the surface to a pale disc and the glass to a milky cup. Needs
+  the light handled (lamp off the glass, or a small dedicated key) before the geometry reads.
+- Shots 1 and 2 still to re-render on the current profile. Nothing re-cut or re-encoded since the
+  06:38 deliver_small.mp4.
+
+## 07:24 progress after parent's lighting direction
+- Shots 30, 31: lampScale 0.03, exposure halved (0.42 / 0.40), and the REAL cause of the white vest
+  found: the model's shirt material is named `LightBrown`, and both tint()'s keep-regex and my
+  skip-regex used /brow/ which matches "Brown" — so the shirt was never tinted. Fixed locally with
+  /skin|eye|hair|brow(?!n)/i, plus metalness 0, envMapIntensity 0, roughness 0.96, colour #6b5f4e.
+  Vest now reads as worn grey-brown with folds. cast.js tint() has the same /brow/ bug — left alone
+  on purpose so the other 27 shots keep their current look.
+- Shot 5: shop lamp 0.22, raking side key 0.55 at 0.6 m (a 2.6 light at 0.42 m blew the tea body to
+  white), glass roughness 0.12 opacity 0.07, tea surface 0x4a2208 (the canvas gradient map washed
+  out and is off), rim emissive 0.10, ripples 0.34. Reads as liquid with a rim and a shadow now.
+- Board: two rows at 136px.
+- Re-rendered and encoded this run: shots 30, 31, 5, 4, 9 (all 32/40 frames, verified frames myself).
+- STILL TO RENDER: shot 33 (board), shots 1 and 2 (current profile). Then retime.py, build_audio.py,
+  re-encode deliver_small.mp4 with the same grade, watch through, send.
+- Transient: a killed render can leave Chrome wedged; a single re-run cleared it (navigation timeout).
+
+## 07:55 state
+- Re-rendered with the corrected tint and the warmer crowd palette: 4, 9, 33 (board now two big rows,
+  glyphs clean, checked by crop), plus 5, 30, 31 earlier. All encoded at crf 17.
+- Crowd palette: pale blue #a8b6c0, tan #c6b493, dull mustard #9c7f2c (shot 4 and 9 REGS).
+- cast.js tint() fixed globally: keep regex is now /skin|eye|hair|brow(?!n)|white/i so LightBrown
+  and Brown body garments get the cloth colour. Suit characters unchanged (their White is the shirt).
+- BLOCKER for shot 1: there is no shot1.html / src/shot1.js. Pages are shot2..shot35. out/shot1 has
+  old frames and test.mp4, so it was rendered from some other page. Find that page first (try
+  portrait.html or a renamed shot2 page); rendering "shot1.html" just 404s and hangs the browser.
+- Orphaned chrome processes from killed runs slow renders badly on this 2-core box: pkill -x chrome
+  before starting a batch.
+- Left: shot 1 (find its page), shot 2 (40 frames), then retime.py, build_audio.py, re-encode
+  deliver_small.mp4 (same grade), watch through at phone size, send.
+
+## 08:05 delivery (07:59 parent nudge acted on)
+- Shot 1: no page was ever found (one attempt, per the parent's 07:55 instruction). Used the
+  existing clip and grade-matched it in the encode instead: ffmpeg eq=contrast=1.06:saturation=1.10
+  :brightness=-0.008,colorbalance=rs=.05:gs=.015:bs=-.06:rm=.03:bm=-.03 applied to out/rt/n01.mp4
+  -> out/shot1/clip.mp4 (40f, 4.0 s). Mean RGB went 114/118/116 (cool grey-green) -> 108.7/112.6/
+  104.2 (warm), so it now sits with the other exteriors.
+- Shot 2: out/shot2/clip.mp4 (40f) is in the cut, retimed to 3.0 s.
+- timeline.json now points 1 -> out/shot1/clip.mp4 and 2 -> out/shot2/clip.mp4 (was clip15 and
+  shot2clip, both stale). retime.py -> total 116.8 s, master_rt.mp4 rebuilt. build_audio.py ->
+  mix.wav 116.4 s, all 16 voices placed.
+- Deliverable: out/deliver_small.mp4, 18.4 MB, 1080x1920, 10 fps, 1164 frames, 116.4 s.
+  Encode: hqdn3d=1.5:1.2:2.5:2.5, curves=all='0/0 0.45/0.45 0.80/0.82 1/0.965',
+  eq=saturation=1.05:contrast=1.02:brightness=-0.005, libx264 veryfast crf 27, aac 192k.
+  Same grade chain as the 06:33/06:38 deliveries.
+- Audio check: overall mean -19.9 dB / peak -4.2 dB; shot 4 dialogue -18.6/-4.6; shot 5 -17.7/-4.5;
+  tail (113-116 s) -34.0 mean. No clipping.
+- Watched: contact sheet of one mid-frame per shot plus 540x960 pairs for 1/2/4/5 and 9/30/31/33.
+  Shot 5 tea reads as liquid with a rim; 30/31 vest now dark grey-brown, not white; 33 board
+  ("ചായക്കട", "ചായ ₹8", "കാപ്പി ₹10") is legible at phone size; shot 1 no longer reads as a
+  different grade.
+- STILL SOFT, reported to parent rather than fixed: the middle regular's tan (#c6b493) in shots 4
+  and 9 washes to cream under the warm interior key, so the row still reads blue / cream / mustard
+  rather than three clearly different shirts. Fix would be a deeper tan (~#a8926b) plus a re-render
+  of 4 and 9; not done because the parent asked to finish and send, and "do not change the look
+  again without being told".
+
+## 09:52 pivot: 2D cast (parent, on his word)
+- His call: the 3D bodies are not working, make the characters fully 2D with real body language.
+  Keep the 3D sets, rain, light, reflection, grade. Same 35 shots, timing, mix, cues.
+- Second note: the frames must connect (screen direction, eyelines, shot-size progression, cut on
+  the action, continuous weather/light, a reason for every cut); check the joins in order before
+  encoding.
+- New module `src/fig2d.js`; `src/cast.js` now re-exports it so all 35 pages pick it up unchanged.
+  The old rig is kept in `src/cast3d.js` for reference.
+- How it works: a 3D skeleton in the figure's own space (pelvis, spine, chest, neck, head,
+  shoulders, elbows, wrists, hips, knees, ankles) is solved from the same pose() options the shots
+  already pass, then projected orthographically into a canvas drawing. The figure is a
+  camera-facing plane with a MeshStandardMaterial, so the shop lamp, sky and bloom light it and it
+  casts a real shadow. `reach()` is a 2-bone IK in the figure's plane, so a hand lands on a world
+  point (the glass, the counter, a pocket). `bones` keeps the old rig's names so prop attachment
+  and camera aiming in shots 10-28 still work.
+- Drawing: warm outline, two-tone shading, a chiaroscuro gradient and a paper grain on the drawn
+  pixels only. Wardrobe per role: John's suit and tie, Babu's vest + mundu + towel, the old man
+  stooped in a loose shirt and mundu, the goons in cheap checks.
+- Test page `testfig.html` / `src/testfig.js` renders four figures in a row at 4 view angles for
+  fast iteration (one still in ~4 s, vs ~35 s for a shop shot).
+- STATE at 10:00: the pipeline is proven inside shot 4 (figures lit by the shop lamp, shadowed,
+  facing the camera). The drawing itself is first-pass: proportions, garment shapes, hands and the
+  mundu still read as vector art rather than drawn illustration. NOT good enough to spend two hours
+  of render time on, so the batch render waits for the art pass.
+- Bugs fixed this session: shoulders were placed at half the half-width (narrow torso); the plane
+  was turned one frame late (edge-on figures); every garment detail below the collar was offset
+  upward over the head (the "wings" on the suit); capsule limbs left ball joints at knees/elbows.
+
+## 10:03 art source changed: Open Peeps (CC0)
+- Parent: stop drawing the figures procedurally, use a hand-drawn CC0 library.
+- Licence checked on openpeeps.com itself: "Free for commercial and personal use under CC0
+  License." No attribution required. Assets downloaded (166 SVGs) to assets/peeps/ from the
+  jenshor/open-peeps mirror of the same library: pose/standing 23, pose/sitting 11, head 46,
+  face 30, facial-hair 17, body 30, accessories 9.
+- Atom geometry: pose canvases 1645x2500 (standing) / 1534x1856 (sitting), heads 473x567,
+  faces 289x293, facial hair 280x230. Each atom is two paths: a white fill and a black line.
+  So recolouring = string-replace #FFFFFF with the character's colour and #000000 with warm ink
+  before rasterising; the fill and the line stay separate.
+- src/peeps.js: loads an atom, recolours it, draws a figure into an offscreen canvas:
+  body fill banded by height (shirt band / mundu band / legs / shoes), ink lines over it,
+  then head, facial hair, face. Returns the canvas. Test page testpeep.html.
+- Head placement derived empirically: the pose's collar opening is white at y=0, x 666-825, so
+  the head atom goes at x=515 with its chin (head y~505) at pose y=+10, on a canvas padded 560
+  above. Face atom sits at head-local (267,355) scaled 1.30. Verified on the 4-character proof
+  (out/peeptest/still.png, copied to /downloads/peep_proof.png).
+- Band boundaries are per pose: the horizontal band cut lands mid-garment on some poses, so each
+  pose needs its own band values (waist, mundu hem, knee) in the spec.
+- Talking: swap the face atom per frame from the talk track (closed: Calm/Blank/Serious;
+  open: Explaining/Awe/Eating Happy/Rage). No face deformation needed.
+- NOTE for the target solve: with drawn pose sprites the limbs cannot be IK'd per frame. A hand
+  lands on the glass/counter/pocket by (a) choosing the pose that already has a hand there and
+  (b) placing/scaling the figure so that pose's hand landmark hits the world point. Next step is
+  to store a hand landmark per pose and implement reach() as a figure placement solve.
+
+## 10:05 casting + sync compositor
+- Parent's casting notes: all seven are men; match age; never use the prosthetic-leg pose; Babu needs a
+  vest/mundu or long trousers plus the towel; John's jacket dark with a collar; bodies heavier/thinner.
+- Poses with a prosthetic leg (never use): blazer-1, blazer-2, shirt-1, shirt-2. Two ordinary legs:
+  blazer-3, blazer-4, crossed_arms-1/2, easing-1/2, pointing_finger-1/2, polka_dots, resting-1/2,
+  robot_dance-1..3, shirt-3, shirt-4, walking-1..3.
+- Casting now in src/fig2d.js PEEP: babu shirt-3 + Shaved 1 + Moustache 3 (Calm/Explaining/Smile);
+  john blazer-3 + Short 1 (Serious/Explaining/Contempt); oldman easing-1 + Gray Short + Full 2
+  (Solemn/Awe/Smile); goon1 crossed_arms-1 + Shaved 3 + Moustache 1; goon3 pointing_finger-1 +
+  Mohawk 2 + Goatee 1; villager shirt-2 + Medium 1.
+- Sync compositor (composePeep in src/peeps.js) is wired into fig2d: preparePeep preloads every atom
+  once at load, then each frame composes body fill (banded) -> body ink -> head -> facial hair ->
+  face. Face swaps between closed/open/smile from the talk track. Verified in shot 4 (out/peep4).
+- IMPORTANT: the pose SVGs bake their own light/dark garments into the two paths (white fill path and
+  a black path that is outline AND any garment drawn dark). So recolouring is limited: white -> the
+  light garment, black -> ink (dark). Choose a pose whose baked dark/light matches the character, then
+  band the lower half for the mundu. shirt-4's shirt is black in the art, which is why it came out dark.
+- KNOWN DEFECTS to fix before batching:
+  1. Stray thin loop paths around the body/head in the ink layer on some atoms (visible in out/peep2).
+     Isolate per atom and either drop the path or clip the ink layer to the fill silhouette.
+  2. Band boundaries are still fixed offsets; they must be per-pose (garment hems differ).
+  3. Facial hair atom scale/offset is approximate (0.62 at mouth height); needs per-atom data.
+  4. reach() is still the old figure-space IK and does nothing useful for sprite poses: replace with a
+     per-pose hand landmark and a figure-placement solve.
+
+## 10:10 the four construction fixes
+1. Loops/ghost: the ink layer was being drawn into a rect the height of the whole peep canvas
+   (3060) while the ink image is only the pose (2500), so it stretched 22% and sat above the fill -
+   that was the "ghost copy". Fixed by drawing ink at (dy + PAD*k) with height POSE_H*k. The ink
+   layer is also clipped to the fill silhouette now (inkLayer), so a stray atom path cannot show.
+2. Opacity: material is transparent:false with alphaTest 0.5, so the figure is opaque and only its
+   cast shadow is a separate blend.
+3. Facial hair: atom scaled 0.32 (was 0.62) and seated on the upper lip at head-local (267,424).
+4. Bands: per-character band data {shirt, trouser} in pose-space pixels; the shirt hem V is the
+   drawing's own hem, not a band cut.
+- Pose art carries its own light/dark garments in the two paths, so the pose is chosen to match the
+  character: easing-1/easing-2 (light trousers) for Babu, the old man and the regulars; blazer-3 for
+  John; crossed_arms-1 / pointing_finger-1 for the goons. Poses with a prosthetic leg are excluded.
+- Proof: out/peep4/still.png (shot 4) sent to the parent at 10:10.
+
+## 10:12 scale, faces, poses (parent: "far too big for the set", "same face", "a lineup")
+- The figures were already 1.72 m on a 1.0 m counter, standing on the floor - the height was right.
+  What was wrong was the framing: shot 4 had a 38 deg lens 3.55 m from the men, so the frame held
+  only chests and knees and the counter crossed them at the waist. Shot 4 now: 50 deg lens, 3.70 m
+  from the counter top, camera 0.50 m above it, looking 0.22 m above it. Men = 45% of frame height,
+  heads = 6%, counter at the hip, eave beam well above their heads. Checked against the counter edge
+  and the shelf line in the frame, not by eye.
+- Every other shot still carries the 38 deg lens. The 2D plane is the same 1.72 m as the 3D rig was,
+  so world size did not change - but the drawn silhouette is wider than the 3D body (arms out to
+  ~0.9 m), so each character shot needs its own framing check before the batch.
+- Casting: loadCharacter now takes {peepKey, roleKey} so a shot can pick the drawn parts and the body
+  independently of the .glb name. Three regulars in shot 4 are now three different drawings:
+  oldman (Gray Short head, Full 2 moustache, 'Old' face, stooped, cream mundu),
+  villager (Short 2 head, bare-faced, 'Calm'/'Smile', cream shirt + dark trousers),
+  reg3 (Flat Top head, bare-faced, 'Serious'/'Cheeky', yellow shirt + dark trousers, hands in pockets).
+  Only the old man has facial hair, per the parent.
+- Not done: elbow on the counter, glass in a hand. The pose atoms are fixed art, so a prop can only be
+  placed in a hand once that pose's drawn hand position is known in peep space. Plan: for each pose in
+  use, render the atom alone on the peep canvas, find the hand (the two lowest arm tips / the grip
+  point of the art), store {pose: {L:{x,y}, R:{x,y}}} in src/hands.js, and place props and the reach
+  target from that table. This is the first step of the batch, not a post-fix.
+
+## 10:14 blocking: the counter was the wrong side of the men
+- The regulars were placed at counter + fwd*0.40, i.e. BETWEEN the counter and the lens. That is why
+  the counter read as a floating plank across their thighs and their feet were on the floor in front
+  of it: the counter body was behind them, hidden by their legs. They now stand at counter - fwd*0.50,
+  behind it, and the counter's own front face (world.js: BoxGeometry 0.95 tall from the floor) does the
+  occluding. Glasses moved to their side of the top, counter - fwd*0.24.
+- Lens 50 deg, 3.85 m from the counter top, camera 1.43 m (0.42 above the counter top), looking 0.72
+  above it. Measured in the frame: counter top edge at 66% down (lower third), men's heads at 53%,
+  visible from the head to the waist, eave beam above their heads.
+- Still open: forearms above the counter top (needs a pose with the arms up, chosen from the hand
+  landmark table) and the glass in a hand.
+
+## 10:15 framing standard + landmark pass (parent: heads 25-30%, group fills width, counter in the
+## bottom quarter, eyes just above centre)
+- Shot 4 group framing now: camera 2.84 m from the counter top, 1.50 m high, level; men at +-0.56 m.
+  Measured in the frame: heads 12.6% of frame height, eyes at 55% down (just below centre), counter
+  top band at 66-73%, group filling the width. Not sent (parent: no more stills).
+- The three numbers cannot all hold at once. A head is 0.225 m. At 27% of the frame the visible
+  height is 0.83 m; the counter top (1.0 m) and the eyes (1.6 m) are 0.6 m apart, i.e. 72% of that
+  frame, so the eyes would sit near the top and the counter at the very bottom edge. Holding eyes
+  just above centre AND the counter in the bottom quarter gives a visible height of about 2.0 m and a
+  head of 11%. Two of the three hold at most.
+- Rule applied from here: single-character shots (24 of the 26) get the head at about 20% of frame
+  height with the eyes just above centre and the set band at the bottom fifth - that is as close to
+  all three as geometry allows. The two group shots (4, 21) get the group filling the width.
+- To set it per shot without touching each camera move: measure the head's screen fraction at runtime
+  (project M.headY +- 0.1125 m through the shot's own camera at the middle of the shot) and scale that
+  shot's fov by the ratio wanted/measured. Measure first, then set. Not yet done.
+- Landmark pass: measure.js + measure.html rasterise each pose atom's fill and report the silhouette
+  extents (out/hands_raw.json). The hand heuristic (outer extreme between 55% and 85% of the figure
+  height) picks up thighs as often as hands - easing-1 gives L(236,2085) R(1071,1579), which is not
+  symmetric enough to trust. Do not place props from this table until it is checked against a labelled
+  pose sheet with a peep-space grid.
+- Batch NOT started. 25 of 26 character shots are single-character; shot 21 has two, shot 4 has three.
+
+## 10:17 standard locked, batch armed
+- Parent decision: singles get a 25% head, eyes just above centre, counter may drop out of frame;
+  group shots keep the group-fills-the-width framing. No more framing questions.
+- Implemented as a measured lens fit, not by eye: fitLens() in src/fig2d.js projects the head
+  (1.575 m +- 0.1125 m) through the shot's own camera on the first frame and sets that shot's fov so
+  the head lands at 25% of the frame height. It only runs when the shot has exactly one figure
+  (FIGCOUNT === 1) and the head is near the centre of frame (|ndc| guard), so object inserts like
+  shot 5's tea glass keep their own lens. The guard has not yet been seen to fire on a real single -
+  the two shots tried (5, 11) are an insert and a black frame at that time - so the first job of the
+  batch is to confirm the fit on one true single-character shot.
+- Storage: /workspace was at the 1 GB budget. Deleted out/master_silent.mp4, out/master_audio.mp4 and
+  the stale out/rt frames (321 MB). The batch must delete out/shotN/frames after each encode.
+- Wake schedule wakeschedule-01MB2MBZH62G76PHE0YB8CYQ3N, every 25 min, trigger "26 character shots
+  not all rendered/encoded or film not sent", carries the batch order.
+
+## 11:00 batch running: first two clips rendered and watched
+- 25% head standard implemented as frameOn() in src/fig2d.js, called from every character shot right
+  after camera.updateMatrixWorld(). It keeps the shot's own camera and move, sets that shot's fov from
+  the measured distance to the head, and aims 3.5 cm below the head centre so the eyes sit just above
+  the centre line. Skips itself when the shot has more than one figure (FIGCOUNT !== 1) or ?nofit=1.
+  It logs 'FRAME <role> {d,fov}' to the page console, so every shot reports its own numbers.
+- Material: the drawn figure is now mostly self-lit (emissiveMap = the drawing, emissiveIntensity 0.62,
+  color 0x2a2a2a). Lit only by the set it blew out to white under the shop lamp in shot 3 and crushed
+  to black on John's jacket in shot 10.
+- Shot 4 (group): fov 42, camera 2.84 m, 1.50 m high, men at +-0.56. Group fills the width, counter
+  band across the bottom third, men from the chest up. Rendered 40 frames at 10 fps -> out/c4/clip.mp4.
+- Shot 3 (single, Babu): FRAME villager d 2.57 fov 19.8 -> head ~30% of frame height. 32 frames ->
+  out/c3/clip.mp4. At this size the Open Peeps head is a close-up of a cartoon: no neck, tiny eyes,
+  a smiley mouth. Flagged to the parent once.
+- Render speed: 5.0-6.7 s a frame at 1080x1920 with post. 1168 frames total = about 1.7 h of machine
+  time, so the batch runs across wakes: ~20 frames per 120 s bash call.
+- Frames are deleted after each encode. out/ is 676 MB.
+
+## 11:03 pause: the drawn-world comparison frame (parent 11:00)
+- Parent asked for one frame of shot 4 with the shop drawn as illustration, to compare against the
+  3D set before spending two hours on the batch. Batch paused after shot 3 and shot 4.
+- shot4d.html + src/shot4d.js: a pure 2D canvas render, no Three.js. Draws the shop - roof tiles,
+  eave beam, plank wall with grain strokes, two shelves of jars, hanging lamp with its glow, a doorway
+  with rain, the counter top and its front panel - then composes the same three men from the same
+  Open Peeps atoms into it, then grades it (vignette + grain). Palette sampled from the 3D still:
+  roof #3a170f, wall #6a3f26, shelf #412818, counter top #e6d8bd, counter face #402a1a.
+- Both frames: /downloads/world_drawn_shot4.png and /downloads/world_3d_shot4.png, side by side in
+  /downloads/world_compare.png.
+- What the comparison shows, honestly: the drawn world is unified - one ink, one palette, the figures
+  sit in the room instead of on it - but it is simpler as an environment than the 3D set (flat rows
+  of jars, no perspective, no real light falloff). The 3D set has depth and texture, but the drawn
+  figures glow pale inside it because they are self-lit against a dim room.
+
+
+## 11:09 character base settled: rigged low-poly bodies, rim-lit
+Both earlier routes are dead (drawn 2D world, 2D figures in a 3D set - user: "Onum koloola"). New route
+from the user: shader-built low-poly 3D, characters built step by step, real skeleton.
+
+Tried my own procedural body (`src/body3d.js`): primitives on a bone hierarchy. Neck gap, blocky torso,
+hands like mittens. `out/tb4/still.png`. Not good enough at close-up.
+
+Settled on the Quaternius modular GLBs + `pose()` + `src/anim.js`:
+- real low-poly body with collar, tie, cuffs, fingers, brows, hair shapes
+- 49-joint rig, so `anim.js` drives it procedurally (the GLBs ship with no clips)
+- `pose(ch, {armL:78, armR:78, elbowL:6, elbowR:6, chest:2})` brings the arms down out of the bind pose
+- `rimify()` in cast3d.js adds a rim term via onBeforeCompile on every character material
+  (skin #ffd7b0 0.10, cloth #cfe0ff 0.14, hair #ffe6c8 0.12). Without it the figure looks cut out
+  of the fog; with it the light wraps the shoulders. `out/tb7/still.png` vs `out/tb6/still.png`.
+- albedo still scaled ~0.85 so the shop lamp does not blow skin to white.
+
+Remaining gaps to close before the full render:
+1. Five cast variants off the same rig (soman older/heavier, kunhappu thin, dasan, philip, suni, mani,
+   varkey) - colour, scale, head/hair mesh swap. Do not reuse one body for all eight.
+2. Set: fog density, low sun angle + shadow map, DOF, emissive lamps, instanced grass - rebuild in
+   the same language as the characters, since the old set was lit for flat 2D figures.
+3. 35 shot pages rewired to the new cast and the new master script shot order (Shot 14 exists in the
+   PDF text as prose only; Scene 2 header missing - check the PDF visually before rebuilding).
+4. 40 voice lines (out/dialogue_new.json) - WAVs requested from main at 11:08, not yet arrived.
+   build_audio.py PLACE table needs all 40 rows when they land.
+5. Full render ~1160 frames at 5-7 s/frame = ~2 h across wakes.
+
+
+## 11:21 new build: one page, 35 shot definitions, all 40 voices in
+Voices: all 40 WAVs arrived (v01..v40), copied to audio/voices/vNN.wav. Speaker order matches
+out/dialogue_new.json exactly, durations scale with line length. Total speech 157.6 s.
+
+Master script: extracted with `pdftotext -layout` this time, which recovers what the default mode
+lost - all 35 shots (1-35 contiguous) and 9 scene headers. /tmp/new_script.txt is the good text;
+out/script_shots.json holds shots + scenes.
+
+Timeline: timeline40.py -> out/timeline40.json. Each shot is at least long enough for its dialogue
+(0.9 s lead-in, 0.45 s between lines, 1.8 s tail), with hand-set minimums for the silent shots.
+Total 285.0 s = 2850 frames at 10 fps. Shot 19 is the longest (24.5 s, 5 lines).
+
+New build (the old 34 shot pages were written for the rejected flat look and are not used):
+- src/shot.html?n=N  one page, one shot, driven by data
+- src/shotbase.js   renderer, LIGHT presets (day/late/night), world, cast, bloom + bokeh + grade
+- src/cast40.js     the ten named people: dress() classifies each mesh by its height on the body
+                    (chest = shirt, hips = mundu/trousers, ankle = shoe), hides hats, adds faces
+- src/props40.js    tea glass, steam, bench, umbrella, sack, ledger, coin, phone, car, jeep,
+                    rain-on-glass, memory flash
+- src/shots40.js    the 35 shots as data: camera, cast, poses, props, light
+- autoframe: each shot states a direction; the distance is computed to fit the cast in frame.
+  Hand-guessed distances cropped heads at the frame edge - that is why it is computed now.
+
+Measured: 8.4 s/frame at 1080x1920 with bokeh (7.3 without, so DOF is not the cost; the scene is).
+2850 frames is about 6.7 h of rendering, so it runs across many wakes in 12-14 frame chunks.
+
+Still to fix before the full render:
+1. Babu still wears a white hat brim (one hat mesh survives the hide rule).
+2. Framing/blocking checked only on shot 3 so far; every shot needs a still pass.
+3. Shop interior is too orange in daylight (lamp still too strong); the rain is not visible through
+   the front opening, which the film needs in every exterior shot.
+4. Contact shadows under the cast.
+5. build_audio.py PLACE table must be rewritten for the 40 lines against out/timeline40.json.

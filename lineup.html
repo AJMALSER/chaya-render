@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#20242a;overflow:hidden}#c{display:block}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><canvas id="c" width="1080" height="900"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { getChar } from './src/cast40.js';
+const r = new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+r.setSize(1080,900,false); r.outputColorSpace=THREE.SRGBColorSpace; r.toneMapping=THREE.ACESFilmicToneMapping;
+const sc=new THREE.Scene(); sc.background=new THREE.Color('#2a3038');
+const cam=new THREE.PerspectiveCamera(32,1080/900,0.1,100); cam.position.set(0,1.25,7.6); cam.lookAt(0,1.05,0);
+sc.add(new THREE.HemisphereLight(0xc8d5da,0x333a26,1.2));
+const d=new THREE.DirectionalLight(0xffe0b8,2.6); d.position.set(-4,6,5); sc.add(d);
+const fl=new THREE.DirectionalLight(0x9fb6c4,0.8); fl.position.set(5,3,-4); sc.add(fl);
+const names=['soman','babu','kunhappu','dasan','philip','john','suni','mani'];
+let x=-3.4;
+for(const n of names){ const ch=await getChar(n); ch.root.position.set(x,0,0); sc.add(ch.root); x+=0.98; }
+window.__renderFrame=(t)=>{ r.render(sc,cam); return true; };
+window.__ready=true;
+</script></body></html>

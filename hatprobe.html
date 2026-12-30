@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><canvas id="c" width="64" height="64"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { loadCharacter, pose } from './src/cast3d.js';
+const out=[];
+for (const n of ['Farmer','Casual2','Adventurer','Worker','Punk','Suit']) {
+  const ch = await loadCharacter('models/modular_men_'+n+'.glb');
+  pose(ch,{armL:80,armR:80});
+  ch.root.updateMatrixWorld(true);
+  const rows=[];
+  ch.root.traverse(o=>{ if(o.isMesh||o.isSkinnedMesh){ const b=new THREE.Box3().setFromObject(o);
+    rows.push((o.material.name||'?')+':'+b.min.y.toFixed(2)+'-'+b.max.y.toFixed(2)); } });
+  out.push(n+' -> '+rows.join(' | '));
+}
+console.log('PROBE '+out.join('\nPROBE '));
+window.__errors=[]; window.__ready=true; window.__renderFrame=()=>true;
+</script></body></html>

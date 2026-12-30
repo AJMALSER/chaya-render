@@ -1,0 +1,257 @@
+// One renderer, one set, one cast, one grade for all 35 shots.
+// Each shot is a definition in shots40.js: where the camera is, who is in frame, what they do.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { buildTextures, loadRealTextures } from './tex.js';
+import { buildWorld, ROAD, terrainHeight } from './world.js';
+import { getChar, place, CHAR40 } from './cast40.js';
+import { SHOTS } from './shots40.js';
+import { PROP } from './props40.js';
+
+export const W = 1080, H = 1920;
+
+const GRADE = {
+  uniforms: {
+    tDiffuse: { value: null }, uTime: { value: 0 },
+    uRes: { value: new THREE.Vector2(W, H) }, uVig: { value: 0.46 }, uGrain: { value: 0.030 }
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uTime, uVig, uGrain; uniform vec2 uRes;
+    varying vec2 vUv;
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 d = vUv - 0.5;
+      float vig = smoothstep(0.94, 0.14, length(d * vec2(1.02, 0.92)));
+      c *= mix(1.0 - uVig, 1.0, vig);
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      c = mix(c, c * vec3(0.95, 1.0, 1.05), (1.0 - l) * 0.26);
+      c = mix(c, c * vec3(1.04, 1.0, 0.96), l * 0.22);
+      float g = fract(sin(dot(vUv * uRes + uTime * 31.0, vec2(12.9898, 78.233))) * 43758.5453);
+      c += (g - 0.5) * uGrain;
+      gl_FragColor = vec4(c, 1.0);
+    }`
+};
+
+class GradePass extends Pass {
+  constructor() {
+    super();
+    this.material = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.clone(GRADE.uniforms),
+      vertexShader: GRADE.vertexShader, fragmentShader: GRADE.fragmentShader,
+      depthTest: false, depthWrite: false
+    });
+    this.fsQuad = new FullScreenQuad(this.material);
+  }
+  render(renderer, writeBuffer, readBuffer) {
+    this.material.uniforms.tDiffuse.value = readBuffer.texture;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer);
+    this.fsQuad.render(renderer);
+  }
+}
+
+// Three lights for the three times of day the film uses. Same set, same fog, only the sun moves.
+export const LIGHT = {
+  day:   { fog: { color: '#a6b3b6', density: 0.0105 }, hemi: 1.05,
+           grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
+           sun: { pos: [-64, 30, -10], color: '#ffe0b8', intensity: 2.35 },
+           lampIntensity: 0.55, lampLight: 0.75, exposure: 1.0 },
+  late:  { fog: { color: '#a39aa0', density: 0.0125 }, hemi: 0.9,
+           grassColor: 0xa8873f, groundColor: 0x8a6f4a,
+           sun: { pos: [-78, 13, -22], color: '#ffb877', intensity: 2.5 },
+           lampIntensity: 4.5, lampLight: 3.2, exposure: 1.05 },
+  night: { fog: { color: '#38424c', density: 0.0155 }, hemi: 0.45,
+           grassColor: 0x4a4230, groundColor: 0x3a352c,
+           sun: { pos: [-70, 22, -30], color: '#7f95b4', intensity: 0.55 },
+           lampIntensity: 7.0, lampLight: 7.0, exposure: 1.15 },
+};
+
+export async function initShot() {
+  const Q = new URLSearchParams(location.search);
+  const n = parseInt(Q.get('n') || '1', 10);
+  const S = SHOTS[n];
+  if (!S) throw new Error('no shot ' + n);
+  const errors = [];
+  window.__errors = errors;
+
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
+  renderer.setPixelRatio(1);
+  renderer.setSize(W, H, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = Q.get('shadowtype') === 'soft' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(S.fov || 34, W / H, 0.05, +(Q.get('far') || 240));
+
+  const L = LIGHT[S.light || 'day'];
+  // Quality knobs that cost nothing visible: MSAA on the composer target, shadow map size,
+  // particle counts. Frame rate is bought here, never in resolution or the fog and light.
+  const MSAA = parseInt(Q.get('msaa') || '0', 10);
+  const QL = {
+    shadowMap: parseInt(Q.get('shadow') || '1024', 10),
+    shadowRadius: +(Q.get('shrad') || 3),
+    shadowBlurSamples: parseInt(Q.get('shblur') || '8', 10),
+    rainScale: +(Q.get('rain') || '0.45'),
+    grassCount: parseInt(Q.get('grassn') || '1300', 10),
+    mistCount: parseInt(Q.get('mist') || '14', 10),
+  };
+  renderer.toneMappingExposure = L.exposure;
+
+  const T = buildTextures();
+  await loadRealTextures(T);
+  const world = buildWorld(scene, T, renderer, {
+    fog: L.fog, hemi: L.hemi, sun: L.sun, lampIntensity: L.lampIntensity, lampLight: L.lampLight,
+    grassColor: L.grassColor, groundColor: L.groundColor, ...QL,
+  });
+
+  // ---- camera: the shot states a start and an end, so every move is decided, not drifted
+  const v = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  let camFrom = v(S.cam.from), camTo = v(S.cam.to || S.cam.from);
+  let lookFrom = v(S.cam.look), lookTo = v(S.cam.lookTo || S.cam.look);
+  if (Q.get('cam')) {   // calibration override: cam=x,y,z:lx,ly,lz
+    const [a, b] = Q.get('cam').split(':');
+    camFrom = v(a.split(',').map(Number)); camTo = camFrom.clone();
+    lookFrom = v(b.split(',').map(Number)); lookTo = lookFrom.clone();
+  }
+  const ease = (u) => u * u * (3 - 2 * u);
+
+  // ---- cast
+  const cast = [];
+  for (const c of (S.cast || [])) {
+    try {
+      const ch = await getChar(c.who);
+      ch.root.position.set(c.at[0], c.at[1] ?? 0, c.at[2]);
+      ch.root.rotation.y = THREE.MathUtils.degToRad(c.yaw ?? 0);
+      scene.add(ch.root);
+      ch.__animOpts = { talk: c.talk || 0, walk: c.walk || 0, look: c.look || 0, gesture: c.gesture || 0 };
+      if (c.pose) {
+        const { pose } = await import('./cast3d.js');
+        pose(ch, { ...ch.__base, ...c.pose });
+      }
+      cast.push(ch);
+    } catch (e) { errors.push('cast ' + c.who + ': ' + e.message); }
+  }
+  window.__animOpts = (ch) => ch.__animOpts || {};
+
+  // Contact shadows: a soft blob under each person so they sit on the ground instead of
+  // hovering. One textured quad each, no extra shadow-map cost.
+  const blobTex = (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128;
+    const x = c.getContext('2d');
+    const gr = x.createRadialGradient(64, 64, 2, 64, 64, 62);
+    gr.addColorStop(0, 'rgba(0,0,0,0.62)');
+    gr.addColorStop(0.55, 'rgba(0,0,0,0.26)');
+    gr.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  for (const ch of cast) {
+    const b = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.0),
+      new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false, opacity: 0.85 }));
+    b.rotation.x = -Math.PI / 2;
+    b.position.set(ch.root.position.x, (ch.root.position.y || 0) + 0.012, ch.root.position.z);
+    b.renderOrder = 2;
+    scene.add(b);
+    ch.__blob = b;
+  }
+
+  // ---- framing: keep the direction the shot asked for, but set the distance so the people in
+  // the shot actually fit. Hand-guessed distances cropped heads and cut bodies at the frame edge.
+  if (cast.length && S.autoframe !== false) {
+    const box = new THREE.Box3();
+    for (const ch of cast) box.expandByObject(ch.root);
+    const c = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3());
+    lookFrom.set(c.x, c.y, c.z);
+    lookTo.set(c.x, c.y, c.z);
+    const vfov = THREE.MathUtils.degToRad(camera.fov);
+    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+    const need = Math.max((size.y / 2) / Math.tan(vfov / 2), (size.x / 2) / Math.tan(hfov / 2));
+    const dir = new THREE.Vector3().subVectors(camFrom, c); dir.y = 0;
+    if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
+    dir.normalize();
+    const fit = S.fit ?? 0.52;               // how much of the frame the group fills
+    const dist = Math.max(need / fit, 0.9);
+    const from = new THREE.Vector3(c.x + dir.x * dist, c.y + (S.rise ?? 0.28), c.z + dir.z * dist);
+    camFrom.copy(from); camTo.copy(from);
+  }
+
+  // ---- props sit at the places the set actually has: the bench under the veranda, the counter
+  // top, the yard. A prop added at the world origin lands on the road and is never in frame.
+  const SH = { x: -7.42, z: -15.5, yaw: 0.98 };
+  const FF = { x: Math.sin(SH.yaw), z: Math.cos(SH.yaw) };
+  const LL = { x: Math.cos(SH.yaw), z: -Math.sin(SH.yaw) };
+  const at = (out, side, y) => [SH.x + FF.x * out + LL.x * side, y, SH.z + FF.z * out + LL.z * side];
+  const POS = {
+    bench: at(1.55, -1.25, 0.14),
+    glass: at(-0.95, -0.85, 1.01),
+    steam: at(-1.45, 0.25, 1.06),
+    ledger: at(1.5, -1.3, 0.48),
+    coin: at(1.45, -1.15, 0.49),
+    sack: at(2.3, 1.7, -0.04),
+    umbrella: at(1.9, -0.6, -0.04),
+    phone: at(2.4, 0.9, 0.0),
+    car: null, jeep: null,
+    rainGlass: null, flash: null,
+  };
+
+  // ---- props: anything the shot needs that is not set or person
+  const props = {};
+  for (const p of (S.props || [])) {
+    const [key, ...rest] = p.split(':');
+    try {
+      const made = PROP[key] ? PROP[key](scene, { camera, cast, n, ...(S.propOpts || {}) }) : null;
+      if (made) {
+        const pos = (S.propPos && S.propPos[key]) || POS[key];
+        if (pos && made.position) made.position.set(pos[0], pos[1], pos[2]);
+        props[key] = made;
+      }
+    } catch (e) { errors.push('prop ' + key + ': ' + e.message); }
+  }
+
+  // ---- post: bloom for the lamps, bokeh for the shallow depth, then the grade
+  const rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: MSAA });
+  const composer = new EffectComposer(renderer, rt);
+  composer.addPass(new RenderPass(scene, camera));
+  const focus = S.focus ?? camFrom.distanceTo(lookFrom);
+  const bokeh = new BokehPass(scene, camera, { focus, aperture: S.aperture ?? 0.00042, maxblur: S.maxblur ?? 0.0075 });
+  const POST = Q.get('post') || 'full';
+  if (Q.get('nobokeh') !== '1' && POST === 'full') composer.addPass(bokeh);
+  const BR = +(Q.get('bloomres') || '1');
+  const bloom = new UnrealBloomPass(new THREE.Vector2(W * BR, H * BR), S.bloom ?? 0.42, 0.72, 0.82);
+  if (POST === 'full') composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+  const grade = new GradePass();
+  grade.renderToScreen = true;
+  composer.addPass(grade);
+
+  const update = (t) => {
+    const u = S.dur ? Math.min(1, t / S.dur) : 0;
+    const e = ease(u);
+    camera.position.lerpVectors(camFrom, camTo, e);
+    const look = new THREE.Vector3().lerpVectors(lookFrom, lookTo, e);
+    camera.lookAt(look);
+    if (S.cam.roll) camera.rotation.z += S.cam.roll * e;
+    for (const ch of cast) if (ch.__blob) ch.__blob.position.set(ch.root.position.x, (ch.root.position.y || 0) + 0.012, ch.root.position.z);
+    if (S.tick) S.tick(t, { scene, camera, cast, props, world, THREE });
+    world.update(t, camera);
+    grade.material.uniforms.uTime.value = t;
+    if (props.tick) props.tick(t);
+  };
+
+  update(0);
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  composer.render(0.016);
+  window.__ready = true;
+  window.__renderFrame = (t) => { update(t); composer.render(0.016); return true; };
+  window.__shot = { n, scene, camera, cast, props, world, renderer, S };
+}

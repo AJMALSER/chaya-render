@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<title>shot</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#c{display:block;width:1080px;height:1920px}</style>
+<script type="importmap">
+{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import { initShot } from '/src/shotbase.js';
+initShot().catch((e) => {
+  window.__errors = [String(e && e.stack || e)];
+  window.__ready = true;
+  window.__renderFrame = () => true;
+});
+</script>
+</body>
+</html>

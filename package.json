@@ -1,0 +1,10 @@
+{
+  "name": "chaya-render",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Frame renderer for the short film 'Oru Chaayakkadayaum Oru Naadum'",
+  "dependencies": {
+    "puppeteer": "^23.0.0",
+    "three": "0.170.0"
+  }
+}
