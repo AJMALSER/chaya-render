@@ -238,6 +238,17 @@ export async function initShot() {
     const EYE = 1.30, HEAD = 1.42;
     for (const p of [camFrom, camTo]) { if (p.y > EYE + 0.15) p.y = EYE + 0.05; if (p.y < 0.55) p.y = 0.75; }
     for (const p of [lookFrom, lookTo]) { if (p.y > HEAD) p.y = HEAD - 0.10; if (p.y < 0.9) p.y = 1.15; }
+    // The shots were framed for a 1.7 m figure in a wide, moody register. In this one the face is the
+    // point, so every lens walks in toward what it is looking at. PULL=1 restores the old distance.
+    const PULL = S.pull != null ? S.pull : +(Q.get('pull') || '0.55');   // per-shot knob for the camera pass
+    const walkIn = (cam, look) => {
+      const d = cam.clone().sub(look);
+      const len = d.length();
+      if (len < 0.4) return;
+      const want = Math.max(0.85, len * PULL);
+      cam.copy(look).add(d.setLength(want));
+    };
+    walkIn(camFrom, lookFrom); walkIn(camTo, lookTo);
   }
   const ease = (u) => u * u * (3 - 2 * u);
 
