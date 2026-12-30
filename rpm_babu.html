@@ -108,7 +108,7 @@ function rollSleeves(mesh, bones, keep = 0.45) {
   return idx.length - out.length;
 }
 
-const LOOK = { hairIslands: [0,1,2,3,4,5], skinRGB: [1, 1, 1], armSkin: '#a06f42', hair: '#1c120c', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true };
+const LOOK = { hairIslands: [0,1,2,3,4,5], ownShirt: true, skin: '#ffffff', armSkin: '#b98a63', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true};
 
 try {
   const ch = await loadCharacter('/models/readyplayer.me.glb');
@@ -216,6 +216,8 @@ try {
     aim('RightForeArm', 'RightHand', V3(-0.15, 0.55, 0.85));
   }
   ch.root.updateMatrixWorld(true);
+  // the arms are world-space limbs placed from the bones, so they follow any pose change here
+  if (window.__fitArms) window.__fitArms();
 
   const box = new THREE.Box3().setFromObject(ch.root);
   const Ht = box.max.y - box.min.y;

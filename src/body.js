@@ -100,12 +100,27 @@ export function ownHair(root, meshes, look = {}) {
   for (let i = 0; i < pos.count; i++) { const r = find(i); counts.set(r, (counts.get(r) || 0) + 1); }
   const order = [...counts.entries()].sort((a, b2) => b2[1] - a[1]).map((e) => e[0]);
   const keepIslands = new Set((look.hairIslands || [2, 5]).map((n) => order[n]).filter((x) => x !== undefined));
+  // optional crop: drop geometry that hangs below a world height, so a long style reads as a
+  // short crop without modelling anything new
+  const cropY = look.hairCropY;
+  m.updateMatrixWorld(true);
+  const vy = new Float32Array(pos.count);
+  if (cropY !== undefined) {
+    const v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i++) { v.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld); vy[i] = v.y; }
+  }
   const out = [];
-  for (let i = 0; i < idx.length; i += 3) if (keepIslands.has(find(idx[i]))) out.push(idx[i], idx[i + 1], idx[i + 2]);
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b2 = idx[i + 1], c = idx[i + 2];
+    if (!keepIslands.has(find(a))) continue;
+    if (cropY !== undefined && (vy[a] < cropY || vy[b2] < cropY || vy[c] < cropY)) continue;
+    out.push(a, b2, c);
+  }
   if (!out.length) return 0;
   g.setIndex(new THREE.Uint32BufferAttribute(out, 1));
   g.computeVertexNormals();
   m.frustumCulled = false;
+  if (look.hairTint) m.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hairTint), roughness: 0.9, metalness: 0.0, envMapIntensity: 0.15 });
   return out.length / 3;
 }
 
@@ -117,8 +132,34 @@ export function buildBody(root, meshes, look = {}) {
   const cloth = flat(look.shirt || '#efe4cd', 0.9);
 
   const top = meshes['Wolf3D_Outfit_Top'];
-  const hands = top ? keepHands(top, skin) : 0;
-  if (top && !hands) top.visible = false;
+  let hands = top ? keepHands(top, skin) : 0;
+  if (top && !hands && !look.ownShirt) top.visible = false;
+  // keep the avatar's own shirt: drop the sleeve triangles (they are bound to the wrong bones)
+  // and leave the torso, collar and neck opening that came with the model
+  if (top && look.ownShirt) {
+    top.visible = true;
+    const g = top.geometry;
+    const sk = g.attributes.skinIndex, sw = g.attributes.skinWeight || g.attributes.skinWeights;
+    const armIdx = new Set();
+    top.skeleton.bones.forEach((bn, i) => { if (/^(Left|Right)(Arm|ForeArm|Hand|Shoulder)$/.test(bn.name || '')) armIdx.add(i); });
+    const armW = new Float32Array(sk.count);
+    for (let i = 0; i < sk.count; i++) {
+      let w = 0;
+      for (let k = 0; k < 4; k++) if (armIdx.has(sk.getComponent(i, k))) w += sw.getComponent(i, k);
+      armW[i] = w;
+    }
+    const idx = g.index.array, keep = [];
+    for (let i = 0; i < idx.length; i += 3) {
+      const a = idx[i], b2 = idx[i + 1], c = idx[i + 2];
+      if (armW[a] > 0.08 || armW[b2] > 0.08 || armW[c] > 0.08) continue;
+      keep.push(a, b2, c);
+    }
+    g.setIndex(new THREE.Uint32BufferAttribute(keep, 1));
+    g.computeVertexNormals();
+    top.material = cloth;
+    top.frustumCulled = false;
+    window.__ownShirt = keep.length / 3;
+  }
 
   const W = (b) => b.getWorldPosition(new THREE.Vector3());
   const parent = root.parent || root;
@@ -194,6 +235,7 @@ export function buildBody(root, meshes, look = {}) {
     { y: 1.442, rx: 0.088, rz: 0.070 },
   ];
   const shirt = new THREE.Mesh(shell(rings, 28), cloth);
+  shirt.visible = !look.ownShirt;
   shirt.castShadow = true;
   shirt.name = 'ShirtShell';
   const spine = bones.Spine2 || bones.Spine1 || bones.Spine;
@@ -201,6 +243,7 @@ export function buildBody(root, meshes, look = {}) {
 
   // collar band
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.011, 10, 26), cloth);
+  collar.visible = !look.ownShirt;
   collar.rotation.x = Math.PI / 2;
   collar.scale.set(1, 1, 0.86);
   collar.position.set(0, 1.437, 0.004);
@@ -209,10 +252,12 @@ export function buildBody(root, meshes, look = {}) {
 
   // placket and buttons down the front
   const placket = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.375, 0.012), cloth);
+  placket.visible = !look.ownShirt;
   placket.position.set(0, 1.232, 0.106);
   if (spine) attachWorld(root, placket, spine); else (root.parent || root).add(placket);
   for (let i = 0; i < 5; i++) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 8), flat('#e6dcc6', 0.8));
+    b.visible = !look.ownShirt;
     b.position.set(0, 1.075 + i * 0.072, 0.114);
     if (spine) attachWorld(root, b, spine); else (root.parent || root).add(b);
   }
