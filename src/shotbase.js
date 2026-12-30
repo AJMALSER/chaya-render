@@ -345,6 +345,11 @@ export async function initShot() {
   // turning away sets noFace.
   const camMid = camFrom.clone().lerp(camTo, 0.5);
   window.__camMid = camMid.toArray().map((v) => +v.toFixed(2));
+  // probe hooks: the pass needs to measure where the lens actually ended up against where the
+  // people and the counter are, in world coordinates, instead of guessing at them
+  window.__scene = scene;
+  window.__camObj = camera;
+  window.__THREE = THREE;
   const faceCam = (deg, pos) => {
     if (!window.__toon || S.noFace) return deg;
     const toCam = Math.atan2(camMid.x - pos.x, camMid.z - pos.z);

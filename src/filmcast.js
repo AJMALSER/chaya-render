@@ -75,9 +75,9 @@ export function filmDress(ch, name) {
     // slipper. A man in a mundu at a village tea shop wears leather cheppal, so the mesh stays and
     // is recoloured to dark brown leather. Recoloured in place: a replacement material compiles a
     // new shader and stalls the frame.
-    if (o.name === 'Wolf3D_Outfit_Footwear') {
-      if (o.material && o.material.color) { o.material.color.set('#4a2f1c'); o.material.roughness = 0.62; o.material.metalness = 0.02; }
-    }
+    // the footwear mesh will not travel with the foot in this pipeline, so it goes, and the mundu
+    // is taken down to the floor instead: no shoes on the ground beside a man, no gap at the ankle.
+    if (o.name === 'Wolf3D_Outfit_Footwear') o.visible = false;
     if (/^(Wolf3D_Outfit_Bottom|Wolf3D_Glasses)$/.test(o.name || '')) o.visible = false;
     // the helper has no moustache, and his hair is a shade off the owner's so the two men read as
     // two men rather than as one man twice
@@ -207,7 +207,7 @@ export function filmDress(ch, name) {
 
   ch.root.updateMatrixWorld(true);
   const m = measure(ch);
-  window.__hemY = m.shoeTop + m.H * 0.006;
+  window.__hemY = m.minY + m.H * 0.012;   // to the floor: the cast has no footwear to stand on
   window.__filmDbg.hemY = +window.__hemY.toFixed(3);
   window.__filmDbg.H = +m.H.toFixed(3);
   // the cloth has a tone of its own: at #f6f1e2 a white mundu in daylight clipped to paper with no folds

@@ -1,0 +1,22 @@
+// measure the lens, the people and the counter in world coordinates
+const http=require('http'),fs=require('fs'),path=require('path');const puppeteer=require('puppeteer-core');
+const ROOT=process.argv[5]||process.cwd();
+const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.ttf':'font/ttf','.wav':'audio/wav'};
+const srv=http.createServer((req,res)=>{const u=decodeURIComponent(req.url.split('?')[0]);const p=path.join(ROOT,u==='/'?'index.html':u);if(!p.startsWith(ROOT)||!fs.existsSync(p)||fs.statSync(p).isDirectory()){res.writeHead(404);res.end('no');return;}res.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res);});
+const shot=process.argv[2], T=parseFloat(process.argv[3]), OUTP=process.argv[4];
+srv.listen(0,'127.0.0.1',async()=>{const port=srv.address().port;
+const browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage();
+await page.setViewport({width:540,height:960,deviceScaleFactor:1});
+await page.goto(`http://127.0.0.1:${port}/shot.html?n=${shot}${process.env.QS||''}`,{waitUntil:'load'});
+await page.waitForFunction('window.__ready===true || (window.__errors&&window.__errors.length)',{timeout:240000});
+await page.evaluate((t)=>{window.__renderFrame(t);}, T);
+const g=await page.evaluate(()=>{
+  const cam=window.__camObj, out={cam:[+cam.position.x.toFixed(2),+cam.position.y.toFixed(2),+cam.position.z.toFixed(2)], fov:cam.fov};
+  out.cast=(window.__cast||[]).map(c=>{const b=new window.__THREE.Box3().setFromObject(c.root);return {who:c.name,p:[+c.root.position.x.toFixed(2),+c.root.position.y.toFixed(2),+c.root.position.z.toFixed(2)],min:[+b.min.x.toFixed(2),+b.min.y.toFixed(2),+b.min.z.toFixed(2)],max:[+b.max.x.toFixed(2),+b.max.y.toFixed(2),+b.max.z.toFixed(2)],d:+cam.position.distanceTo(c.root.position).toFixed(2)};});
+  const cs=[];window.__scene.traverse(o=>{if(o.isMesh&&/counter/i.test(o.name||'')){const b=new window.__THREE.Box3().setFromObject(o);cs.push({n:o.name,min:[+b.min.x.toFixed(2),+b.min.y.toFixed(2),+b.min.z.toFixed(2)],max:[+b.max.x.toFixed(2),+b.max.y.toFixed(2),+b.max.z.toFixed(2)]});}});
+  out.counter=cs.slice(0,4);
+  return out;});
+console.log(JSON.stringify(g,null,1));
+await page.screenshot({path:OUTP});
+await browser.close();srv.close();});
