@@ -32,8 +32,8 @@ export const SHOTS = {
        props: ['bench', 'glass', 'steam'],
        autoframe: false, fit: 0.9 },
 
-  2: { light: 'day', fov: 30, dur: 6.0, pull: 0.85, aperture: 0.0007, maxblur: 0.009,
-       cam: { from: P(2.6, -0.7, 1.62), to: P(2.3, -0.5, 1.55), look: P(-1.2, -0.1, 1.15) },
+  2: { light: 'shopdusk', fov: 30, dur: 6.0, pull: 0.85, aperture: 0.0016, maxblur: 0.013,
+       cam: { from: P(0.95, -0.55, 1.50), to: P(0.80, -0.50, 1.47), look: P(-2.0, 0.10, 1.36) },
        props: ['steam', 'kettle', 'glass'],
        cast: [{ who: 'babu', at: P2(BABU), yaw: FACE_OUT - 14, look: 1,
                 act: { poseTo: { shoulderFwd: 52, elbowFwd: 44, chest: 7, neck: 5 }, over: 2.2, delay: 0.4 } }] },

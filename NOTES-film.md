@@ -1371,3 +1371,17 @@ The avatars' root carries the Z-up->Y-up conversion, so adding to root.rotation.
 about the world vertical. filmFlip() in src/filmcast.js now wraps the rig in a plain group with
 rotation.y = PI, and shotbase's yaw goes on that group. Verified numerically on shot 2:
 head forward . toCamera = 0.98 (was -1.00). castDbg in shotbase reports faceDot for any shot.
+
+## 20:36 - look pass, first cut
+- New light preset shopdusk (src/shotbase.js): hemi 0.30, cool sun 0.50, rainRim 1.15, lampIntensity 9,
+  exposure 0.92. Shot 2 now uses it. The shop interior reads as dusk with the bulb as key.
+- Grade: bloom 0.34 / radius 0.85 / threshold 0.92 (was 0.50/0.75/0.80 - the white shirt was blooming),
+  vignette 0.54, grain 0.042, shadow tint pushed cooler (0.86,0.98,1.16 at 0.55) and highlights warmer.
+- Shot 2 recut as a medium from just outside the counter: cam from P(0.95,-0.55,1.50) look P(-2.0,0.10,1.36),
+  aperture 0.0016 for a shallow depth of field.
+- FACING: verified numerically (castDbg.faceDot = 0.98). The head still reads as a back because the man
+  is bowed over the kettle in this shot. Do not re-open the yaw work; check faceDot on a shot where he
+  stands upright (e.g. shot 3) before believing there is still a facing bug.
+- STILL TO DO for the look: the counter needs worn edges and wet-glass rings, the wall needs uneven
+  boards + a plaster patch + a dark gap, the tins need lids/dents/labels and tin not plastic, the bulb
+  needs a real halo, and the shot needs rain on the window, steam off the tea and a wet floor reflection.

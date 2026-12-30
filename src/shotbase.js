@@ -91,6 +91,14 @@ export const LIGHT = {
            grassColor: 0xa8873f, groundColor: 0x8a6f4a,
            sun: { pos: [-78, 13, -22], color: '#ffb877', intensity: 2.5 },
            lampIntensity: 4.5, lampLight: 3.2, exposure: 1.05 },
+  // shopdusk: the tea shop at dusk in the rain. One warm bulb is the key and the only warm thing
+  // in the frame; everything away from it falls into cool shadow. Exposure is held down so a white
+  // shirt keeps its folds instead of blowing to paper.
+  shopdusk: { fog: { color: '#3c4650', density: 0.013 }, hemi: 0.30,
+           grassColor: 0x4a4434, groundColor: 0x38332b,
+           sun: { pos: [-58, 24, -22], color: '#9db3cc', intensity: 0.50 },
+           fill: 0.16, rainRim: 1.15,
+           lampIntensity: 9.0, lampLight: 9.0, exposure: 0.92 },
   // night: the film's register is a figure rimmed against the rain, not a lit face. The frontal fill
   // goes down, the cool edge goes up, and the warm lamps behind carry the silhouette.
   night: { fog: { color: '#38424c', density: 0.0155 }, hemi: 0.58,
