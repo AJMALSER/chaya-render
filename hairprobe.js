@@ -9,8 +9,9 @@ srv.listen(8124,async()=>{
  const p=await b.newPage(); const errs=[];
  p.on('pageerror',e=>errs.push(String(e.message)));
  await p.goto('http://localhost:8124/shot.html?n=2&cast=rpm',{waitUntil:'load'});
- await new Promise(r=>setTimeout(r,9000));
+ await new Promise(r=>setTimeout(r,12000));
  console.log('DBG', JSON.stringify(await p.evaluate(()=>window.__hairDbg||null)));
+ console.log('DRESS', JSON.stringify(await p.evaluate(()=>window.__dressDbg||null)));
  console.log('ERR', JSON.stringify(errs.slice(0,3)));
  await b.close(); srv.close();
 });
