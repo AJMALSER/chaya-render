@@ -911,3 +911,7 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
 - 13:25 GitHub queue is draining for real: 52696759640 has 15 jobs done / 5 running, 52696821436 has 4 done /
   15 running. Two of my older runs are still fully queued behind them. Triggered the final render on the current
   commit; expect it to start around 14:00 and finish around 14:20.
+- 13:28 Shot 6 pulled back (cam [ROADX(-7)-4.6,1.35,-6.2]) so the car reads as a car in the rain with the shop and
+  sign behind it instead of filling the lens. Shot 35 was dim: added a per-shot exposure override in shotbase
+  (`S.exposure ?? L.exposure`), shot 35 now exposure 1.45, fov 26, camera pulled back to [CAR[0]+2.05,1.50,CAR[2]+2.65].
+  John reads clearly now. Verified frames out/y6, out/y35.

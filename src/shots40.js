@@ -64,7 +64,7 @@ export const SHOTS = {
        props: ['glass', 'steam', 'bench'] },
 
   6: { light: 'day', fov: 34, dur: 4.0, propPos: { car: [CAR[0], YARD, CAR[2]] },
-       cam: { from: [ROADX(-7.0) - 2.6, 1.15, -7.0], to: [ROADX(-7.4) - 2.9, 1.1, -7.5], look: [ROADX(-13) + 0.8, 0.95, -13] },
+       cam: { from: [ROADX(-7.0) - 4.6, 1.35, -6.2], to: [ROADX(-7.4) - 4.9, 1.30, -6.6], look: [CAR[0] - 0.7, 1.00, CAR[2] + 0.5] },
        props: ['car'],
        tick: (t, c) => { const car = c.props.car; if (car) { car.position.set(CAR[0], YARD, CAR[2]); car.rotation.y = 0.04; } } },
 
@@ -267,8 +267,8 @@ export const SHOTS = {
           { who: 'kunhappu', at: [CAR[0] + 2.3, YARD, CAR[2] + 2.7], yaw: FACE_OUT - 38, talk: 1, look: 1 },
         ] },
 
-  35: { light: 'late', fov: 20, dur: 6.0, aperture: 0.0010, maxblur: 0.012, propPos: { car: [CAR[0], YARD, CAR[2]] },
-        cam: { from: [CAR[0] + 1.5, 1.52, CAR[2] + 2.1], to: [CAR[0] + 1.45, 1.5, CAR[2] + 2.05], look: [CAR[0] + 1.15, 1.42, CAR[2] + 1.7] },
+  35: { light: 'late', fov: 26, dur: 6.0, aperture: 0.0010, maxblur: 0.012, exposure: 1.45, propPos: { car: [CAR[0], YARD, CAR[2]] },
+        cam: { from: [CAR[0] + 2.05, 1.50, CAR[2] + 2.65], to: [CAR[0] + 1.95, 1.48, CAR[2] + 2.55], look: [CAR[0] + 1.15, 1.35, CAR[2] + 1.75] },
         cast: [{ who: 'john', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 172, look: 1,
                  act: { yawFrom: FACE_IN + 172, yawTo: FACE_IN + 92, over: 3.2, delay: 1.2 } }] },
 };

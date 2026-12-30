@@ -111,7 +111,7 @@ export async function initShot() {
     grassCount: parseInt(Q.get('grassn') || '1300', 10),
     mistCount: parseInt(Q.get('mist') || '14', 10),
   };
-  renderer.toneMappingExposure = L.exposure;
+  renderer.toneMappingExposure = S.exposure ?? L.exposure;
 
   const T = buildTextures();
   await loadRealTextures(T);
