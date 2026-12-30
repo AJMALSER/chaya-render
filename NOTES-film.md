@@ -915,3 +915,19 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
   sign behind it instead of filling the lens. Shot 35 was dim: added a per-shot exposure override in shotbase
   (`S.exposure ?? L.exposure`), shot 35 now exposure 1.45, fov 26, camera pulled back to [CAR[0]+2.05,1.50,CAR[2]+2.65].
   John reads clearly now. Verified frames out/y6, out/y35.
+
+## 13:37 — pipeline proven, shot 1 reconsidered and kept
+- Pipeline end-to-end check with dummy clips (/tmp/atest): frame-count check, concat, mux, probe all pass.
+- Downloaded artifact shot-1 from stale run 52696759640 (old commit): 1080x1920, 24 fps, 108 frames = exact
+  timeline count. So render_one.js produces the right clips; it uses shot.html?n=N with cheaper QUAL knobs
+  (shadow 768, shrad 2, shblur 4, rain 0.4, grassn 1000, bloomres 0.25) but the same shot table, so geometry,
+  cameras and cast match the verified stills. Verified by re-rendering shot 1 locally with that exact query: the
+  frame matches the fit-pass still (glass + steam on the bench).
+- Shot 1 camera: tried 8 alternatives (inside/outside, low/high, wide/tight). All lose the tea colour or the
+  glass size; the current camera P(3.45,-1.80,1.58) look P(1.55,-1.22,0.64) stays. No change, no re-render.
+- Final commit for the film: 1ef96f6 ("render trigger"), run 52707438315, 35 jobs, queued 13:28.
+  Queue ahead (13:28): 52696759640 (20 left), 52696821436 (27 left), 52701283600 (35), 52703477114 (35).
+  Measured drain rate 23 jobs / 27 min ≈ 0.85 jobs/min with ~17-20 concurrent, each job 9-20 min, so ~2.5-3 h
+  before my run finishes (film ~16:00-16:30). Do NOT ship artifacts from any other run.
+- NEXT WAKE: poll 52707438315; when all 35 complete -> ./fetch_arts.sh 52707438315 -> ./assemble.sh ->
+  verify -> send film + honest list -> delete token, repo, schedule.
