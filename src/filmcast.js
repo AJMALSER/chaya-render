@@ -20,6 +20,15 @@ export const FILM_MODEL = {
   suni: 'rpm_f5.glb', mani: 'rpm_f5.glb',
 };
 
+// who each draft name actually is. Two men share a model, so the model file is not the identity:
+// the person is. The dedupe in shotbase keys on this.
+export const FILM_PERSON = {
+  babu: 'owner',
+  babu_young: 'helper', soman: 'helper', kunhappu: 'helper',
+  dasan: 'helper', john: 'helper', philip: 'helper',
+  suni: 'woman', mani: 'woman',
+};
+
 // the helper: the owner's body, a button shirt, no moustache, and a hair tone of his own
 const HELPER = { shortSleeve: false, moustache: false, hairTone: '#4a3423' };
 

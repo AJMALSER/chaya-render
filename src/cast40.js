@@ -267,7 +267,13 @@ export async function getChar(name, base = 'models/') {
   }
   if (window.__rpm) {
     if (cache.has('rpm:' + name)) return cache.get('rpm:' + name);
-    const spec = Object.assign({}, RPM, RPM_CAST[name] || RPM_CAST.babu);
+    // the helper is the owner's size and build, not the smaller spec his draft name carried: two
+    // men from one village are the same height and the same colour, and only hair and moustache
+    // separate them (main, 23:38)
+    const { FILM_PERSON } = await import('./filmcast.js');
+    const person = FILM_PERSON[name] || name;
+    const specSrc = (person === 'helper') ? RPM_CAST.babu : (RPM_CAST[name] || RPM_CAST.babu);
+    const spec = Object.assign({}, RPM, specSrc);
     // the approved cast: the avatar files the line-ups were approved on, dressed the same way
     const { FILM_MODEL, filmDress, filmFlip } = await import('./filmcast.js');
     const ch = await loadCharacter(base + (FILM_MODEL[name] || 'readyplayer.me.glb'));
