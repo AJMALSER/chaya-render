@@ -19,5 +19,5 @@ done
 if [ "$FAIL" != "0" ]; then echo "not assembling: fix the shots above"; exit 1; fi
 ffmpeg -y -v error -f concat -safe 0 -i "$LIST" -c copy out/picture.mp4
 ffmpeg -y -v error -i out/picture.mp4 -i out/mix.wav -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p \
-  -c:a aac -b:a 192k -movflags +faststart -shortest out/film.mp4
+  -af apad=pad_dur=1 -c:a aac -b:a 192k -movflags +faststart -shortest out/film.mp4
 ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of default=nw=1 out/film.mp4
