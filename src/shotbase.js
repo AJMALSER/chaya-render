@@ -94,11 +94,11 @@ export const LIGHT = {
   // shopdusk: the tea shop at dusk in the rain. One warm bulb is the key and the only warm thing
   // in the frame; everything away from it falls into cool shadow. Exposure is held down so a white
   // shirt keeps its folds instead of blowing to paper.
-  shopdusk: { fog: { color: '#3c4650', density: 0.013 }, hemi: 0.05,
+  shopdusk: { fog: { color: '#3c4650', density: 0.013 }, hemi: 0.22,
            grassColor: 0x4a4434, groundColor: 0x38332b,
            sun: { pos: [-58, 24, -22], color: '#9db3cc', intensity: 0.50 },
-           fill: 0.09, rainRim: 0.95,
-           lampIntensity: 1.25, lampLight: 9.0, exposure: 0.64 },
+           fill: 0.12, rainRim: 1.20,
+           lampIntensity: 3.0, lampLight: 9.0, exposure: 0.95 },
   // night: the film's register is a figure rimmed against the rain, not a lit face. The frontal fill
   // goes down, the cool edge goes up, and the warm lamps behind carry the silhouette.
   night: { fog: { color: '#38424c', density: 0.0155 }, hemi: 0.58,
@@ -140,7 +140,7 @@ export async function initShot() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(S.fov || 34, W / H, 0.05, +(Q.get('far') || 240));
 
-  const L = window.__toon ? LIGHT.toon : LIGHT[S.light || 'day'];
+  const L = LIGHT[S.light || (window.__toon ? 'toon' : 'day')] || LIGHT.day;
   // Quality knobs that cost nothing visible: MSAA on the composer target, shadow map size,
   // particle counts. Frame rate is bought here, never in resolution or the fog and light.
   const MSAA = parseInt(Q.get('msaa') || '0', 10);
@@ -713,6 +713,8 @@ export async function initShot() {
   window.__ready = true;
   window.__renderFrame = (t) => {
     update(t);
+    if (Q.get('noenv') === '1') { scene.environment = null; }
+    if (Q.get('expo')) renderer.toneMappingExposure = +Q.get('expo');
     // head lift LAST, after every clip and pose pass has written the skeleton this frame
     const lift = +(Q.get('hl') ?? S.headLift ?? 0);
     if (lift) {
@@ -737,6 +739,12 @@ export async function initShot() {
       const p2 = b.getWorldPosition(new THREE.Vector3());
       const to = new THREE.Vector3().subVectors(camMid, p2).normalize();
       window.__faceDotNow = +f.dot(to).toFixed(2);
+    }
+    // dump what the render is actually about to use: twice now a value was set and the frame did not see it
+    {
+      const lights = [];
+      scene.traverse((o) => { if (o.isLight) lights.push({ t: o.type, i: +(+o.intensity).toFixed(3), vis: o.visible }); });
+      window.__lightDump = { env: !!scene.environment, envInt: scene.environmentIntensity ?? null, exposure: renderer.toneMappingExposure, lights };
     }
     composer.render(0.016);
     return true;

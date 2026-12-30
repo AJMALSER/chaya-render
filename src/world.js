@@ -636,6 +636,12 @@ function makeShop(T, seed = 3) {
   const windowFill = new THREE.PointLight(0x7fa4c8, 1.7, 4.2, 2.0);
   windowFill.position.set(-1.5, 2.0, -D / 2 + 0.55);
   g.add(windowFill);
+  const _q = new URLSearchParams(location.search);
+  if (_q.get('nolamp') === '1') window.__noLamp = true;
+  if (_q.get('nopool') === '1') pool.intensity = 0;
+  if (_q.get('noinner') === '1') innerMat.emissiveIntensity = 0;
+  if (_q.get('nowinfill') === '1') windowFill.intensity = 0;
+  if (_q.get('noinnerlight') === '1') innerLight.intensity = 0;
   g.userData = { bulb, lampLight, innerLight, glow, steam: steamG, windowFill };
   return g;
 }
@@ -1337,7 +1343,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
       for (const f of fronds) f.rotation.z = f.userData.base + Math.sin(t * 2.1 + f.userData.phase) * 0.03;
     }
     const fl = 0.95 + Math.sin(t * 9.3) * 0.018 + Math.sin(t * 23.7) * 0.012;
-    shop.userData.lampLight.intensity = 3.2 * fl * (shop.userData.lampScale ?? 1);
+    shop.userData.lampLight.intensity = window.__noLamp ? 0 : 3.2 * fl * (shop.userData.lampScale ?? 1);
 
     const st = shop.userData.steam;
     if (st) {

@@ -1437,3 +1437,14 @@ Cutting hemi/sun/exposure by more than half changed the image almost not at all,
 by the ambient or by the sun. Next run: ablate one source at a time on shot 2 with the probe -
 lampLight, then pool (SpotLight), then the `inner` wall plane's emissive, then the windowFill - and the
 one that darkens the boards is the key to cut. Do not touch the presets again until that is known.
+
+## THE BUG (21:05)
+`const L = window.__toon ? LIGHT.toon : LIGHT[S.light || 'day'];` - with toon on (and it has been on for
+every frame since the cast=pack fix) EVERY shot silently used the toon daylight preset and ignored its
+own `light` key. shopdusk and night have never been in a single frame. That is why cutting the preset's
+hemi, sun and exposure changed nothing: those numbers were never read.
+Now: `LIGHT[S.light || (window.__toon ? 'toon' : 'day')] || LIGHT.day`.
+Proof: the light dump before render went from hemi 1.55 / sun 2.7 / exposure 1.22 (toon) to hemi 0.22 /
+sun 0.34 / exposure 0.95 (shopdusk).
+The dump (window.__lightDump) also showed: two PointLights at 9.0 from the moved street lamps still
+reach into the shop (distance 9), and scene.environment is live at intensity 0.35 - the even fill.
