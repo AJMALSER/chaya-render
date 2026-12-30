@@ -1316,3 +1316,15 @@ Woman's shoes are still his dark boots - acceptable, she reads as barefoot-in-sa
 IMPORTANT geometry fact: three's CylinderGeometry theta starts at +x, so the film's front (+z) is theta 0.
 addMundu had FRONT = PI/2, which put the fold and pleats on his side. Set to 0 at 19:46. The fold shells
 are len*0.80 tall centred at -len*0.42 so they stop above the kasavu band (a longer shell cut the band).
+
+## 19:59 - cast fixes after main's three notes
+1. PALLU ABANDONED (main's own fallback): the continuous-panel version stood off the body like a board.
+   addSetMundu(root, {pallu:false}) -> skirt only. Woman = mundu + plain white short-sleeve top.
+   Her flags now: model=/models/rpm_f1.glb&hide=Wolf3D_Outfit_Bottom&shortsleeve=1&setmundu=1&cleantop=1&nopallu=1
+2. nohood is BAD for her: the triangle hood cut leaves a jagged collar and shoulder shards. Do not use it.
+3. Helper had NO hair mesh at all in rpm_m3.glb. Fixed with hairfrom=/models/rpm_m6.glb: binds m6's
+   Wolf3D_Hair SkinnedMesh onto m3's head skeleton (same RPM rig). Works.
+4. A plane sleeve cut (sleevecut) eats the entire sleeve -> tank top. Use shortsleeve (bone cut) only.
+5. sleevering=1 floats beside the arm instead of round it (position/orientation wrong) - unused.
+TODO next: strip the woman's hood drawstrings (cleantop=0.18 did not take them; try a larger island
+threshold or a by-material cut), then RESTAGE THE 35 SHOTS on this path and send a frame.
