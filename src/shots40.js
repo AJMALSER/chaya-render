@@ -32,7 +32,7 @@ export const SHOTS = {
        props: ['bench', 'glass', 'steam'],
        autoframe: false, fit: 0.9 },
 
-  2: { light: 'shopdusk', fov: 33, dur: 6.0, pull: 0.85, aperture: 0.0017, maxblur: 0.014, headLift: -0.45,
+  2: { light: 'shopdusk', fov: 33, dur: 6.0, pull: 0.85, aperture: 0.0017, maxblur: 0.014, headLift: 0,
        cam: { from: P(1.28, -0.60, 1.44), to: P(1.20, -0.56, 1.42), look: P(-2.0, 0.02, 1.40) },
        props: ['steam', 'kettle', 'glass'],
        cast: [{ who: 'babu', at: P2(BABU), yaw: FACE_OUT - 14, look: 1,

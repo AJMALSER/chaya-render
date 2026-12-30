@@ -12,7 +12,7 @@ export const FILM_MODEL = {
 };
 
 const ROLE = {
-  babu: { shortSleeve: false, hair: 'rpm_m6.glb', moustache: true }, // the sleeve cut left a hole at the bicep: a whole shirt reads better than a torn one
+  babu: { shortSleeve: true, hair: 'rpm_m6.glb', moustache: true }, // the approved sheet was shot with shortsleeve=1
   babu_young: { shortSleeve: false, hair: 'rpm_m6.glb' },
   suni: { woman: true },
 };
@@ -46,26 +46,70 @@ export function filmDress(ch, name) {
   });
 
   if (look.shortSleeve) {
-    ch.root.traverse((o) => {
-      if (o.name !== 'Wolf3D_Outfit_Top') return;
-      const g = o.geometry, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight || g.attributes.skinWeights;
-      if (!g.index || !sk) { window.__filmDbg.noSkin = true; return; }
-      const cut = new Set();
-      o.skeleton.bones.forEach((bn, i) => { if (/^(Left|Right)(ForeArm|Hand|HandIndex1)$/.test(bn.name || '')) cut.add(i); });
-      const idx = g.index.array, keep = [];
+    // Cut the sleeve at the elbow in world space, not by bone weight. The weight cut took every
+    // triangle the forearm and hand bones carry, which is the whole sleeve on this rig, and left a
+    // loose cuff ring floating at the wrist. A plane through the elbow joint keeps the sleeve that
+    // covers the upper arm and stops it just above the elbow, which is what the approved sheet shows.
+    ch.root.updateMatrixWorld(true);
+    const bones = {};
+    ch.root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    const side = (a, b) => {
+      const up = bones[a], lo = bones[b];
+      if (!up || !lo) return null;
+      const p0 = up.getWorldPosition(new THREE.Vector3());
+      const p1 = lo.getWorldPosition(new THREE.Vector3());
+      const dir = p1.clone().sub(p0);
+      const len = dir.length();
+      return { p0, dir: dir.normalize(), len };
+    };
+    // the sleeve is a tube that follows the whole arm, so a single axis measured at the shoulder
+    // misses it below the elbow, where the forearm swings away. Walk the arm as a chain instead:
+    // shoulder, elbow, wrist. A triangle is dropped when its nearest point on that chain sits past
+    // the elbow, which cuts the sleeve just above the elbow wherever the arm is pointing.
+    const chain = (a, b, c) => {
+      const A = bones[a], B = bones[b], Cc = bones[c];
+      if (!A || !B) return null;
+      const p0 = A.getWorldPosition(new THREE.Vector3());
+      const p1 = B.getWorldPosition(new THREE.Vector3());
+      const p2 = Cc ? Cc.getWorldPosition(new THREE.Vector3()) : null;
+      return { pts: p2 ? [p0, p1, p2] : [p0, p1] };
+    };
+    const chains = [chain('LeftArm', 'LeftForeArm', 'LeftHand'), chain('RightArm', 'RightForeArm', 'RightHand')].filter(Boolean);
+    // nearest point on a polyline: returns the arc length at that point and the distance to it
+    const nearest = (ch2, p) => {
+      let bestS = 0, bestD = Infinity, acc = 0;
+      for (let i = 0; i < ch2.pts.length - 1; i++) {
+        const a = ch2.pts[i], b = ch2.pts[i + 1];
+        const ab = b.clone().sub(a); const L = ab.length(); if (L < 1e-6) continue;
+        const t = Math.max(0, Math.min(1, p.clone().sub(a).dot(ab) / (L * L)));
+        const q = a.clone().addScaledVector(ab, t);
+        const d = p.distanceTo(q);
+        if (d < bestD) { bestD = d; bestS = acc + t * L; }
+        acc += L;
+      }
+      return { s: bestS, d: bestD };
+    };
+    const tops = [];
+    ch.root.traverse((o) => { if (/outfit_top/i.test(o.name || '') && o.geometry && o.geometry.index) tops.push(o); });
+    const v = new THREE.Vector3();
+    for (const top of tops) {
+      const g = top.geometry, idx = g.index.array, keep = [];
       for (let i = 0; i < idx.length; i += 3) {
+        const c = new THREE.Vector3();
+        for (let k = 0; k < 3; k++) { top.getVertexPosition(idx[i + k], v); c.add(v); }
+        c.multiplyScalar(1 / 3).applyMatrix4(top.matrixWorld);
         let drop = false;
-        for (let k = 0; k < 3; k++) {
-          const v = idx[i + k]; let best = -1, bw = 0;
-          for (let j = 0; j < 4; j++) { const w = sw.getComponent(v, j); if (w > bw) { bw = w; best = sk.getComponent(v, j); } }
-          if (cut.has(best)) { drop = true; break; }
+        for (const ch2 of chains) {
+          const up = ch2.pts[0].distanceTo(ch2.pts[1]);      // the upper arm's own length
+          const n = nearest(ch2, c);
+          if (n.d < 0.13 && n.s > up * 0.86) { drop = true; break; }
         }
         if (!drop) keep.push(idx[i], idx[i + 1], idx[i + 2]);
       }
       g.setIndex(new THREE.Uint32BufferAttribute(keep, 1));
       g.computeVertexNormals();
       window.__filmDbg.cut = idx.length - keep.length;
-    });
+    }
   }
 
   {

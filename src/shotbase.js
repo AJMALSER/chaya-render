@@ -299,6 +299,10 @@ export async function initShot() {
       ch.__act = c.act || null;
       ch.__groundY = ch.root.position.y || 0;
       if (ch.__chibi) ch.__actBones = false;   // the chibi keeps the move, its joints are its own
+      if (Q.get('arm') && !ch.__chibi) {   // calibration: swing the arms by hand and look
+        const { pose: poseFn } = await import('./cast3d.js');
+        poseFn(ch, { armL: +Q.get('arm'), armR: +Q.get('arm'), elbowL: +(Q.get('el') || 6), elbowR: +(Q.get('el') || 6) });
+      }
       if (c.pose && !ch.__chibi) {
         const { pose } = await import('./cast3d.js');
         pose(ch, { ...ch.__base, ...c.pose });
@@ -393,13 +397,21 @@ export async function initShot() {
       blobShadows.push({ m, ch, base: sc });
     }
     // warm bounce inside the shop: the open front catches the sun and throws it back on the faces
-    const warm = new THREE.PointLight(0xffd2a0, 5.2, 11, 2);
+    // the warm bounce that lifts faces inside the shop. It was 0xffd2a0 at 5.2, which is what
+    // turned a brown-skinned man's face brick red in a dark frame: the skin's own colour was right,
+    // the light on it was too warm and too strong. Cooler and lower, the bulb still carries the warmth.
+    const warm = new THREE.PointLight(0xffe2cc, 3.2, 11, 2);
     warm.position.set(0.2, 2.0, 1.2);
     scene.add(warm);
   }
   // every character plays a real clip from the first frame - idle by default, walk when the shot
   // moves them. Hand-authored joint offsets are gone: they read as a mannequin lineup.
   try {
+    // The Soldier idle was retargeted onto this rig, and on the film cast it lands hunched, head down,
+    // one arm across the body: it reads as a man leaning over a sick bed, not a man behind a counter.
+    // The film cast is posed by the act system (pose + per-shot poseTo + look), which is what the
+    // approved frames were made with, so the pack's clip is not bound here at all.
+    if (Q.get('noclip') || window.__rpm) throw new Error('clips skipped: the film cast is posed by the act system');
     const C = await loadClips();
     const pick = (name) => C.clips.find((c) => c.name === name) || C.clips[0];
     let seed = n * 7.13;

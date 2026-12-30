@@ -1513,3 +1513,24 @@ After the swap the man is in the scene (29 meshes, castDbg head at y 1.60) but r
 Next: call getChar('babu') with cast=pack in isolation (charview.html) and read the same bone positions. If they are
 correct there, the collapse happens after getChar in shot.html (clips retarget / act / lift) and that is the one thing
 to fix. If they are collapsed there too, the build itself needs the bind pose restored.
+
+## 21:47 - the character is the approved one again (identity fixed)
+The bug was not the load path. The film branch called the CARTOON dresser, `dress(ch, spec)`, on the approved
+avatar. dress() paints every garment a flat colour by where the mesh sits on the body, and it does the same to
+the head and hair materials, which is what wiped the painted moustache off his face and turned his hair into a
+shiny shell. The sheet (filmchar.html) never ran it: it recolours the top, cuts the sleeves and hangs the mundu.
+Fix: the film branch now runs filmDress() only. Moustache, side-swept hair and the face texture are back.
+Also fixed in the same pass:
+- skeleton collapse / "clips: t.multiplyScalar": the Soldier idle retarget. On this rig it either threw and left
+  the bones collapsed, or (once it bound) landed him hunched with one arm across the body. The film cast is now
+  posed by the act system only; the pack's clip is not bound for window.__rpm.
+- sleeves: cut in world space along the arm chain (shoulder-elbow-wrist), dropping the outfit top past 0.86 of
+  the upper arm within 13 cm of the chain. A single axis at the shoulder missed the forearm and ate the torso;
+  a bone-weight cut took the whole sleeve.
+- headLift on shot 2: -0.45 was tilting his chin up; now 0.
+- the warm bounce inside the shop (PointLight 0xffd2a0 at 5.2) was what made brown skin read brick red. Now
+  0xffe2cc at 3.2. Measured face pixel: render (193,91,54) vs the approved sheet's (160,74,40), same hue ratio.
+Still open on this frame: the arms sit out to the sides instead of down on the counter (pose()/act arm angles do
+not reach the arm bones on this rig - the arm override probe changed nothing), the shirt reads as a loose bag,
+and the four set notes are untouched (tins need boards under them, stray steel pot and brass bar, steam dots,
+the thin white vertical line at the right).

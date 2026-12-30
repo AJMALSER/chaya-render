@@ -265,10 +265,29 @@ export async function getChar(name, base = 'models/') {
     ch.height = spec.height || 1.3;
     return ch;
   }
-  // The film used to branch here and load the raw Ready Player Me avatar, skipping dress(), the face
-  // builder and the hair shell. That is why the frame showed a man with plate hair, no moustache, long
-  // puffy sleeves and brick-red skin: it was a different character from the one that was approved.
-  // One character, built once: the film now takes the same path the sheet and the line-up take.
+  if (window.__rpm) {
+    if (cache.has('rpm:' + name)) return cache.get('rpm:' + name);
+    const spec = Object.assign({}, RPM, RPM_CAST[name] || RPM_CAST.babu);
+    // the approved cast: the avatar files the line-ups were approved on, dressed the same way
+    const { FILM_MODEL, filmDress, filmFlip } = await import('./filmcast.js');
+    const ch = await loadCharacter(base + (FILM_MODEL[name] || 'readyplayer.me.glb'));
+    ch.name = name; ch.spec = spec;
+    ch.root.scale.multiplyScalar(spec.scale || 1);
+    if (spec.build && ch.bones && ch.bones.Chest) ch.bones.Chest.scale.x *= spec.build;
+    // dress() is the cartoon dresser: it paints every garment a flat colour by where the mesh sits
+    // on the body and it does the same to the head and hair materials, which is what flattened the
+    // approved face texture (the moustache) and turned the hair into a shiny shell. The sheet this
+    // character was approved on never ran it: filmchar.html recolours the top, cuts the sleeves and
+    // hangs the mundu. filmDress() is that step, so the film runs that and only that.
+    filmDress(ch, name);
+    pose(ch, spec.base);
+    filmFlip(ch);
+    ch.__base = { ...spec.base };
+    // NOTE: this branch returns before addFace() runs, so the film cast wears the avatar's own face.
+    // rpm_m6 has no moustache/beard mesh (checked the glb), so there is none to restore.
+    cache.set('rpm:' + name, ch);
+    return ch;
+  }
   const spec = CHAR40[name];
   if (!spec) throw new Error('no such character: ' + name);
   if (!window.__rpm && cache.has(name)) return cache.get(name);
