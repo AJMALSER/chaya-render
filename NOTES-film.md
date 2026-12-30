@@ -1347,3 +1347,21 @@ STILL WRONG on that frame, in order:
 3. The cream shirt blows out to white under the bulb: raise the bloom threshold / lower the shirt's
    albedo before the film render.
 4. probe_frame.js writes 804x1429, not 1080x1920. Check why before trusting the film's frame size.
+
+## 20:22 - the yaw does nothing (open bug) and main's new look direction
+Tried three ways to turn the owner to the lens on shot 2: rotate the Armature child in filmDress,
+wrap the rig in a rotated group, and add PI to ch.root.rotation.y in shotbase's cast staging.
+castDbg confirms the root reaches yaw 222 with noFace false, yet the frame is pixel-for-pixel the same
+figure facing away. So something downstream writes the orientation every frame (an anim/act turn
+function, or the visible mesh is driven from another node). NEXT: grep src/anim.js and the act/turn
+code in shotbase for rotation.y writes, and add a visible axis helper if it is still ambiguous.
+
+MAIN'S LOOK DIRECTION (20:19), in his order - this is now the work:
+1 facing, 2 the eye-line pass on all 35 cameras, 3 exposure + a real bulb (glow/halo, warm key, cool
+shadow, filmic tone curve, shirt must stop blowing out), 4 the shop itself (counter = old wood with
+grain, worn front edge, wet-glass rings; wall = uneven boards, patched plaster, a dark shrink gap;
+tins = tin with lids, dents and paper labels), 5 atmosphere (rain on and running down the window,
+steam off the tea, wet floor with the bulb reflected, dust in the light).
+Framing: stop showing the whole shop. Shot 2 = medium from just outside the counter, him in the near
+third, shelves falling into shadow, shallow DOF. Wides only at night in rain, mostly silhouette.
+Do not send main another frame until it looks like a film still.

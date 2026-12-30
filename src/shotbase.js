@@ -277,7 +277,7 @@ export async function initShot() {
     try {
       const ch = await getChar(c.who);
       ch.root.position.set(c.at[0], c.at[1] ?? 0, c.at[2]);
-      ch.root.rotation.y = THREE.MathUtils.degToRad(faceCam(c.yaw ?? 0, ch.root.position));
+      ch.root.rotation.y = THREE.MathUtils.degToRad(faceCam(c.yaw ?? 0, ch.root.position)) + (window.__rpm ? Math.PI : 0);
       scene.add(ch.root);
       ch.root.userData.castRoot = true;
       ch.__who = c.who;
@@ -290,6 +290,7 @@ export async function initShot() {
         pose(ch, { ...ch.__base, ...c.pose });
       }
       cast.push(ch);
+      (window.__castDbg = window.__castDbg || []).push({ who: c.who, yaw: +THREE.MathUtils.radToDeg(ch.root.rotation.y).toFixed(1), wrapped: !!ch.inner, innerYaw: ch.inner ? +THREE.MathUtils.radToDeg(ch.inner.rotation.y).toFixed(1) : null, noFace: !!S.noFace, h: +(ch.height || 0).toFixed(2) });
     } catch (e) { errors.push('cast ' + c.who + ': ' + e.message); }
   }
   // ---- the lens does not stand inside the props. A small object within arm's length of the camera
@@ -610,7 +611,7 @@ export async function initShot() {
           const uu = Math.max(0, Math.min(1, (t - A.delay) / Math.max(0.01, A.over)));
           const ee = uu * uu * (3 - 2 * uu);
           const y0 = faceCam(A.yawFrom, ch.root.position), y1 = faceCam(A.yawTo, ch.root.position);
-          ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * ee);
+          ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * ee) + (window.__rpm ? Math.PI : 0);
         }
         continue;
       }
@@ -624,7 +625,7 @@ export async function initShot() {
       }
       if (A.yawFrom != null && A.yawTo != null) {
         const y0 = faceCam(A.yawFrom, ch.root.position), y1 = faceCam(A.yawTo, ch.root.position);
-        ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * e);
+        ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * e) + (window.__rpm ? Math.PI : 0);
       }
     }
     for (const ch of cast) {

@@ -106,16 +106,7 @@ export function filmDress(ch, name) {
 // the avatars are modelled facing -z and the film's staging turns people by yaw assuming +z.
 // pose() rewrites the rig, so the turn has to be applied after it, not before.
 export function filmFlip(ch) {
-  if (window.__filmNoFlip) return ch;
-  // wrap the rig in a group that carries the half turn: pose() rewrites the model's own nodes,
-  // so turning one of those is undone every frame. The wrapper is the character's own space.
-  const inner = ch.root;
-  const wrap = new THREE.Group();
-  wrap.name = 'filmChar';
-  inner.rotation.y += Math.PI;
-  wrap.add(inner);
-  ch.root = wrap;
-  ch.inner = inner;
-  wrap.updateMatrixWorld(true);
+  // measured on a real frame: the avatars already face +z, the same as the shot data assumes.
+  // Turning them put the back of the head to the lens (yaw 42 + 180), so no turn is applied.
   return ch;
 }
