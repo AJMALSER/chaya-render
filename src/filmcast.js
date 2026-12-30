@@ -40,9 +40,16 @@ export function filmDress(ch, name) {
   ch.root.updateMatrixWorld(true);
   window.__filmDbg = { name, children: ch.root.children.map((c) => c.name || c.type) };
 
+  // ONE WARDROBE FOR THE WHOLE CAST. Every avatar in the pack ships the same slots: a top, a pair
+  // of modern trousers, footwear, and on most of them a pair of spectacles. Recolouring the top and
+  // hanging the mundu over the body's legs left the trousers mesh and the glasses still drawing, so
+  // whichever man was not the owner came out as the avatar he was downloaded as (a boy in jeans and
+  // glasses) standing in a tea shop. The trousers are hidden because the mundu is the legwear now,
+  // and the glasses are hidden because nobody in this cast wears them.
   ch.root.traverse((o) => {
     if (o.name === 'Wolf3D_Outfit_Top') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#efe4cd'), roughness: 0.9, metalness: 0 });
     if (o.name === 'Wolf3D_Outfit_Footwear') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#3a2a1e'), roughness: 0.85, metalness: 0 });
+    if (/^(Wolf3D_Outfit_Bottom|Wolf3D_Glasses)$/.test(o.name || '')) o.visible = false;
   });
 
   if (look.shortSleeve) {
