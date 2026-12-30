@@ -6,6 +6,7 @@
 // q_target = qRest_target * inverse(qRest_source) * q_clip
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as THREE from 'three';
+import { retargetClip } from 'three/addons/utils/SkeletonUtils.js';
 
 let cache = null;
 
@@ -17,37 +18,25 @@ export async function loadClips() {
   gltf.scene.traverse((o) => {
     if (o.isBone) rest[o.name.replace(/^mixamorig:?/, '')] = o.quaternion.clone();
   });
-  cache = { clips: gltf.animations, rest };
+  cache = { clips: gltf.animations, rest, scene: gltf.scene };
   return cache;
 }
 
 const _a = new THREE.Quaternion(), _b = new THREE.Quaternion();
 
 // Convert one Soldier clip into a clip for this character's rig.
-export function retargetFor(ch, srcClip, restSource) {
-  if (!ch.__restLocal) {
-    ch.__restLocal = {};
-    for (const [name, bone] of Object.entries(ch.bones || {})) ch.__restLocal[name] = bone.quaternion.clone();
-  }
-  const tracks = [];
-  for (const t of srcClip.tracks) {
-    const m = /^(.+)\.quaternion$/.exec(t.name);
-    if (!m) continue;                                   // rotations only: positions would sink the body
-    const bone = m[1].replace(/^mixamorig:?/, '');
-    const Rs = restSource[bone];
-    const Rt = ch.__restLocal[bone];
-    const target = ch.bones[bone];
-    if (!Rs || !Rt || !target) continue;
-    const vals = new Float32Array(t.values.length);
-    const invRs = Rs.clone().invert();
-    for (let i = 0; i < t.values.length; i += 4) {
-      _a.set(t.values[i], t.values[i + 1], t.values[i + 2], t.values[i + 3]);
-      _b.copy(Rt).multiply(invRs).multiply(_a);
-      vals[i] = _b.x; vals[i + 1] = _b.y; vals[i + 2] = _b.z; vals[i + 3] = _b.w;
-    }
-    tracks.push(new THREE.QuaternionKeyframeTrack(bone + '.quaternion', Array.from(t.times), Array.from(vals)));
-  }
-  const clip = new THREE.AnimationClip(srcClip.name + '@' + (ch.name || 'x'), srcClip.duration, tracks);
+// The two rigs relate their right-hand chains differently (in the Soldier rig LeftArm and RightArm share a
+// rest quaternion; in the RPM rig they differ by 19 degrees and are not a Y-180 mirror), so a per-bone local
+// conversion bends the right arm backwards. SkeletonUtils.retargetClip does the conversion in world space,
+// frame by frame, which is what a mirrored chain needs.
+export function retargetFor(ch, srcClip, C) {
+  const target = ch.root.getObjectByProperty('isSkinnedMesh', true);
+  const source = C.scene.getObjectByProperty('isSkinnedMesh', true);
+  if (!target || !target.skeleton || !source || !source.skeleton) return null;
+  const names = {};
+  for (const b of target.skeleton.bones) names[b.name] = 'mixamorig:' + b.name;
+  const clip = retargetClip(target, source, srcClip, { names, hip: 'Hips', fps: 24 });
+  clip.name = srcClip.name + '@' + (ch.name || 'x');
   return clip;
 }
 

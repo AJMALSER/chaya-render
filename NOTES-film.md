@@ -996,3 +996,11 @@ idle by default, walk where a shot moves them; hand offsets may sit on top but n
 NEXT: use three's SkeletonUtils.retargetClip against the RPM SkinnedMesh (target.skeleton), which does the conversion
 in world space per frame and handles the hip; then verify a close frame and a two-shot with two different stances
 before pushing a render trigger. Commit 8ba... (this one) is NOT shippable.
+- 14:09 FIXED with SkeletonUtils.retargetClip (world-space retarget against the RPM SkinnedMesh, hip=Hips, fps 24,
+  names map LeftArm -> mixamorig:LeftArm). The right arm now hangs correctly. Verified: out/clip3_2 (Babu close,
+  arms relaxed at his sides, head up), out/clip3_27 (two-shot John + old man, different stances, both natural),
+  out/clip3_3 (wide shop front). Committed below.
+- Cost note: a still frame went from ~5.5 s to ~13.7 s with skinned clip playback (1080x1920, SwiftShader). Check the
+  Actions job duration on the first shot before trusting the 2 h estimate; the longest shot (19, 588 frames) is the
+  one to watch against the 120-minute job timeout.
+NEXT: re-verify framing on all 35 shots with the new rig (./verify_all.sh), then push one render trigger.

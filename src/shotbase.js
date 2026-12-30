@@ -158,7 +158,8 @@ export async function initShot() {
     for (const ch of cast) {
       const walks = !!(ch.__act && ch.__act.from && ch.__act.to);
       const src = walks ? pick('Walk') : pick('Idle');
-      const clip = retargetFor(ch, src, C.rest);
+      const clip = retargetFor(ch, src, C);
+      if (!clip) throw new Error('retarget failed for ' + ch.name);
       const off = (seed = seed * 1.618 + 3.7) % Math.max(0.001, clip.duration);
       bindClip(ch, clip, { offset: off, timeScale: walks ? 0.92 : 0.85 + 0.1 * ((n % 3) / 2) });
       ch.__actBones = false;   // clips own the skeleton now
