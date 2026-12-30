@@ -58,8 +58,9 @@ export const SHOTS = {
        props: ['sack'] },
 
   5: { light: 'day', fov: 28, dur: 3.5, aperture: 0.0013, maxblur: 0.015,
-       cam: { from: P(-0.42, -0.62, 1.20), to: P(-0.40, -0.60, 1.19), look: P(-0.95, -0.85, 1.00) },
-       props: ['glass', 'steam'] },
+       cam: { from: P(2.32, -1.02, 0.92), to: P(2.30, -1.00, 0.915), look: P(1.55, -1.25, 0.65) },
+       propPos: { glass: P(1.55, -1.25, 0.615), steam: P(1.55, -1.25, 0.67) },
+       props: ['glass', 'steam', 'bench'] },
 
   6: { light: 'day', fov: 34, dur: 4.0, propPos: { car: [CAR[0], YARD, CAR[2]] },
        cam: { from: [ROADX(-7.0) - 2.6, 1.15, -7.0], to: [ROADX(-7.4) - 2.9, 1.1, -7.5], look: [ROADX(-13) + 0.8, 0.95, -13] },

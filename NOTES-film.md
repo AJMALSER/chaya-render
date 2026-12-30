@@ -867,3 +867,11 @@ matrix argument.
 - GitHub Actions is queueing: runs 52696759640, 52696821436, 52701283600 all sat `queued` for 7+ minutes
   on 2026-12-30; the token has no Actions scope so runs cannot be cancelled from here. Poll before assuming
   a run is broken; the newest commit is e7ab66c.
+- 12:59 Shot 5 SOLVED. Cause found with probe6.js: a pale-wood shelf slab spans the shop at y 1.08-1.14, the
+  counter top surface is 1.01, so a 0.105 m tea glass standing on the counter sits in a 7 cm gap under the
+  shelf and can never be seen from outside. Nothing was occluding by accident: the set is a shelf over a counter.
+  The glass now stands on the veranda bench (propPos glass P(1.55,-1.25,0.615), steam P(1.55,-1.25,0.67)),
+  camera P(2.32,-1.02,0.92) looking at it, bench in shot. Verified frame: out/h5d/still.png, glass reads
+  clearly with tea in it. probe6.js (glass world position, what the camera is inside, nearest meshes) committed.
+- Lesson for the rest of the fit pass: props placed on the counter may sit under the shelf. Check any counter
+  prop's y against 1.01 (counter top) and 1.08 (shelf underside) before assuming it is visible.
