@@ -891,3 +891,8 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
 - 13:06 Shot 1 fixed: the bench was filling the lens. Camera now P(3.45,-1.80,1.58) looking at the bench
   P(1.55,-1.22,0.64), glass and steam placed on the bench (they used to sit under the shelf, invisible).
   Verified: out/k1c/still.png, a glass of tea on the wet bench with the plank wall behind. Plain but legible.
+- 13:14 Shots 13, 14, 17 fixed. 13/17 were windscreen POVs aimed down an empty road; they now look from the car
+  seat across at the lit shop front (cam [CAR[0]-0.50,1.30,CAR[2]+0.45] look [SHOP.x+0.6,1.15,-14.6]), which
+  gives a warm wall, kettle, bulb and rain instead of an empty street. The rainGlass prop is dropped from both:
+  its plane faces +z and the new look direction leaves it edge-on. 14 (the coin) had the coin inside the bench
+  seat and the lens under it; coin raised to P(1.45,-1.18,0.665) on the seat, camera P(1.16,-1.02,0.74). Verified.

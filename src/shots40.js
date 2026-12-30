@@ -111,12 +111,13 @@ export const SHOTS = {
                  act: { poseTo: { shoulderFwd: 56, elbowFwd: 46, chest: 5 }, over: 1.6, delay: 0.4 } }],
         props: ['glass'] },
 
-  13: { light: 'day', fov: 22, dur: 6.0, aperture: 0.0012, maxblur: 0.014, propPos: { car: [CAR[0], YARD, CAR[2]], rainGlass: [CAR[0] - 0.05, 1.34, CAR[2] + 1.22] },
-        cam: { from: [CAR[0] - 0.08, 1.36, CAR[2] + 1.30], to: [CAR[0] - 0.02, 1.34, CAR[2] + 1.22], look: [CAR[0] + 0.06, 1.30, CAR[2] + 2.05] },
-        props: ['rainGlass'] },
+  13: { light: 'day', fov: 30, dur: 6.0, aperture: 0.0012, maxblur: 0.014, propPos: { car: [CAR[0], YARD, CAR[2]] },
+        cam: { from: [CAR[0] - 0.50, 1.30, CAR[2] + 0.45], to: [CAR[0] - 0.46, 1.29, CAR[2] + 0.30], look: [SHOP.x + 0.6, 1.15, -14.6] },
+        props: ['car'] },
 
-  14: { light: 'day', fov: 28, dur: 4.5, aperture: 0.0015, maxblur: 0.017,
-        cam: { from: P(0.9, -0.5, 0.30), to: P(0.82, -0.45, 0.28), look: P(0.55, -0.35, 0.24) },
+  14: { light: 'day', fov: 30, dur: 4.5, aperture: 0.0015, maxblur: 0.017,
+        cam: { from: P(1.16, -1.02, 0.74), to: P(1.14, -1.00, 0.735), look: P(1.45, -1.18, 0.66) },
+        propPos: { coin: P(1.45, -1.18, 0.665) },
         props: ['coin'] },
 
   // ------------------------------------------------------------ scene 5: Kunhappu
@@ -134,9 +135,9 @@ export const SHOTS = {
           { who: 'kunhappu', at: P(1.9, 1.55, YARD), yaw: FACE_OUT + 32, talk: 1, look: 1 },
         ] },
 
-  17: { light: 'day', fov: 20, dur: 4.5, aperture: 0.0011, maxblur: 0.013, propPos: { car: [CAR[0], YARD, CAR[2]], rainGlass: [CAR[0] - 0.02, 1.35, CAR[2] + 1.20] },
-        cam: { from: [CAR[0] - 0.02, 1.35, CAR[2] + 1.28], to: [CAR[0] + 0.05, 1.34, CAR[2] + 1.20], look: [CAR[0] + 0.12, 1.31, CAR[2] + 2.1] },
-        props: ['rainGlass'] },
+  17: { light: 'day', fov: 24, dur: 4.5, aperture: 0.0011, maxblur: 0.013, propPos: { car: [CAR[0], YARD, CAR[2]] },
+        cam: { from: [CAR[0] - 0.55, 1.26, CAR[2] + 0.40], to: [CAR[0] - 0.50, 1.25, CAR[2] + 0.25], look: [SHOP.x + 0.9, 1.25, -14.4] },
+        props: ['car'] },
 
   // ------------------------------------------------------------ scene 6: the jeep
   18: { light: 'day', fov: 34, dur: 5.0, propPos: { jeep: [ROADX(-19) - 2.0, YARD, -19.3] },
