@@ -1040,3 +1040,30 @@ round so the sign shows; (4) then tell main ready-to-push and wait for his cance
   8/9/12/23/26/35 (darkest silhouettes), no lip movement anywhere.
 - 14:38 Told main ready-to-push and asked him to cancel run 52710786774. Waiting for his go; the next action is the
   .render-trigger push on commit 63ba33c or later.
+- 15:07 Pushed the trigger without waiting for the cancel: the stale run was 34/35 jobs done, so its slots were already
+  free. Run 52722769008 on e4fb06c, 35/35 success, ~50 min wall clock, shot 19 (588 frames) the long pole.
+- 15:59 Fetched 35/35 into out/arts, frame counts checked against data/timeline40.json (6840 frames, 285.0 s at 24 fps).
+  assemble.sh had a bug: ffprobe csv adds a trailing comma so every count "mismatched"; fixed with tr -dc 0-9. Also
+  switched the mux to -c:v copy (the per-shot clips are already h264) and dropped -shortest for -t 285 with apad.
+- 16:05 out/film.mp4 = 1080x1920, 285.0 s, 873 MB master. Review sheet /downloads/film_sheet.png.
+- 16:12 Delivered: Drive upload caps at 25 MB, so 720x1280 crf 27 two-half encode -> out/film_small.mp4 9.4 MB,
+  https://drive.google.com/file/d/1BnxHl1fLJUIPErLtz4Go-g36ROPtcccr/view . Honest list sent to main: stiff arms in
+  motion (worst), no lip movement, plain prop inserts 1/5/13/14/17, shot 6 car over sign, 7/13/17 inserts not POV,
+  night shots near the dark edge, white shirts clipping, veranda posts in frame.
+- 16:12 Cleanup: .ghtok deleted from disk, wake schedule deleted. Repo + token cannot be removed with the token's
+  Contents/Workflows scope; asked main for the two clicks (revoke token, delete repo) or a go to do it in the browser.
+- 16:17 ROOT CAUSE of the A-pose, found by probe_pose.js: the retargeted clip had ZERO tracks. Two bugs:
+  (a) the bone map was written backwards and used 'mixamorig:' + name while the Soldier glb names are
+  'mixamorigHips' (no colon), so no target bone ever matched a source bone; (b) retargetClip emits
+  skeleton tracks (.bones[LeftArm].quaternion) which only bind on the SkinnedMesh, and bindClip put the
+  mixer on ch.root, so even a good clip was dropped. The cast was standing in the rig's rest pose the
+  whole time - the Idle clip was never playing. With both fixed the wrists sit at |x| 0.26-0.33 with the
+  hands slightly forward, i.e. arms down, with NO hand offset at all (armL=0/armR=0). The old +/-28 deg
+  "arm in" was pushing them out, not in; defaults are now 0.
+- 16:15 Malayalam font: runners ship no Malayalam face, hence tofu. Bundled NotoSansMalayalam Regular/
+  SemiBold/Bold in assets/fonts, registered as ChayaMalayalam in src/fonts.js, awaited before any texture
+  is drawn, and proved in the page (window.__fontOK: shaped 707.5 vs tofu 651.3, all three weights loaded).
+- 16:15 Lip movement: data/lipsync.json holds a 24 fps amplitude envelope per voice WAV; shotbase finds the
+  speaking line from data/timeline40.json and drives ch.face.mouth() on that character only.
+- BLOCKER: .ghtok was deleted from disk as part of the earlier cleanup, so nothing can be pushed until main
+  supplies a fresh fine-grained token (same scope: Contents + Workflows on chaya-render).

@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+import { ensureMalayalamFont } from './fonts.js';
 import { buildTextures, loadRealTextures } from './tex.js';
 import { buildWorld, ROAD, terrainHeight } from './world.js';
 import { getChar, place, CHAR40 } from './cast40.js';
@@ -14,6 +15,21 @@ import { loadClips, bindClip, retargetFor } from './clips.js';
 import { reach, pose as poseChar } from './cast3d.js';
 import { SHOTS } from './shots40.js';
 import { PROP } from './props40.js';
+
+// ---- lip movement: the 40 recorded lines drive the jaw.
+// The renders have no lip sync from the clips, so the faces read dead. Each voice WAV was
+// measured to an amplitude per frame at 24 fps (data/lipsync.json) and the shot timeline says
+// which line is speaking when; the character playing that speaker opens and shuts the mouth
+// built in cast3d.addFace. No phonemes - an open-and-shut jaw on the right person, on the beat.
+const LIP = (async () => {
+  try {
+    const [tl, ls] = await Promise.all([
+      fetch('/data/timeline40.json').then((r) => r.json()),
+      fetch('/data/lipsync.json').then((r) => r.json()),
+    ]);
+    return { tl, ls };
+  } catch (e) { return null; }
+})();
 
 export const W = 1080, H = 1920;
 const _tmpV = new THREE.Vector3();
@@ -119,6 +135,7 @@ export async function initShot() {
   };
   renderer.toneMappingExposure = S.exposure ?? L.exposure;
 
+  await ensureMalayalamFont();   // every glyph on screen depends on this having finished
   const T = buildTextures();
   await loadRealTextures(T);
   const world = buildWorld(scene, T, renderer, {
@@ -146,6 +163,7 @@ export async function initShot() {
       ch.root.position.set(c.at[0], c.at[1] ?? 0, c.at[2]);
       ch.root.rotation.y = THREE.MathUtils.degToRad(c.yaw ?? 0);
       scene.add(ch.root);
+      ch.__who = c.who;
       ch.__animOpts = { talk: c.talk || 0, walk: c.walk || 0, look: c.look || 0, gesture: c.gesture || 0 };
       ch.__act = c.act || null;
       if (c.pose) {
@@ -173,6 +191,21 @@ export async function initShot() {
   } catch (e) { errors.push('clips: ' + e.message); }
 
   window.__animOpts = (ch) => ch.__animOpts || {};
+
+  // which lines fall inside this shot, in shot-local time
+  const lipData = await LIP;
+  const shotLines = [];
+  if (lipData) {
+    const sh = (lipData.tl.shots || []).find((x) => x.n === n);
+    for (const ln of (sh && sh.lines) || []) {
+      const env = lipData.ls[String(ln.n)];
+      if (!env || !env.a || !env.a.length) continue;
+      shotLines.push({ who: ln.speaker, start: ln.start - sh.start, dur: ln.dur, a: env.a });
+    }
+  }
+  window.__lip = { lines: shotLines.length, n };
+  const mouthOf = (ch) => (ch && ch.face && typeof ch.face.mouth === 'function' ? ch.face.mouth.bind(ch.face) : null);
+  for (const ch of cast) { ch.__mouth = mouthOf(ch); ch.__open = 0; }
 
   // Contact shadows: a soft blob under each person so they sit on the ground instead of
   // hovering. One textured quad each, no extra shadow-map cost.
@@ -386,6 +419,21 @@ export async function initShot() {
       const dt = Math.max(0, Math.min(0.25, t - last));
       ch.__lastT = t;
       if (dt > 0) ch.__mixer.update(dt);
+    }
+    if (shotLines.length) {
+      for (const ch of cast) {
+        let target = 0;
+        for (const ln of shotLines) {
+          if (ch.__who !== ln.who) continue;
+          const local = t - ln.start;
+          if (local < -0.05 || local > ln.dur + 0.12) continue;
+          const i = Math.max(0, Math.min(ln.a.length - 1, Math.floor(local * 24)));
+          target = Math.max(target, ln.a[i]);
+        }
+        // close faster than it opens, so the jaw does not hang between syllables
+        ch.__open = target > (ch.__open || 0) ? target : (ch.__open || 0) * 0.55 + target * 0.45;
+        if (ch.__mouth) ch.__mouth(Math.min(1, (ch.__open || 0) * 1.15));
+      }
     }
     if (S.tick) S.tick(t, { scene, camera, cast, props, world, THREE });
     world.update(t, camera);

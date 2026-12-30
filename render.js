@@ -21,7 +21,7 @@ const SKIP_STILL = args.includes('--skipstill');
 const NO_ENCODE = args.includes('--noencode');
 const PAGE = arg('page', 'index.html');
 
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.glb': 'model/gltf-binary', '.png': 'image/png', '.ttf': 'font/ttf', '.wav': 'audio/wav', '.svg': 'image/svg+xml' };
 
 function serve() {
   return new Promise((resolve) => {

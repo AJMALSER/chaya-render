@@ -491,9 +491,9 @@ function boardTex() {
   }
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(240,242,232,0.93)';
-  ctx.font = '700 168px "Noto Sans Malayalam", "Noto Sans", sans-serif';
+  ctx.font = "700 168px ChayaMalayalam, sans-serif";
   ctx.fillText('\u0d1a\u0d3e\u0d2f\u0d15\u0d4d\u0d15\u0d1f', W / 2, 224);
-  ctx.font = '600 136px "Noto Sans Malayalam", "Noto Sans", sans-serif';
+  ctx.font = "600 136px ChayaMalayalam, sans-serif";
   const rows = [['\u0d1a\u0d3e\u0d2f', '8'], ['\u0d15\u0d3e\u0d2a\u0d4d\u0d2a\u0d3f', '10']];
   rows.forEach((row, i) => {
     const y = 452 + i * 186;
@@ -510,7 +510,7 @@ function calendarTex() {
   ctx.fillStyle = '#b8362a'; ctx.fillRect(0, 0, W, 92);
   ctx.fillStyle = 'rgba(255,255,255,0.95)';
   ctx.textAlign = 'center';
-  ctx.font = '700 34px "Noto Sans Malayalam", sans-serif';
+  ctx.font = "700 34px ChayaMalayalam, sans-serif";
   ctx.fillText('ഡിസംബർ', W / 2, 46);
   ctx.font = '600 26px "Noto Sans", sans-serif';
   ctx.fillText('2026', W / 2, 80);

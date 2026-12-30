@@ -18,7 +18,8 @@ export async function loadClips() {
   gltf.scene.traverse((o) => {
     if (o.isBone) rest[o.name.replace(/^mixamorig:?/, '')] = o.quaternion.clone();
   });
-  cache = { clips: gltf.animations, rest, scene: gltf.scene };
+  const srcNames = new Set(gltf.scene.getObjectByProperty('isSkinnedMesh', true).skeleton.bones.map((b) => b.name));
+  cache = { clips: gltf.animations, rest, scene: gltf.scene, srcNames };
   return cache;
 }
 
@@ -34,7 +35,14 @@ export function retargetFor(ch, srcClip, C) {
   const source = C.scene.getObjectByProperty('isSkinnedMesh', true);
   if (!target || !target.skeleton || !source || !source.skeleton) return null;
   const names = {};
-  for (const b of target.skeleton.bones) names[b.name] = 'mixamorig:' + b.name;
+  // The RPM skeleton uses the Mixamo names already (Hips, LeftArm, LeftForeArm...); the Soldier
+  // glb's are the same names with the 'mixamorig' prefix, and GLTFLoader drops the colon. Matching
+  // on 'mixamorig:' + name therefore found nothing and every clip came back empty - which is why
+  // the cast stood in the rig's rest pose however the code was written.
+  for (const b of target.skeleton.bones) {
+    if (C.srcNames.has('mixamorig' + b.name)) names[b.name] = 'mixamorig' + b.name;
+    else if (C.srcNames.has('mixamorig:' + b.name)) names[b.name] = 'mixamorig:' + b.name;
+  }
   const clip = retargetClip(target, source, srcClip, { names, hip: 'Hips', fps: 24 });
   clip.name = srcClip.name + '@' + (ch.name || 'x');
   // The transfer lands the arms wider than a person stands: the RPM rig binds its arms in an A-pose, so
@@ -42,11 +50,20 @@ export function retargetFor(ch, srcClip, C) {
   // stance. Rotating each upper arm about its own local X brings the hand in and down (measured with
   // probe_in.js: 25 degrees takes the hand from 0.475 to 0.256 out and 1.072 to 0.99 high). Same sign
   // both sides, because the two local frames are mirrored already.
-  const ARM_IN = window.__armIn ?? 28;
-  if (ARM_IN) {
-    const fix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(ARM_IN));
+  const qp = new URLSearchParams(location.search);
+  const AIL = +(qp.get('armL') ?? window.__armInL ?? 0);
+  const AIR = +(qp.get('armR') ?? window.__armInR ?? 0);
+  const armFix = (deg) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(deg));
+  if (AIL || AIR) {
     for (const t of clip.tracks) {
-      if (!/^(LeftArm|RightArm)\.quaternion$/.test(t.name)) continue;
+      // retargetClip names its tracks after the TARGET bone, so these read UpperArm.L.quaternion
+      // (or UpperArmL after GLTFLoader sanitises the dot). The first version of this filter looked
+      // for LeftArm/RightArm and silently matched nothing, which is why the arms stayed out.
+      // retargetClip writes skeleton tracks as `.bones[LeftArm].quaternion`
+      if (!/^\.bones\[(UpperArm\.?[LR]|LeftArm|RightArm)\]\.quaternion$/.test(t.name)) continue;
+      const deg = /LeftArm|UpperArm\.?L/.test(t.name) ? AIL : AIR;
+      if (!deg) continue;
+      const fix = armFix(deg);
       const v = t.values;
       for (let i = 0; i < v.length; i += 4) {
         const q = new THREE.Quaternion(v[i], v[i + 1], v[i + 2], v[i + 3]).multiply(fix);
@@ -60,7 +77,10 @@ export function retargetFor(ch, srcClip, C) {
 // Bind a clip to one character. `offset` desynchronises the cast so no two people breathe in step.
 export function bindClip(ch, clip, { offset = 0, timeScale = 1 } = {}) {
   if (!ch || !clip) return null;
-  const mixer = new THREE.AnimationMixer(ch.root);
+  // the retargeted tracks are skeleton tracks (.bones[Name].quaternion): they only bind on the
+  // SkinnedMesh, which owns the skeleton. A mixer on the root silently drops every one of them.
+  const skinned = ch.root.getObjectByProperty('isSkinnedMesh', true);
+  const mixer = new THREE.AnimationMixer(skinned || ch.root);
   const action = mixer.clipAction(clip);
   action.setLoop(THREE.LoopRepeat, Infinity);
   action.timeScale = timeScale;

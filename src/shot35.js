@@ -121,7 +121,7 @@ function title35() {
   c.clearRect(0, 0, 1024, 512);
   c.textAlign = 'center';
   c.fillStyle = 'rgba(255,246,232,0.97)';
-  c.font = '600 112px "Noto Sans Malayalam","Manjari",serif';
+  c.font = '600 112px ChayaMalayalam, sans-serif';
   c.fillText('തുടരും...', 512, 250);
   c.font = '300 64px Georgia,serif';
   c.fillStyle = 'rgba(255,240,220,0.85)';

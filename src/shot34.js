@@ -107,7 +107,7 @@ function pageTex(write) {
     c.fillStyle = 'rgba(38,28,22,0.92)';
     c.textBaseline = 'alphabetic';
     const lines = ['ജോണിക്കുട്ടി', 'ഒരു ചായ', 'കടം'];
-    c.font = '600 38px "Noto Sans Malayalam","Manjari","Rachana",serif';
+    c.font = '600 38px ChayaMalayalam, sans-serif';
     lines.forEach((s, i) => c.fillText(s, 44, 168 + i * 58));
     c.strokeStyle = 'rgba(38,28,22,0.85)'; c.lineWidth = 3;
     c.beginPath(); c.moveTo(46, 232); c.lineTo(300, 232); c.stroke();
