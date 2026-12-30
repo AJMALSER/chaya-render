@@ -53,7 +53,12 @@ export const SHOTS = {
        // the lens was at 0.85 m, below the counter top, aimed at the floor, so the counter front took
        // the bottom half of the frame and cut the men at the chest. Above the counter at 1.62 m and
        // pulled back, it is the shop and the two men, with the counter as a line across the bottom.
-       cam: { from: P(2.45, 1.62, 2.30), to: P(2.38, 1.60, 2.28), look: P(-1.60, 0.92, 1.15) },
+       // NOTE: reframing this shot is unresolved. Raising the lens and pulling it back only ever
+       // showed one man: the counter front is between the customer side and the two of them, and at
+       // 62 degrees from 2 m back it takes the bottom half of the frame whatever the height. Left as
+       // it was until it can be worked properly; the next pass should try the staff side of the
+       // counter or a longer lens from further out.
+       cam: { from: P(2.05, 0.85, 1.66), to: P(2.00, 0.84, 1.65), look: P(-1.75, -0.55, 1.26) },
        hidePackets: 1,
        cast: [
          { who: 'soman', at: P2(CTR, -0.85), yaw: FACE_IN + 10, talk: 1, look: 1,
