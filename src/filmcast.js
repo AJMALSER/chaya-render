@@ -214,7 +214,15 @@ export function filmDress(ch, name) {
   const LOOK = { cloth: '#c3b795', border: '#a8842e', mundu: true, shoe: '#3a2a1e', skin: look.woman ? '#8a5433' : undefined };
   // the woman goes through the same cloth path as the men: her garment was still the old rigid
   // cylinder, which is why she read as a modern woman in a tube skirt standing in a village shop
-  if (look.woman) addMundu(ch.root, { ...LOOK, pallu: false });
+  if (look.woman) {
+    addMundu(ch.root, { ...LOOK, pallu: false });
+    // SLEEVES: TRIED AND REVERTED. A cylinder parented to the upper-arm bone inflates into a puffed
+    // sleeve the size of a bolster, whatever scale compensation is applied, because the RPM rig's
+    // bones carry a scale the mesh inherits. The woman keeps her avatar's own top for now; giving her
+    // sleeves needs a sleeve built the way the mundu was, as a cloth surface deformed from the bone
+    // each frame, not a mesh parented under it.
+
+  }
   else addMundu(ch.root, LOOK);
   ch.root.updateMatrixWorld(true);
   ch.height = m.H;
