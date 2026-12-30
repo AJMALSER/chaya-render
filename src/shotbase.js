@@ -87,10 +87,10 @@ export const LIGHT = {
   // shop, so the open front is the only way in and it throws one hard shape across the floor; the
   // hemisphere fill comes down so the inside sits two stops under the street and the far wall falls
   // off into its own shadow. The bulb is off in daylight.
-  day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 0.52,
+  day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 0.95,
            grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
-           sun: { pos: [14.2, 18, -1.0], color: '#ffe6c8', intensity: 3.6 },
-           lampIntensity: 0.10, lampLight: 0.12, exposure: 1.0 },
+           sun: { pos: [24.7, 18, 6.0], color: '#ffe6c8', intensity: 4.2 },
+           lampIntensity: 0.10, lampLight: 0.12, exposure: 1.06 },
   late:  { fog: { color: '#a39aa0', density: 0.0125 }, hemi: 0.9,
            grassColor: 0xa8873f, groundColor: 0x8a6f4a,
            sun: { pos: [-78, 13, -22], color: '#ffb877', intensity: 2.5 },

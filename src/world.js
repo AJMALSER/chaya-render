@@ -289,6 +289,10 @@ function makePuddleMaterial() {
   });
 }
 
+// set from the light preset before the set is built: in daylight the shop's bulb is a dead fixture
+// and the interior is lit by the sun through the open front, not by the lamp.
+let DAYLIGHT = false;
+
 // ------------------------------------------------------------------- shop ---
 function makeShop(T, seed = 3) {
   const g = new THREE.Group();
@@ -299,8 +303,19 @@ function makeShop(T, seed = 3) {
   const darkWood = new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x54473a, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.45 });
   const roofMat = new THREE.MeshStandardMaterial({ map: T.corrugated, normalMap: T.corrugatedNormal || null, roughnessMap: T.corrugatedRough || null, color: 0x6d675f, roughness: 0.62, metalness: 0.38, envMapIntensity: 1.0 });
 
+  // TWO FLOOR LINES AND A STEP. The inside floor is a slab whose top is 0.14; the veranda is its own
+  // platform in front of it at 0.06, ten centimetres above the yard, and the slab's own front face is
+  // the riser between them. Every character stands on one line or the other, so his feet land.
   const slab = new THREE.Mesh(new THREE.BoxGeometry(W + 0.7, 0.24, D + 0.7), new THREE.MeshStandardMaterial({ color: 0x3b3b37, roughness: 0.65, metalness: 0.08, envMapIntensity: 0.9 }));
   slab.position.set(0, 0.02, 0); slab.receiveShadow = true; slab.userData.shopFloor = true; g.add(slab);
+  const VY = 0.06, VFRONT = 4.90, VBACK = D / 2 + 0.35;
+  const veranda = new THREE.Mesh(new THREE.BoxGeometry(W + 1.7, 0.10, VFRONT - VBACK),
+    new THREE.MeshStandardMaterial({ map: T.plankColor, normalMap: T.plankNormal || null, color: 0x6f5b45, roughness: 0.88, metalness: 0.0, envMapIntensity: 0.55 }));
+  veranda.position.set(0, VY - 0.05, (VFRONT + VBACK) / 2);
+  veranda.receiveShadow = true; veranda.castShadow = true; veranda.userData.veranda = true; g.add(veranda);
+  // the front edge board of the veranda, so the platform has a face and not a cut
+  const vEdge = new THREE.Mesh(new THREE.BoxGeometry(W + 1.7, 0.13, 0.06), darkWood);
+  vEdge.position.set(0, VY - 0.055, VFRONT); vEdge.castShadow = true; g.add(vEdge);
 
   const back = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.16), woodMat);
   back.position.set(0, H / 2, -D / 2); back.castShadow = true; back.receiveShadow = true; g.add(back);
@@ -370,6 +385,15 @@ function makeShop(T, seed = 3) {
     const p = new THREE.Mesh(new THREE.BoxGeometry(0.17, H, 0.17), darkWood);
     p.position.set(x, H / 2, D / 2 - 0.1); p.castShadow = true; g.add(p);
   }
+  // the posts at the eave, standing on the veranda and carrying the front of the roof: without them
+  // the overhang floated out over nothing and the front of the shop had no structure at all
+  for (const x of [-W / 2 - 0.55, W / 2 + 0.55]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.16, H + 0.06, 0.16), darkWood);
+    p.position.set(x, VY + (H + 0.06) / 2, VFRONT - 0.16); p.castShadow = true; p.receiveShadow = true; g.add(p);
+  }
+  // the beam that ties them to the roof line
+  const eaveBeam = new THREE.Mesh(new THREE.BoxGeometry(W + 1.5, 0.15, 0.13), darkWood);
+  eaveBeam.position.set(0, H - 0.02, VFRONT - 0.16); eaveBeam.castShadow = true; g.add(eaveBeam);
 
   // ---- Kerala tiled roof: steep clay-tile pitch, deep front overhang on posts
   const roofTile = new THREE.MeshStandardMaterial({
@@ -468,6 +492,22 @@ function makeShop(T, seed = 3) {
   const counterTop = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, 0.06, 0.8),
     new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x6d5233, roughness: 0.62, metalness: 0.0, envMapIntensity: 0.7 }));
   counterTop.position.set(0, 0.98, -D / 2 + 1.5); counterTop.castShadow = true; counterTop.receiveShadow = true; g.add(counterTop);
+
+  // THE COUNTER'S FRONT FACE. It was a plain box seen side on, which read as a crate. Boards run
+  // across the customer side, a rail caps them at the bottom and a worn lip caps them at the top.
+  {
+    const frontZ = -D / 2 + 1.5 + 0.36;
+    const boardMat = new THREE.MeshStandardMaterial({ map: T.plankColor, normalMap: T.plankNormal || null, color: 0x8a6c4c, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.5 });
+    for (let i = 0; i < 7; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.86, 0.028), boardMat);
+      b.position.set(-(W - 1.4) / 2 + 0.34 + i * 0.66, 0.47, frontZ + 0.014);
+      b.castShadow = true; b.receiveShadow = true; g.add(b);
+    }
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.075, 0.05), darkWood);
+    rail.position.set(0, 0.075, frontZ + 0.02); rail.castShadow = true; g.add(rail);
+    const lip = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.045, 0.055), darkWood);
+    lip.position.set(0, 0.90, frontZ + 0.02); lip.castShadow = true; g.add(lip);
+  }
 
   // the worn front edge of the counter: years of forearms and trays have taken the finish off
   const worn = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, 0.028, 0.07),
@@ -622,6 +662,9 @@ function makeShop(T, seed = 3) {
   g.add(innerLight);
 
 
+  // in daylight the bulb is off: the glass stays in its shade as a dead fixture, and the halo, the
+  // hot core and the wet-floor smear that were built to sell a dusk source all go
+  if (DAYLIGHT) { bulb.visible = false; }
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({
     map: T.blob, color: 0xffb877, transparent: true, opacity: 0.55, depthWrite: false,
     blending: THREE.AdditiveBlending, fog: false
@@ -664,6 +707,7 @@ function makeShop(T, seed = 3) {
   const doorwayRim = new THREE.PointLight(0x8fb4d8, 5.0, 7.0, 2.0);
   doorwayRim.position.set(1.5, 1.85, D / 2 - 0.5);
   g.add(doorwayRim);
+  if (DAYLIGHT) { glow.visible = false; core.visible = false; sheen.visible = false; pool.intensity = 0; lampLight.intensity = 0.0; }
   g.userData = { bulb, lampLight, innerLight, glow, steam: steamG, windowFill, doorwayRim };
   return g;
 }
@@ -983,6 +1027,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   }
 
   // ---- tea shop
+  DAYLIGHT = (opts.lampIntensity ?? 1) < 0.5;   // the day preset runs the bulb at 0.10
   const shop = makeShop(T);
   const shopZ = -15.5, shopX = ROAD.x(shopZ) - 7.2;
   shop.position.set(shopX, terrainHeight(shopX, shopZ), shopZ);

@@ -53,7 +53,7 @@ export const SHOTS = {
          { who: 'babu', at: P2(BABU), yaw: FACE_OUT - 8, look: 1,
            act: { poseTo: { shoulderFwd: 46, elbowFwd: 40, chest: 5 }, over: 1.0, delay: 0.3 } },
        ],
-       props: ['glass', 'kettle'] },
+       props: ['glass'] },
 
   4: { light: 'day', fov: 32, dur: 15.5, pull: 0.55,
        cam: { from: P(3.6, 1.35, 1.52), to: P(3.3, 1.2, 1.48), look: P(9.0, 2.0, 1.15) },
