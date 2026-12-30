@@ -319,70 +319,112 @@ export function addSetMundu(root, look = {}) {
 
   const box = new THREE.Box3().setFromObject(root);
   const H = box.max.y - box.min.y;
-  let hips = null, chest = null;
+  let hips = null, chest = null, top = null;
   root.traverse((o) => {
     if (!hips && /^Hips$/i.test(o.name || '')) hips = o;
     if (!chest && /^(Spine2|Chest|UpperChest)$/i.test(o.name || '')) chest = o;
+    if (!top && o.name === 'Wolf3D_Outfit_Top') top = o;
   });
   const hipY = hips ? hips.getWorldPosition(new THREE.Vector3()).y : box.min.y + H * 0.52;
   const chestY = chest ? chest.getWorldPosition(new THREE.Vector3()).y : box.min.y + H * 0.72;
   const shoulderY = chestY + H * 0.085;
-  const r = H * 0.112;
 
-  const cloth = flat(look.cloth || '#f6f1e2', 0.9);
-  const border = flat(look.border || '#c19a3c', 0.7);
+  // how far the torso cloth actually sticks out, so the pallu lies on the body and not inside it
+  const radii = [];
+  if (top && top.geometry && top.geometry.attributes.position) {
+    const pos = top.geometry.attributes.position, m = top.matrixWorld, n = pos.count;
+    const v = new THREE.Vector3();
+    for (let y = box.min.y + H * 0.38; y <= shoulderY + H * 0.02; y += H * 0.025) {
+      let mx = 0;
+      for (let i = 0; i < n; i += 2) {
+        v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(m);
+        if (Math.abs(v.y - y) > H * 0.018) continue;
+        if (Math.abs(v.x) > H * 0.075) continue;
+        const rr = Math.hypot(v.x, v.z);
+        if (rr > mx) mx = rr;
+      }
+      if (mx > 0) radii.push([y, mx]);
+    }
+  }
+  const radAt = (y) => {
+    if (!radii.length) return H * 0.112;
+    if (y <= radii[0][0]) return radii[0][1];
+    for (let i = 1; i < radii.length; i++) {
+      if (y <= radii[i][0]) {
+        const a = radii[i - 1], b = radii[i];
+        return a[1] + (b[1] - a[1]) * ((y - a[0]) / Math.max(1e-6, b[0] - a[0]));
+      }
+    }
+    return radii[radii.length - 1][1];
+  };
+  const rOf = (y) => Math.min(H * 0.16, Math.max(H * 0.075, radAt(y))) + H * 0.006;
+
+  // one continuous panel of cloth: tucked at her right waist, up across the chest, over the left
+  // shoulder, then down the back to the right waist, with the pleats fanned inside it
+  const KEYS = [
+    [-0.55, hipY + H * 0.010, H * 0.150],
+    [-0.18, hipY + H * 0.105, H * 0.145],
+    [ 0.24, chestY + H * 0.030, H * 0.130],
+    [ 0.60, shoulderY - H * 0.012, H * 0.105],
+    [ 0.95, shoulderY + H * 0.014, H * 0.095],
+    [ 1.30, shoulderY - H * 0.022, H * 0.105],
+    [ 1.75, chestY + H * 0.020, H * 0.130],
+    [ 2.10, hipY + H * 0.120, H * 0.145],
+    [ 2.40, hipY + H * 0.010, H * 0.150],
+  ];
+  const S = [];
+  for (let k = 0; k < KEYS.length - 1; k++) {
+    const steps = 8;
+    for (let i = 0; i < steps; i++) {
+      const t = i / steps, u = t * t * (3 - 2 * t);
+      S.push([KEYS[k][0] + (KEYS[k + 1][0] - KEYS[k][0]) * u,
+              KEYS[k][1] + (KEYS[k + 1][1] - KEYS[k][1]) * u,
+              KEYS[k][2] + (KEYS[k + 1][2] - KEYS[k][2]) * u]);
+    }
+  }
+  S.push(KEYS[KEYS.length - 1].slice());
+  const arc = S.map(([phi, y]) => phi * rOf(y));
+
+  const clothMat = flat(look.cloth || '#f6f1e2', 0.9);
+  const borderMat = flat(look.border || '#c19a3c', 0.7);
+  clothMat.side = THREE.DoubleSide; borderMat.side = THREE.DoubleSide;
   const g = new THREE.Group();
   g.name = 'pallu';
 
-  const shell = (rTop, rBot, h, th0, thLen, mat, y) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, h, 16, 1, true, th0, thLen), mat);
-    m.position.y = y;
-    m.castShadow = true;
-    g.add(m);
-    return m;
-  };
-
-  // the pallu: a band of cloth over her left shoulder, falling diagonally across the front and
-  // down the back with the pleats fanned inside it
-  const N = 22;
-  const band = (phi0, phi1, y0, y1, r0, r1, w0, w1, mat, out) => {
-    const pos = [];
-    const pt = (t, dy) => {
-      const phi = phi0 + (phi1 - phi0) * t;
-      const y = y0 + (y1 - y0) * t;
-      const r = (r0 + (r1 - r0) * t) + (out || 0);
-      return [r * Math.sin(phi), y + dy, r * Math.cos(phi)];
+  // a strip of cloth `wf` of the panel width wide, its middle `off` widths across from the centreline
+  const strip = (off, wf, mat, lift) => {
+    const P = (i, d) => {
+      const phi = S[i][0], y = S[i][1];
+      const r = rOf(y) + lift;
+      const i0 = Math.max(0, i - 1), i1 = Math.min(S.length - 1, i + 1);
+      const da = arc[i1] - arc[i0], dy = S[i1][1] - S[i0][1];
+      const len = Math.hypot(da, dy) || 1;
+      const pa = dy / len, py = -da / len;         // unit perpendicular, measured across the cloth
+      return [r * Math.sin(phi) + Math.cos(phi) * pa * d, y + py * d, r * Math.cos(phi) - Math.sin(phi) * pa * d];
     };
-    for (let i = 0; i < N; i++) {
-      const t0 = i / N, t1 = (i + 1) / N;
-      const wa = w0 + (w1 - w0) * t0, wb = w0 + (w1 - w0) * t1;
-      const a1 = pt(t0, -wa / 2), b1 = pt(t0, wa / 2), c1 = pt(t1, -wb / 2), d1 = pt(t1, wb / 2);
-      pos.push(...a1, ...c1, ...b1, ...b1, ...c1, ...d1);
+    const pos = [];
+    for (let i = 0; i < S.length - 1; i++) {
+      const w0 = S[i][2], w1 = S[i + 1][2];
+      const a0 = P(i, (off - wf * 0.5) * w0), b0 = P(i, (off + wf * 0.5) * w0);
+      const a1 = P(i + 1, (off - wf * 0.5) * w1), b1 = P(i + 1, (off + wf * 0.5) * w1);
+      pos.push(...a0, ...a1, ...b0, ...b0, ...a1, ...b1);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mat);
-    m.castShadow = true;
+    m.castShadow = true; m.receiveShadow = true;
     g.add(m);
     return m;
   };
-  const rSh = H * 0.088, rHip = H * 0.110;
-  const topY = shoulderY - H * 0.042;
-  // front fall: from beside the neck at the shoulder, out and down to the left hip
-  band(0.26, 0.95, topY, hipY + H * 0.015, rSh, rHip, H * 0.105, H * 0.150, cloth, 0.004);
-  band(0.26, 0.95, topY, hipY + H * 0.015, rSh, rHip, H * 0.014, H * 0.016, border, 0.009);
-  // back fall with the pleat fan
-  band(1.05, 2.45, topY, hipY + H * 0.015, rSh, rHip, H * 0.100, H * 0.145, cloth, 0.004);
-  for (let i = 0; i < 5; i++) {
-    const t = i / 4;
-    band(1.15 + 0.10 + t * 0.90, 1.15 + 0.13 + t * 0.90, topY - H * 0.005, hipY + H * 0.02, rSh, rHip, H * 0.012, H * 0.014, cloth, 0.010);
-  }
-  band(1.05, 2.45, topY, hipY + H * 0.015, rSh, rHip, H * 0.014, H * 0.016, border, 0.009);
-  // the shoulder itself: a short band carried over the top so the two falls join
-  // the band starts high on the shoulder itself, so no separate cap piece is needed
+
+  if (look.pallu === false) { root.add(g); return { skirt, pallu: g }; }
+  const L = H * 0.005;
+  strip(0, 1.0, clothMat, L);                       // the panel itself
+  strip(-0.5, 0.09, borderMat, L * 1.4);            // gold border down one long edge
+  strip(0.5, 0.09, borderMat, L * 1.4);             // and the other
+  for (const o of [-0.36, -0.18, 0, 0.18, 0.36]) strip(o, 0.055, clothMat, L * 1.8);  // the folds
 
   root.add(g);
-  g.position.set(0, 0, 0);
   return { skirt, pallu: g };
 }

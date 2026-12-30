@@ -80,21 +80,45 @@ try {
     }
   }
 
-  // short sleeves: drop the garment's forearm and hand triangles, leave the upper sleeve
+  // short sleeves cut with a plane at the elbow, so the hem comes out straight and nothing hangs past it
   if (Q.get('shortsleeve') === '1') {
     root.traverse((o) => {
       if (o.name !== 'Wolf3D_Outfit_Top') return;
       const g = o.geometry, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight || g.attributes.skinWeights;
       if (!g.index || !sk) return;
-      const cutBones = new Set();
-      o.skeleton.bones.forEach((bn, i) => { if (/^(Left|Right)(ForeArm|Hand|HandIndex1)$/.test(bn.name || '')) cutBones.add(i); });
+      const bIdx = {}; o.skeleton.bones.forEach((bn, i) => { bIdx[bn.name] = i; });
+      const armB = new Set(['LeftForeArm','RightForeArm','LeftHand','RightHand','LeftHandIndex1','RightHandIndex1'].map((n) => bIdx[n]).filter((v) => v !== undefined));
+      const upB = new Set(['LeftArm','RightArm','LeftShoulder','RightShoulder'].map((n) => bIdx[n]).filter((v) => v !== undefined));
+      const bb = new THREE.Box3().setFromObject(root); const HH = bb.max.y - bb.min.y;
+      const segs = [];
+      for (const sd of ['Left', 'Right']) {
+        const a = o.skeleton.bones.find((b) => b.name === sd + 'Arm'), f = o.skeleton.bones.find((b) => b.name === sd + 'ForeArm');
+        if (a && f) {
+          const ap = a.getWorldPosition(new THREE.Vector3()), fp = f.getWorldPosition(new THREE.Vector3());
+          segs.push({ ap, dir: fp.clone().sub(ap).normalize(), len: ap.distanceTo(fp) });
+        }
+      }
+      const m = o.matrixWorld, pos = g.attributes.position;
+      const wv = (v, out) => out.set(pos.getX(v), pos.getY(v), pos.getZ(v)).applyMatrix4(m);
       const idx = g.index.array, keep = [];
+      const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
       for (let i = 0; i < idx.length; i += 3) {
-        let drop = false;
+        let drop = false, up = false;
         for (let k = 0; k < 3; k++) {
           const v = idx[i + k]; let best = -1, bw = 0;
           for (let j = 0; j < 4; j++) { const w = sw.getComponent(v, j); if (w > bw) { bw = w; best = sk.getComponent(v, j); } }
-          if (cutBones.has(best)) { drop = true; break; }
+          if (armB.has(best)) drop = true;
+          if (upB.has(best)) up = true;
+        }
+        if (!drop && up && segs.length) {
+          wv(idx[i], A); wv(idx[i + 1], B); wv(idx[i + 2], C);
+          const cen = A.clone().add(B).add(C).multiplyScalar(1 / 3);
+          for (const sg of segs) {
+            const d = cen.clone().sub(sg.ap);
+            const t = d.dot(sg.dir);
+            const rad = d.sub(sg.dir.clone().multiplyScalar(t)).length();
+            if (t > sg.len * 0.95 || rad > HH * 0.11) drop = true;
+          }
         }
         if (!drop) keep.push(idx[i], idx[i + 1], idx[i + 2]);
       }
@@ -102,6 +126,42 @@ try {
       g.computeVertexNormals();
       window.__sleeveCut = idx.length - keep.length;
     });
+  }
+  // a gold band round each sleeve hem, the way a set mundu's top is finished
+  if (Q.get('sleevering') === '1') {
+    const bb = new THREE.Box3().setFromObject(root); const HH = bb.max.y - bb.min.y;
+    const bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    const gold = new THREE.MeshStandardMaterial({ color: new THREE.Color('#c19a3c'), roughness: 0.6, metalness: 0.05 });
+    const up = new THREE.Vector3(0, 1, 0);
+    for (const sd of ['Left', 'Right']) {
+      const a = bones[sd + 'Arm'], f = bones[sd + 'ForeArm'];
+      if (!a || !f) continue;
+      const ap = a.getWorldPosition(new THREE.Vector3()), fp = f.getWorldPosition(new THREE.Vector3());
+      const dir = fp.clone().sub(ap).normalize(), len = ap.distanceTo(fp);
+      const ring = new THREE.Mesh(new THREE.CylinderGeometry(HH * 0.052, HH * 0.052, HH * 0.016, 18, 1, true), gold);
+      ring.position.copy(ap).addScaledVector(dir, len * 0.80);
+      ring.quaternion.setFromUnitVectors(up, dir);
+      ring.castShadow = true;
+      root.add(ring);
+    }
+    window.__sleeveRing = 1;
+  }
+  // borrow another avatar's hair mesh (same RPM skeleton, so it binds straight on)
+  if (Q.get('hairfrom')) {
+    try {
+      const src = await new GLTFLoader().loadAsync(Q.get('hairfrom'));
+      let hair = null; src.scene.traverse((o) => { if (o.name === 'Wolf3D_Hair') hair = o; });
+      const head = root.getObjectByName('Wolf3D_Head');
+      if (hair && head && head.skeleton) {
+        const sm = new THREE.SkinnedMesh(hair.geometry, hair.material);
+        sm.name = 'Wolf3D_Hair';
+        sm.bindMode = hair.bindMode || 'attached';
+        sm.bind(head.skeleton, hair.bindMatrix.clone());
+        sm.frustumCulled = false; sm.castShadow = true;
+        root.add(sm);
+        window.__hairFrom = 'ok';
+      } else window.__hairFrom = 'missing ' + (!!hair) + '/' + (!!head);
+    } catch (e) { window.__hairFrom = 'ERR ' + String(e).slice(0, 120); }
   }
   // ankle length: measure the shoe tops first, then hang the mundu hem just above them
   let box0 = new THREE.Box3().setFromObject(root);
@@ -135,7 +195,7 @@ try {
     }
   }
   if (Q.get('cleantop') === '1') { const t = root.getObjectByName('Wolf3D_Outfit_Top'); if (t) stripSmallIslands(t, 0.18); }
-  const LOOK = { cloth: '#f6f1e2', border: '#c19a3c', mundu: Q.get('nomundu') !== '1', shoe: '#3a2a1e' };
+  const LOOK = { cloth: '#f6f1e2', border: '#c19a3c', mundu: Q.get('nomundu') !== '1', shoe: '#3a2a1e', pallu: Q.get('nopallu') !== '1' };
   if (Q.get('setmundu') === '1') addSetMundu(root, LOOK);
   else if (LOOK.mundu) addMundu(root, LOOK);
   root.updateMatrixWorld(true);
@@ -150,6 +210,7 @@ try {
   if (VIEW === 'front') { camera.position.set(0, cy, 4.6); camera.lookAt(0, cy - 0.02, 0); }
   else if (VIEW === 'q') { camera.position.set(2.4, cy + 0.08, 3.9); camera.lookAt(0, cy - 0.02, 0); }
   else if (VIEW === 'gesture') { camera.position.set(2.5, cy + 0.40, 3.9); camera.lookAt(0, cy + 0.22, 0); }
+  else if (VIEW === 'back') { camera.position.set(0, cy, -4.6); camera.lookAt(0, cy - 0.02, 0); }
   else if (VIEW === 'face') { camera.position.set(0.10, headY + 0.02, 1.35); camera.lookAt(0, headY - 0.01, 0); }
   camera.updateProjectionMatrix();
   const names = [];
