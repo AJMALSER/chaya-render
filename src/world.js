@@ -498,15 +498,18 @@ function makeShop(T, seed = 3) {
   top.position.y = 0.44; samovar.add(top);
   const spout = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.037, 0.28, 8), brass);
   spout.position.set(0.23, 0.31, 0); spout.rotation.z = -0.7; samovar.add(spout);
+  // the brass samovar used to stand here, at the left edge of the counter. In the dusk framing it was
+  // cropped by the frame and read as a stray metal bar hanging into shot, so it is out of the set.
   samovar.position.set(-1.1, 1.21, -D / 2 + 1.5);
   samovar.traverse(o => { o.castShadow = true; });
-  g.add(samovar);
+  samovar.visible = false;
 
   const steel = new THREE.MeshStandardMaterial({ color: 0xc2c5c9, roughness: 0.26, metalness: 0.96, envMapIntensity: 1.5 });
   for (let i = 0; i < 3; i++) {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.037, 0.1, 12), steel);
     c.position.set(0.5 + i * 0.22, 1.26, -D / 2 + 1.5 + (r() - 0.5) * 0.25);
-    c.castShadow = true; g.add(c);
+    c.castShadow = true; c.visible = false;   // loose tumblers at the frame edge: they read as stray metal
+    g.add(c);
   }
 
   // ---- counter clutter: stack of plates, small kettle, tumblers

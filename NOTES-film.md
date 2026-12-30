@@ -1549,3 +1549,16 @@ the thin white vertical line at the right).
 - Tried and rejected: a hem ring at the sleeve cut (reads as a hoop standing off the arm). The sleeve keeps a
   slightly ragged cut edge; the real fix is a cleaner cut, next.
 Open: the ragged sleeve edge, the stray brass kettle / steel pot at the right of frame, the moustache is thick.
+
+## 21:57 - sleeve edge, stray metal
+- Sleeve: the triangle drop left a serrated hem. Clamping every vertex past the cut onto the plane on its
+  own produced long stretched panels (the whole forearm sleeve dragged onto the plane). Drop first, then
+  clamp only the vertices within 7 cm past the cut: the edge is a line now.
+- The brass samovar and the loose steel tumblers are out of the set (visible = false): both were cropped by
+  the frame edge and read as stray metal. The shot's steel kettle prop is out of shot 2 as well.
+Open, in main's order: the hands read detached at the wrist (reach() only solves the upper and lower arm, the
+hand keeps its rest rotation - the wrist wants a deliberate palm-down set after the reach), and the moustache
+is thicker and harder than the sheet's (it is painted into the head texture, so softening it means editing the
+texture or laying a softer shape over it).
+Next: the eye-line and camera pass across the other 34 shots (main's instruction: start it, only the look is
+frozen).

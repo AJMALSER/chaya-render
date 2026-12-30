@@ -107,6 +107,31 @@ export function filmDress(ch, name) {
         if (!drop) keep.push(idx[i], idx[i + 1], idx[i + 2]);
       }
       g.setIndex(new THREE.Uint32BufferAttribute(keep, 1));
+      // the dropped triangles leave a serrated edge; pulling the vertices that sit just past the
+      // cut back onto it straightens that edge into a line, without the long stretched panels a
+      // clamp on its own produced when the whole forearm sleeve was dragged onto the plane
+      {
+        const pos = g.attributes.position;
+        const inv = top.matrixWorld.clone().invert();
+        const w = new THREE.Vector3();
+        for (let i = 0; i < pos.count; i++) {
+          w.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(top.matrixWorld);
+          for (const ch2 of chains) {
+            const up = ch2.pts[0].distanceTo(ch2.pts[1]);
+            const dir = ch2.pts[1].clone().sub(ch2.pts[0]).normalize();
+            const rel = w.clone().sub(ch2.pts[0]);
+            const along = rel.dot(dir);
+            const off = rel.addScaledVector(dir, -along).length();
+            const cutS = up * 0.86;
+            if (off < 0.13 && along > cutS && along < cutS + 0.07) {
+              const c = w.clone().addScaledVector(dir, cutS - along).applyMatrix4(inv);
+              pos.setXYZ(i, c.x, c.y, c.z);
+              break;
+            }
+          }
+        }
+        pos.needsUpdate = true;
+      }
       g.computeVertexNormals();
       window.__filmDbg.cut = idx.length - keep.length;
     }

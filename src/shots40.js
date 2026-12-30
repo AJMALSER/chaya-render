@@ -34,7 +34,9 @@ export const SHOTS = {
 
   2: { light: 'shopdusk', fov: 33, dur: 6.0, pull: 0.85, aperture: 0.0017, maxblur: 0.014, headLift: 0,
        cam: { from: P(1.28, -0.60, 1.56), to: P(1.20, -0.56, 1.54), look: P(-2.0, 0.02, 1.46) },
-       props: ['steam', 'kettle', 'glass'],
+       // the steel kettle stood at the right edge of the counter, cropped by the frame, and read as
+       // junk. This shot is a man at his counter with one glass of tea steaming on it; that is all it needs.
+       props: ['steam', 'glass'],
        cast: [{ who: 'babu', at: P2(BABU), yaw: FACE_OUT - 14, look: 1,
                 // hands on the counter, elbows bent: a hand target solves the arm for the pose the
                 // shot wants instead of trusting an arm angle to land there by luck
