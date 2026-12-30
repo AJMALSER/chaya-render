@@ -8,6 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { ensureMalayalamFont } from './fonts.js';
+import { FILM_MODEL, FILM_PERSON } from './filmcast.js';
 import { buildTextures, loadRealTextures } from './tex.js';
 import { buildWorld, ROAD, terrainHeight } from './world.js';
 import { getChar, place, CHAR40 } from './cast40.js';
@@ -359,6 +360,21 @@ export async function initShot() {
 
   // ---- cast
   const cast = [];
+  // A SHOT NEVER SHOWS THE SAME PERSON TWICE. The shot data still carries the older draft names, and
+  // several of them now resolve to the same approved model, so a four-slot shot would put the same
+  // woman in frame twice. One slot per person: the first entry for a model wins, unless a later one
+  // is the one with the line, in which case the speaker is the one kept.
+  const oneEach = [];
+  {
+    const slot = new Map();
+    for (const c of (S.cast || [])) {
+      const key = FILM_PERSON[c.who] || FILM_MODEL[c.who] || c.who;
+      if (!slot.has(key)) { slot.set(key, c); oneEach.push(key); continue; }
+      const held = slot.get(key);
+      if (!held.talk && c.talk) { slot.set(key, c); oneEach[oneEach.indexOf(key)] = key; }
+    }
+    S.cast = oneEach.map((k) => slot.get(k));
+  }
   for (const c of (S.cast || [])) {
     try {
       const ch = await getChar(c.who);

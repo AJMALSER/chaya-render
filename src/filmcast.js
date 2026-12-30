@@ -12,21 +12,21 @@ import { addMundu, addSetMundu } from './rpmdress.js';
 export const FILM_MODEL = {
   // the owner: dark hair, moustache, cream tee
   babu: 'rpm_m6.glb',
-  // the helper: button shirt
-  babu_young: 'rpm_m3.glb', soman: 'rpm_m3.glb', kunhappu: 'rpm_m3.glb',
-  dasan: 'rpm_m3.glb', john: 'rpm_m3.glb', philip: 'rpm_m3.glb',
+  // the helper is the same body as the owner, not a second downloaded boy. One model, two men,
+  // told apart by hair and by what they do (main, 23:14).
+  babu_young: 'rpm_m6.glb', soman: 'rpm_m6.glb', kunhappu: 'rpm_m6.glb',
+  dasan: 'rpm_m6.glb', john: 'rpm_m6.glb', philip: 'rpm_m6.glb',
   // the woman: dark hair, mundu
   suni: 'rpm_f5.glb', mani: 'rpm_f5.glb',
 };
 
+// the helper: the owner's body, a button shirt, no moustache, and a hair tone of his own
+const HELPER = { shortSleeve: false, moustache: false, hairTone: '#4a3423' };
+
 const ROLE = {
   babu: { shortSleeve: true, hair: 'rpm_m6.glb', moustache: true }, // the approved sheet was shot with shortsleeve=1
-  babu_young: { shortSleeve: false, hair: 'rpm_m6.glb' },
-  soman: { shortSleeve: false, hair: 'rpm_m6.glb' },
-  kunhappu: { shortSleeve: false, hair: 'rpm_m6.glb' },
-  dasan: { shortSleeve: false, hair: 'rpm_m6.glb' },
-  john: { shortSleeve: false, hair: 'rpm_m6.glb' },
-  philip: { shortSleeve: false, hair: 'rpm_m6.glb' },
+  babu_young: HELPER, soman: HELPER, kunhappu: HELPER,
+  dasan: HELPER, john: HELPER, philip: HELPER,
   suni: { woman: true }, mani: { woman: true },
 };
 
@@ -67,6 +67,14 @@ export function filmDress(ch, name) {
     // place the film departs from the approved line-up.
     if (o.name === 'Wolf3D_Outfit_Footwear') o.visible = false;
     if (/^(Wolf3D_Outfit_Bottom|Wolf3D_Glasses)$/.test(o.name || '')) o.visible = false;
+    // the helper has no moustache, and his hair is a shade off the owner's so the two men read as
+    // two men rather than as one man twice
+    if (look.moustache !== true && o.name === 'Wolf3D_Beard') o.visible = false;
+    // recoloured in place, not replaced: a new material means a new shader program, and under this
+    // renderer that compile stalls the frame for a minute
+    if (look.hairTone && o.name === 'Wolf3D_Hair' && o.material && o.material.color) {
+      o.material.color.set(look.hairTone);
+    }
   });
 
   if (look.shortSleeve) {
