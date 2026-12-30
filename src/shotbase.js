@@ -110,7 +110,9 @@ export async function initShot() {
   if (Q.get('eye')) S.eye = +Q.get('eye');
   // cast=pack brings the old realistic rig back for comparison; the film's cast is the cartoon one
   window.__rpm = Q.get('cast') === 'pack';
-  window.__toon = !window.__rpm && Q.get('toon') !== '0';   // cartoon cast brings the cartoon light
+  // the toon staging and light are a look, not a cast: they stay on for the approved avatars too
+  window.__toon = Q.get('toon') !== '0';
+  window.__filmNoFlip = Q.get('noflip') === '1';
   if (Q.get('armblend')) window.__armBlend = +Q.get('armblend');
   if (Q.get('armin')) window.__armIn = +Q.get('armin');
   if (Q.get('nohair')) window.__noHair = true;

@@ -64,7 +64,8 @@ try {
       const g = b.geometry, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight || g.attributes.skinWeights;
       if (!g.index || !sk) continue;
       const legBones = new Set();
-      b.skeleton.bones.forEach((bn, i) => { if (/^(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe)$/.test(bn.name || '')) legBones.add(i); });
+      const legRe = (Q.get('barefeet') === '1') ? /^(Left|Right)(UpLeg|Leg)$/ : /^(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe)$/;
+      b.skeleton.bones.forEach((bn, i) => { if (legRe.test(bn.name || '')) legBones.add(i); });
       const idx = g.index.array, keep = [];
       for (let i = 0; i < idx.length; i += 3) {
         let drop = false;
@@ -102,6 +103,22 @@ try {
       g.computeVertexNormals();
       window.__sleeveCut = idx.length - keep.length;
     });
+  }
+  // a tall boot is cut at the hem so only the shoe shows below the mundu
+  if (Q.get('cropshoe') === '1') {
+    const f = root.getObjectByName('Wolf3D_Outfit_Footwear');
+    const cutY = (window.__hemY || 0) + 0.02 * (new THREE.Box3().setFromObject(root).max.y - new THREE.Box3().setFromObject(root).min.y);
+    if (f && f.geometry.index) {
+      const g = f.geometry, pos = g.attributes.position, m = f.matrixWorld, idx = g.index.array, keep = [];
+      const wy = (v) => m.elements[1]*pos.getX(v) + m.elements[5]*pos.getY(v) + m.elements[9]*pos.getZ(v) + m.elements[13];
+      for (let i = 0; i < idx.length; i += 3) {
+        const y = (wy(idx[i]) + wy(idx[i+1]) + wy(idx[i+2])) / 3;
+        if (y > cutY) continue;
+        keep.push(idx[i], idx[i+1], idx[i+2]);
+      }
+      g.setIndex(new THREE.Uint32BufferAttribute(keep, 1)); g.computeVertexNormals();
+      window.__cropShoe = idx.length - keep.length;
+    }
   }
   // a garment that carries its own skirt (a dress) is cut at the waist so the mundu can take over
   if (Q.get('croptop') === '1') {

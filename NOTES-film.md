@@ -1328,3 +1328,22 @@ are len*0.80 tall centred at -len*0.42 so they stop above the kasavu band (a lon
 5. sleevering=1 floats beside the arm instead of round it (position/orientation wrong) - unused.
 TODO next: strip the woman's hood drawstrings (cleantop=0.18 did not take them; try a larger island
 threshold or a by-material cut), then RESTAGE THE 35 SHOTS on this path and send a frame.
+
+## 20:19 - the approved cast wired into the film's shot path
+src/filmcast.js: FILM_MODEL maps the script's role names to the approved files
+(babu=rpm_m6 owner, babu_young=rpm_m3 helper, suni=rpm_f5 woman, the other villagers on m1/m2/m4/m5
+until their faces are approved). filmDress() mirrors filmchar.html: cream garment, dark shoes, bone
+sleeve cut, body leg-triangles dropped, mundu hung H*0.006 above the measured shoe top
+(addSetMundu fit+pallu:false for the woman). cast40.getChar's window.__rpm branch now loads it.
+shotbase: window.__toon is no longer switched off by cast=pack (the toon look is a look, not a cast).
+Probe: QS="&cast=pack&..." node probe_frame.js 2 3.0 /downloads/shot2_ownerN.png
+
+STILL WRONG on that frame, in order:
+1. He faces away from the lens. Turning the Armature or wrapping the rig in a rotated group both
+   left the frame unchanged, so the orientation is being reset after pose(). Look in cast3d.pose()
+   for a root/armature rotation write, and turn the character there instead.
+2. The cameras are framed for the chibi cast (1.59 m). The adult figures need the eye-line pass main
+   asked for: raise look.y and cam.y in src/shots40.js across all 35 shots, then re-check fit.
+3. The cream shirt blows out to white under the bulb: raise the bloom threshold / lower the shirt's
+   albedo before the film render.
+4. probe_frame.js writes 804x1429, not 1080x1920. Check why before trusting the film's frame size.

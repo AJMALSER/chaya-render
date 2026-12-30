@@ -264,12 +264,16 @@ export async function getChar(name, base = 'models/') {
   if (window.__rpm) {
     if (cache.has('rpm:' + name)) return cache.get('rpm:' + name);
     const spec = Object.assign({}, RPM, RPM_CAST[name] || RPM_CAST.babu);
-    const ch = await loadCharacter(base + 'readyplayer.me.glb');
+    // the approved cast: the avatar files the line-ups were approved on, dressed the same way
+    const { FILM_MODEL, filmDress, filmFlip } = await import('./filmcast.js');
+    const ch = await loadCharacter(base + (FILM_MODEL[name] || 'readyplayer.me.glb'));
     ch.name = name; ch.spec = spec;
     ch.root.scale.multiplyScalar(spec.scale || 1);
     if (spec.build && ch.bones && ch.bones.Chest) ch.bones.Chest.scale.x *= spec.build;
     dress(ch, spec);
+    filmDress(ch, name);
     pose(ch, spec.base);
+    filmFlip(ch);
     ch.__base = { ...spec.base };
     cache.set('rpm:' + name, ch);
     return ch;
