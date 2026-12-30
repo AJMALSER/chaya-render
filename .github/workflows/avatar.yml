@@ -1,5 +1,8 @@
 name: avatar
 on:
+  push:
+    branches: [main]
+    paths: ['.avatar-trigger']
   workflow_dispatch:
 jobs:
   fetch:
