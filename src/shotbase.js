@@ -87,8 +87,10 @@ export const LIGHT = {
   // shop, so the open front is the only way in and it throws one hard shape across the floor; the
   // hemisphere fill comes down so the inside sits two stops under the street and the far wall falls
   // off into its own shadow. The bulb is off in daylight.
-  day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 0.85,
-           grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
+  // a face needs a lit side and a dark side. The hemisphere at 0.85 was filling both, which is why the
+  // people on the veranda read as white columns: it is down to 0.40 so the shape of the light survives.
+  day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 0.40,
+           grassColor: 0x9d8a4a, groundColor: 0x6d6047,
            sun: { pos: [24.7, 18, 6.0], color: '#ffe6c8', intensity: 1.7 },
            lampIntensity: 0.10, lampLight: 0.12, exposure: 0.96 },
   late:  { fog: { color: '#a39aa0', density: 0.0125 }, hemi: 0.9,
@@ -202,7 +204,9 @@ export async function initShot() {
     {
       const sp = world.shop.position, yaw = world.shop.rotation.y;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
-      const key = new THREE.SpotLight(0xfff3de, 30, 20, 0.72, 0.35, 1.4);
+      // the key is the street side, so it is cool: a cold sky light on the face, and the warmth on
+      // the cast comes from the shop behind them (below).
+      const key = new THREE.SpotLight(0xd9e8f8, 22, 20, 0.72, 0.40, 1.4);
       key.position.set(sp.x + fx * 5.2, 2.30, sp.z + fz * 5.2);
       key.target.position.set(sp.x - fx * 0.2, 0.05, sp.z - fz * 0.2);
       key.castShadow = true;
@@ -211,6 +215,19 @@ export async function initShot() {
       key.shadow.camera.near = 0.5; key.shadow.camera.far = 20;
       scene.add(key, key.target);
       window.__dayKey = key;
+
+      // the warm side: the shop's own interior light standing behind the counter and spilling out
+      // under the eave, so a man on the veranda gets a warm edge down his back and his face keeps a
+      // cool lit side and a warm dark side instead of one flat white
+      const warm = new THREE.PointLight(0xffb070, 9.0, 9.0, 1.8);
+      warm.position.set(sp.x - fx * 1.1, 2.05, sp.z - fz * 1.1);
+      scene.add(warm);
+      window.__dayWarm = warm;
+      // and a low bounce off the wet yard, warm, so the underside of a face is not dead
+      const bounce = new THREE.PointLight(0xffc99a, 2.6, 7.0, 2.0);
+      bounce.position.set(sp.x + fx * 1.6, 0.35, sp.z + fz * 1.6);
+      scene.add(bounce);
+      window.__dayBounce = bounce;
     }
   }
 

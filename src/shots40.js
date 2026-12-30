@@ -50,7 +50,10 @@ export const SHOTS = {
        // apart pushed the lens 12 m back, out through the front wall. Inside the shop the shot's own
        // camera has to be the one that is used.
        autoframe: false,
-       cam: { from: P(2.05, 0.85, 1.66), to: P(2.00, 0.84, 1.65), look: P(-1.75, -0.55, 1.26) },
+       // the lens was at 0.85 m, below the counter top, aimed at the floor, so the counter front took
+       // the bottom half of the frame and cut the men at the chest. Above the counter at 1.62 m and
+       // pulled back, it is the shop and the two men, with the counter as a line across the bottom.
+       cam: { from: P(2.45, 1.62, 2.30), to: P(2.38, 1.60, 2.28), look: P(-1.60, 0.92, 1.15) },
        hidePackets: 1,
        cast: [
          { who: 'soman', at: P2(CTR, -0.85), yaw: FACE_IN + 10, talk: 1, look: 1,
@@ -170,7 +173,7 @@ export const SHOTS = {
           { who: 'kunhappu', at: P(1.7, 1.4, YARD), yaw: FACE_OUT + 28, talk: 1, look: 1 },
           { who: 'babu', at: P(1.1, 0.45, YARD), yaw: FACE_IN - 32, talk: 1, look: 1 },
         ],
-        props: ['sack'] },
+        props: [] },
 
   20: { light: 'day', fov: 30, dur: 8.0, pull: 0.65,
         cam: { from: P(3.4, 0.85, 1.52), to: P(3.2, 0.75, 1.48), look: P(0.6, 0.35, 1.22) },

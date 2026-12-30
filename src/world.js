@@ -738,7 +738,13 @@ function makeShop(T, seed = 3) {
   const doorwayRim = new THREE.PointLight(0x8fb4d8, 5.0, 7.0, 2.0);
   doorwayRim.position.set(1.5, 1.85, D / 2 - 0.5);
   g.add(doorwayRim);
-  if (DAYLIGHT) { glow.visible = false; core.visible = false; sheen.visible = false; pool.intensity = 0; lampLight.intensity = 0.0; }
+  // the two fills were built to fake a dusk bounce. In daylight they are what made the pendant's
+  // underside read as a lit bulb and put a hot patch on the back wall, so they come down with the lamp.
+  if (DAYLIGHT) {
+    glow.visible = false; core.visible = false; sheen.visible = false;
+    pool.intensity = 0; lampLight.intensity = 0.0;
+    windowFill.intensity = 1.1; doorwayRim.intensity = 1.3;
+  }
   g.userData = { bulb, lampLight, innerLight, glow, steam: steamG, windowFill, doorwayRim };
   return g;
 }
@@ -963,7 +969,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   const groundMat = new THREE.MeshStandardMaterial({
     map: T.groundColor, roughnessMap: T.groundRough, normalMap: T.groundNormal,
     normalScale: new THREE.Vector2(0.35, 0.35),
-    color: opts.groundColor ?? 0x8b7f68, roughness: 1.0, metalness: 0.02, envMapIntensity: 1.0
+    color: opts.groundColor ?? 0x4d4335, roughness: 0.92, metalness: 0.04, envMapIntensity: 0.55
   });
   const ground = new THREE.Mesh(gGeo, groundMat);
   ground.receiveShadow = false;
@@ -1071,10 +1077,10 @@ export function buildWorld(scene, T, renderer, opts = {}) {
 
   // warm light spilling from the shop onto the wet ground
   {
-    const g2 = new THREE.PlaneGeometry(9, 11);
+    const g2 = new THREE.PlaneGeometry(5.5, 7.5);
     g2.rotateX(-Math.PI / 2);
     const m2 = new THREE.MeshBasicMaterial({
-      map: T.blob, color: 0xff8f42, transparent: true, opacity: 0.34,
+      map: T.blob, color: 0xff8f42, transparent: true, opacity: 0.22,
       blending: THREE.AdditiveBlending, depthWrite: false, fog: true
     });
     const spill = new THREE.Mesh(g2, m2);
@@ -1279,7 +1285,9 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   // stays bark brown instead of the whole palm reading as a green pole
   const palmTrunkGeo = mergeGeo([palmParts[0]]);
   const palmCrownGeo = mergeGeo(palmParts.slice(1));
-  const palmMat = new THREE.MeshStandardMaterial({ color: 0x4f9c3a, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.4 });
+  // a palm against the sky is a silhouette, not a green cutout: the flat colour was the cutout. Dark,
+  // matte, and it barely takes the sky light, so it reads as a shape in front of the sky.
+  const palmMat = new THREE.MeshStandardMaterial({ color: 0x2b3a24, roughness: 1.0, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.10 });
   const palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0xb08a5e, roughness: 0.92, metalness: 0 });
   const palmN = 240;
   const palmTrunkInst = new THREE.InstancedMesh(palmTrunkGeo, palmTrunkMat, palmN);
