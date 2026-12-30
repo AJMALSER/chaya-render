@@ -1067,3 +1067,25 @@ round so the sign shows; (4) then tell main ready-to-push and wait for his cance
   speaking line from data/timeline40.json and drives ch.face.mouth() on that character only.
 - BLOCKER: .ghtok was deleted from disk as part of the earlier cleanup, so nothing can be pushed until main
   supplies a fresh fine-grained token (same scope: Contents + Workflows on chaya-render).
+- 16:21 New token created in the browser (config-a, sudo via vault password), Contents R/W + Workflows R/W only,
+  written to .ghtok (600, gitignored), checked against the repo (push:true) and pushed eb9d108.
+- 16:22 First frame with the real font (shot 4 still, /downloads/fx4_board.png): the board draws ചായക്കട / ചായ ₹8 /
+  കാപ്പി ₹10 as glyphs, no tofu. BUT the glyphs look vertically mirrored inside an otherwise correctly ordered row,
+  so next run has to settle whether the board plane is showing the back of the texture or the canvas is flipped.
+  Check: dump boardTex canvas to a PNG and compare against the rendered crop; if the canvas is upright and the crop
+  is mirrored, fix at the material (side/flipY), not the drawing code.
+- Arms confirmed by probe after the fix: wrists 0.26-0.33 m out, level with the hips, 4 real tracks playing.
+- 16:29 NEW STYLE (main, 16:25 + reference stills 16:28): cartoon chibi cast, bright saturated daylight,
+  close character-driven framing, no noir, no medium-shot minimum. Reference: @stories_by_karthik reel
+  (Roblox-ish plastic look: heads wider than tall, huge eyes with big highlight set low, small curved mouth,
+  thin high brows, short round bodies, visible little hands).
+  - src/chibi.js: cast from primitives (capsule torso/limbs, sphere head, sphere eyes+pupils+glint, brow bars,
+    mouth sphere that scales open, hair cap, moustache, cap). Own pivots at shoulders/hips; idle bob + walk cycle
+    by sine. No imported clips at all, so the A-pose cannot come back.
+  - cast40.getChar returns a chibi unless ?cast=pack; heights x1.22 so the old shot compositions still hold.
+  - shotbase: LIGHT.toon preset used for every shot (daylight, soft shadows, no noir); sky dome hidden and
+    background set to #bfe4f5; set materials stripped of maps and repainted flat/saturated (PAINT map); rain veils
+    keep their maps (their offsets animate). minDist default 0.
+  - Verified: /downloads/chibi_cast4.png (cast), /downloads/t40f.png (shot 4 in the new style).
+- Still to do: palm/road/shop detail restyle (fronds still washed), framing pass across 35 shots (close,
+  character-driven), lip check on a dialogue frame, then render 35 + assemble + deliver.

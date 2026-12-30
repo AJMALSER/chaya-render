@@ -413,7 +413,7 @@ function makeShop(T, seed = 3) {
   // blackboard with Malayalam prices, hung under the eave
   const boardG = new THREE.Group();
   const boardFace = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.78),
-    new THREE.MeshStandardMaterial({ map: T.board, roughness: 0.72, metalness: 0.0, envMapIntensity: 0.8 }));
+    new THREE.MeshStandardMaterial({ map: T.board, roughness: 0.72, metalness: 0.0, envMapIntensity: 0.8, userData: { keepMap: true } }));
   boardFace.position.z = 0.021; boardG.add(boardFace);
   const boardBack = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.85, 0.035),
     new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x5b4632, roughness: 0.85 }));
@@ -489,7 +489,7 @@ function makeShop(T, seed = 3) {
 
   // ---- wall calendar on the back wall
   const cal = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.45),
-    new THREE.MeshStandardMaterial({ map: T.calendar, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.5 }));
+    new THREE.MeshStandardMaterial({ map: T.calendar, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.5, userData: { keepMap: true } }));
   cal.position.set(1.9, 2.16, -D / 2 + 0.10);
   g.add(cal);
 
@@ -1050,7 +1050,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     map.repeat.set(3, 2); map.needsUpdate = true;
     const m = new THREE.MeshStandardMaterial({
       map, transparent: true, opacity: op, depthWrite: false,
-      side: THREE.DoubleSide, roughness: 1, color: 0xdbe5ea
+      side: THREE.DoubleSide, roughness: 1, color: 0xdbe5ea, userData: { keepMap: true }
     });
     const mesh = new THREE.Mesh(g, m);
     mesh.position.set(0, h / 2 - 10, -40);

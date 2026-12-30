@@ -7,7 +7,8 @@
 // on those pivots. That is what a cartoon needs and it cannot fall into a rest pose.
 import * as THREE from 'three';
 
-const mat = (color, rough = 0.9) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: rough, metalness: 0.0, envMapIntensity: 0.25 });
+// the reference is moulded plastic: smooth, slightly glossy, flat colour
+const mat = (color, rough = 0.42) => new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: rough, metalness: 0.0, envMapIntensity: 0.55 });
 
 function capsule(r, len, material, radial = 14) {
   const g = new THREE.CapsuleGeometry(r, Math.max(0.0001, len), 6, radial);
@@ -30,24 +31,24 @@ export function buildChibi(spec = {}) {
   const root = new THREE.Group();
   root.name = spec.name || 'chibi';
 
-  const skinM = mat(spec.skin || '#c98d63');
+  const skinM = mat(spec.skin || '#c98d63', 0.5);
   const shirtM = mat(spec.shirt || '#e8ddc8');
   const trouserM = mat(spec.trousers || '#5a6f96');
   const shoeM = mat(spec.shoe || '#3a3128');
   const hairM = mat(spec.hair || '#20160f', 0.95);
   const darkM = mat('#1b1410', 0.95);
-  const whiteM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0, envMapIntensity: 0.3 });
+  const whiteM = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28, metalness: 0, envMapIntensity: 0.5 });
 
-  const headR = H * 0.185;
+  const headR = H * 0.205;
   const headY = H - headR - H * 0.015;
-  const torsoR = H * 0.112 * build;
-  const torsoLen = H * 0.225;
+  const torsoR = H * 0.118 * build;
+  const torsoLen = H * 0.175;
   const torsoY = H * 0.415;
-  const hipY = H * 0.255;
+  const hipY = H * 0.235;
   const legR = H * 0.052;
-  const legLen = H * 0.175;
+  const legLen = H * 0.150;
   const armR = H * 0.036;
-  const armLen = H * 0.185;
+  const armLen = H * 0.150;
   const shoulderY = H * 0.585;
 
   // ---- torso: a rounded barrel, slightly narrower at the waist
@@ -67,7 +68,7 @@ export function buildChibi(spec = {}) {
   headG.position.y = headY;
   root.add(headG);
   const head = sphere(headR, skinM, 24);
-  head.scale.set(1.0, 1.04, 0.96);
+  head.scale.set(1.10, 0.96, 1.0);   // rounder and wider than tall, as in the reference
   headG.add(head);
 
   // ears
@@ -82,10 +83,10 @@ export function buildChibi(spec = {}) {
   root.add(neck);
 
   // ---- face: big white eyes, large pupils, small brows, simple mouth
-  const eyeR = headR * 0.255;
-  const eyeX = headR * 0.325;
-  const eyeY = headR * 0.02;
-  const eyeZ = headR * 0.855;
+  const eyeR = headR * 0.315;
+  const eyeX = headR * 0.365;
+  const eyeY = -headR * 0.07;
+  const eyeZ = headR * 0.80;
   const eyes = [];
   for (const s of [-1, 1]) {
     const e = sphere(eyeR, whiteM, 18);
@@ -93,31 +94,31 @@ export function buildChibi(spec = {}) {
     e.scale.set(1, 1.08, 0.62);
     e.castShadow = false;
     headG.add(e);
-    const pupil = sphere(eyeR * 0.56, darkM, 14);
+    const pupil = sphere(eyeR * 0.60, darkM, 14);
     pupil.position.set(s * eyeX, eyeY - eyeR * 0.04, eyeZ + eyeR * 0.40);
     pupil.scale.set(1, 1.05, 0.45);
     headG.add(pupil);
-    const glint = sphere(eyeR * 0.16, new THREE.MeshBasicMaterial({ color: 0xffffff }), 10);
-    glint.position.set(s * eyeX + eyeR * 0.18, eyeY + eyeR * 0.28, eyeZ + eyeR * 0.62);
+    const glint = sphere(eyeR * 0.26, new THREE.MeshBasicMaterial({ color: 0xffffff }), 10);
+    glint.position.set(s * eyeX + eyeR * 0.22, eyeY + eyeR * 0.30, eyeZ + eyeR * 0.58);
     headG.add(glint);
-    const brow = new THREE.Mesh(new THREE.BoxGeometry(headR * 0.34, headR * 0.055, headR * 0.05), hairM);
-    brow.position.set(s * eyeX, eyeY + eyeR * 1.12, eyeZ + eyeR * 0.05);
+    const brow = new THREE.Mesh(new THREE.BoxGeometry(headR * 0.30, headR * 0.032, headR * 0.04), hairM);
+    brow.position.set(s * eyeX, eyeY + eyeR * 1.45, eyeZ + eyeR * 0.02);
     brow.rotation.z = s * 0.03;
     headG.add(brow);
     eyes.push({ e, pupil });
   }
 
   const nose = sphere(headR * 0.10, skinM, 10);
-  nose.position.set(0, -headR * 0.12, headR * 0.94);
+  nose.position.set(0, -headR * 0.19, headR * 0.93);
   nose.scale.set(1, 0.8, 0.7);
   headG.add(nose);
 
   // the mouth opens: scale y from a line to an oval
   const mouthG = new THREE.Group();
-  mouthG.position.set(0, -headR * 0.42, headR * 0.90);
+  mouthG.position.set(0, -headR * 0.36, headR * 0.90);
   headG.add(mouthG);
   const mouth = sphere(headR * 0.14, mat('#6d2b26', 0.8), 14);
-  mouth.scale.set(1.35, 0.30, 0.5);
+  mouth.scale.set(1.15, 0.22, 0.45);
   mouthG.add(mouth);
 
   // ---- hair, moustache, headwear: a few rounded shapes in flat colour
@@ -188,7 +189,7 @@ export function buildChibi(spec = {}) {
     const upper = capsule(armR, armLen, shirtM);
     upper.position.y = -armLen * 0.5 - armR * 0.5;
     pivot.add(upper);
-    const hand = sphere(H * 0.048, skinM, 12);
+    const hand = sphere(H * 0.058, skinM, 12);
     hand.position.y = -armLen - armR * 1.1;
     pivot.add(hand);
     arms[side] = { pivot, hand };
@@ -242,7 +243,7 @@ export function buildChibi(spec = {}) {
       headG.rotation.z = Math.sin(t * 0.9) * 0.03;
       headG.rotation.x = Math.sin(t * 0.7) * 0.02;
       // the mouth: a line at rest, an oval on the vowel
-      mouth.scale.y = 0.22 + open * 1.35;
+      mouth.scale.y = 0.18 + open * 1.30;
       mouth.position.y = -headR * 0.40 - open * headR * 0.02;
       mouth.scale.x = 1.35 - open * 0.25;
     },

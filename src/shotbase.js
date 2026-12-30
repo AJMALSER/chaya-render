@@ -78,11 +78,11 @@ class GradePass extends Pass {
 export const LIGHT = {
   // The cartoon register: bright saturated daylight, soft shadows, clean surfaces. The noir night
   // preset stays in the file for the old look but no shot uses it while the cartoon cast is on.
-  toon:  { fog: { color: '#cfe8f4', density: 0.0035 }, hemi: 1.95,
-           grassColor: 0x7cb84e, groundColor: 0x8ec95c,
-           sun: { pos: [-42, 76, 26], color: '#fff3d8', intensity: 2.45 },
-           fill: 0.55, rainRim: 0.15,
-           lampIntensity: 1.3, lampLight: 1.2, exposure: 1.04 },
+  toon:  { fog: { color: '#cfeaf7', density: 0.0009 }, hemi: 1.0,
+           grassColor: 0x6cb247, groundColor: 0x79bf4d,
+           sun: { pos: [-46, 72, 30], color: '#fff6e2', intensity: 2.05 },
+           fill: 0.30, rainRim: 0.10,
+           lampIntensity: 0.28, lampLight: 0.25, exposure: 0.86 },
   day:   { fog: { color: '#a6b3b6', density: 0.0105 }, hemi: 1.05,
            grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
            sun: { pos: [-64, 30, -10], color: '#ffe0b8', intensity: 2.35 },
@@ -152,6 +152,65 @@ export async function initShot() {
     fill: L.fill, rainRim: L.rainRim,
     grassColor: L.grassColor, groundColor: L.groundColor, ...QL,
   });
+
+  // ---- cartoon surfaces: the sets were built for a textured, gritty look. In the cartoon register
+  // the same geometry keeps its shape but loses its maps and takes a flat, saturated colour, so the
+  // shop reads as clean painted wood, the roof as terracotta, the palms as flat green.
+  if (window.__toon) {
+    // the sky dome and its image-based light were built for the night look: repaint the dome flat
+    // daylight blue and lean the ambient on the hemisphere and sun instead
+    scene.traverse((o) => {
+      if (!o.isMesh || !o.material || !o.material.map) return;
+      const img = o.material.map.image;
+      if (img && T.skyEquirect && img === T.skyEquirect.image) {
+        o.material.map = null; o.material.color.set('#bfe4f5'); o.material.needsUpdate = true;
+      }
+    });
+    // the sky dome is a shader gradient built for the night: repaint it daylight blue with white clouds
+    scene.traverse((o) => {
+      const u = o.material && o.material.uniforms;
+      if (u && u.uTop) {
+        u.uTop.value.set('#3f9fe0'); u.uMid.value.set('#8ed2f4');
+        u.uHorizon.value.set('#d9effb'); u.uGlow.value.set('#ffffff');
+      }
+      // the sky dome is a 700 m sphere of gradient; in this style a flat daylight blue reads better
+      if (o.isMesh && o.material && o.material.isShaderMaterial && o.geometry &&
+          o.geometry.type === 'SphereGeometry' && o.geometry.parameters && o.geometry.parameters.radius > 300) {
+        o.visible = false;
+      }
+    });
+    scene.background = new THREE.Color('#bfe4f5');
+    scene.environmentIntensity = 0.35;
+    if (scene.background && scene.background.isTexture) scene.background = new THREE.Color('#bfe4f5');
+  }
+  if (window.__toon) {
+    const PAINT = new Map([
+      [T.plankColor, '#cf8f52'], [T.corrugated, '#b04a34'], [T.roofColor, '#a8432f'],
+      [T.barkColor, '#b98a5e'], [T.frondColor, '#3f9c3a'], [T.frondAlpha, '#3f9c3a'],
+      [T.canopy, '#37953c'], [T.treeSil, '#37953c'], [T.grassAlpha, '#5fae3c'],
+      [T.groundColor, '#6fbf45'], [T.groundRough, '#8ec95c'], [T.groundNormal, '#8ec95c'],
+      [T.barkNormal, '#b98a5e'], [T.plankNormal, '#e8c69c'], [T.plankRough, '#e8c69c'],
+      [T.corrugatedNormal, '#c65c42'], [T.corrugatedRough, '#c65c42'],
+    ]);
+    scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (!m || !m.isMeshStandardMaterial) continue;
+        if (m.userData && m.userData.keepMap) continue;
+        if (m.map === T.rainVeil || m.map === T.blob || m.map === T.mist) continue;   // these animate their offsets
+        const paint = m.map && PAINT.get(m.map);
+        m.map = null; m.normalMap = null; m.roughnessMap = null; m.metalness = 0;
+        m.roughness = 0.95; m.emissiveIntensity = Math.min(0.05, m.emissiveIntensity || 0);
+        if (paint) m.color.set(paint);
+        else {
+          const hsl = {}; m.color.getHSL(hsl);
+          m.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.25 + 0.06), Math.min(0.9, hsl.l * 1.35 + 0.10));
+        }
+        m.needsUpdate = true;
+      }
+    });
+  }
 
   // ---- camera: the shot states a start and an end, so every move is decided, not drifted
   const v = (a) => new THREE.Vector3(a[0], a[1], a[2]);
