@@ -37,6 +37,23 @@ export function retargetFor(ch, srcClip, C) {
   for (const b of target.skeleton.bones) names[b.name] = 'mixamorig:' + b.name;
   const clip = retargetClip(target, source, srcClip, { names, hip: 'Hips', fps: 24 });
   clip.name = srcClip.name + '@' + (ch.name || 'x');
+  // The transfer lands the arms wider than a person stands: the RPM rig binds its arms in an A-pose, so
+  // a transferred idle leaves the hands 0.47 m out from the hips with the palms forward - the doll
+  // stance. Rotating each upper arm about its own local X brings the hand in and down (measured with
+  // probe_in.js: 25 degrees takes the hand from 0.475 to 0.256 out and 1.072 to 0.99 high). Same sign
+  // both sides, because the two local frames are mirrored already.
+  const ARM_IN = window.__armIn ?? 28;
+  if (ARM_IN) {
+    const fix = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), THREE.MathUtils.degToRad(ARM_IN));
+    for (const t of clip.tracks) {
+      if (!/^(LeftArm|RightArm)\.quaternion$/.test(t.name)) continue;
+      const v = t.values;
+      for (let i = 0; i < v.length; i += 4) {
+        const q = new THREE.Quaternion(v[i], v[i + 1], v[i + 2], v[i + 3]).multiply(fix);
+        v[i] = q.x; v[i + 1] = q.y; v[i + 2] = q.z; v[i + 3] = q.w;
+      }
+    }
+  }
   return clip;
 }
 

@@ -68,10 +68,13 @@ export const LIGHT = {
            grassColor: 0xa8873f, groundColor: 0x8a6f4a,
            sun: { pos: [-78, 13, -22], color: '#ffb877', intensity: 2.5 },
            lampIntensity: 4.5, lampLight: 3.2, exposure: 1.05 },
-  night: { fog: { color: '#38424c', density: 0.0155 }, hemi: 0.45,
+  // night: the film's register is a figure rimmed against the rain, not a lit face. The frontal fill
+  // goes down, the cool edge goes up, and the warm lamps behind carry the silhouette.
+  night: { fog: { color: '#38424c', density: 0.0155 }, hemi: 0.58,
            grassColor: 0x4a4230, groundColor: 0x3a352c,
-           sun: { pos: [-70, 22, -30], color: '#7f95b4', intensity: 0.55 },
-           lampIntensity: 7.0, lampLight: 7.0, exposure: 1.15 },
+           sun: { pos: [-70, 22, -30], color: '#8ea6c4', intensity: 0.85 },
+           fill: 0.30, rainRim: 1.75,
+           lampIntensity: 8.5, lampLight: 8.0, exposure: 1.38 },
 };
 
 export async function initShot() {
@@ -83,6 +86,8 @@ export async function initShot() {
   if (Q.get('fit')) S.fit = +Q.get('fit');
   if (Q.get('eye')) S.eye = +Q.get('eye');
   window.__rpm = Q.get('cast') !== 'pack';   // the textured cast is the film's cast now
+  if (Q.get('armblend')) window.__armBlend = +Q.get('armblend');
+  if (Q.get('armin')) window.__armIn = +Q.get('armin');
   if (Q.get('nohair')) window.__noHair = true;
   if (Q.get('hideshell')) window.__hideShell = true;
   const errors = [];
@@ -118,6 +123,7 @@ export async function initShot() {
   await loadRealTextures(T);
   const world = buildWorld(scene, T, renderer, {
     fog: L.fog, hemi: L.hemi, sun: L.sun, lampIntensity: L.lampIntensity, lampLight: L.lampLight,
+    fill: L.fill, rainRim: L.rainRim,
     grassColor: L.grassColor, groundColor: L.groundColor, ...QL,
   });
 
