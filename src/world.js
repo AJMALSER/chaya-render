@@ -585,9 +585,12 @@ function makeShop(T, seed = 3) {
   // the legs were 0.45 m deep and stood at +-1.7, which put one of them directly behind a person's
   // hem: in the frame it read as a dark blob at their feet, not as a bench leg. Slimmer, and out at
   // the ends of the bench where a leg belongs.
-  for (const x of [-1.95, 1.95]) {
+  // the plank was carried on two legs 3.9 m apart, so from the side the middle of it had nothing
+  // under it and the bench read as a floating board. A trestle pair in the middle, where a bench of
+  // this length would have one.
+  for (const x of [-1.95, -0.75, 0.75, 1.95]) {
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.60, 0.28), darkWood);
-    leg.position.set(x, 0.30, D / 2 - 0.8); g.add(leg);
+    leg.position.set(x, 0.30, D / 2 - 0.8); leg.castShadow = true; g.add(leg);
   }
 
   const brass = new THREE.MeshStandardMaterial({ color: 0xa88040, roughness: 0.3, metalness: 0.88, envMapIntensity: 1.3 });
