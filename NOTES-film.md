@@ -1300,3 +1300,19 @@ Kasavu band H*0.046 tall. Front fold lifted H*0.016.
 Gesture pose: RightArm rot.z -0.78, ForeArm rot.z -0.30, camera 2.5/cy+0.40/3.9.
 Run: EXTRA="&model=/models/rpm_m6.glb&hide=Wolf3D_Outfit_Bottom&shortsleeve=1[&pose=serve]" TAG=_f8 node film_views.js /downloads/char front,q,face,gesture
 NOTE: filmchar.html got a duplicated LOOK/addMundu block from a bad patch at 19:30 (SyntaxError, page never signalled ready); deduped at 19:34. Watch for that if patching again.
+
+## 19:47 - the cast, three of them dressed
+owner = models/rpm_m6.glb   EXTRA="&model=/models/rpm_m6.glb&hide=Wolf3D_Outfit_Bottom&shortsleeve=1"
+helper = models/rpm_m3.glb  EXTRA="&model=/models/rpm_m3.glb&hide=Wolf3D_Outfit_Bottom,Wolf3D_Glasses&shortsleeve=1"
+woman = models/rpm_f1.glb   EXTRA="&model=/models/rpm_f1.glb&hide=Wolf3D_Outfit_Bottom&shortsleeve=1&setmundu=1&cleantop=1&nohood=1"
+(rpm_f1..f5 downloaded from ecruhue/DialogLab client/public/assets/female-avatar1..5.glb)
+
+Set mundu (addSetMundu in src/rpmdress.js): addMundu skirt + a pallu built as two ribbons (front fall
+phi 0.26..0.95, back fall phi 1.05..2.45 with 5 pleat ribs) plus gold edge ribbons. Attached to root,
+not the chest bone (bone attachment double-translates: the mundu uses a world-space holder).
+cleantop=1 strips the hoodie's drawstrings via stripSmallIslands; nohood=1 cuts the hood (z<-0.02, y>0.68H).
+Woman's shoes are still his dark boots - acceptable, she reads as barefoot-in-sandals at film distance.
+
+IMPORTANT geometry fact: three's CylinderGeometry theta starts at +x, so the film's front (+z) is theta 0.
+addMundu had FRONT = PI/2, which put the fold and pleats on his side. Set to 0 at 19:46. The fold shells
+are len*0.80 tall centred at -len*0.42 so they stop above the kasavu band (a longer shell cut the band).

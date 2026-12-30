@@ -5,7 +5,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { addMundu } from '/src/rpmdress.js';
+import { addMundu, addSetMundu, stripSmallIslands } from '/src/rpmdress.js';
 
 const Q = new URLSearchParams(location.search);
 const VIEW = Q.get('view') || 'front';
@@ -115,8 +115,29 @@ try {
     if (mx > shoeTop) shoeTop = mx;
   });
   window.__hemY = shoeTop + H0 * 0.006;
-  const LOOK = { cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#3a2a1e' };
-  addMundu(root, LOOK);
+  if (Q.get('nohood') === '1') {
+    const t = root.getObjectByName('Wolf3D_Outfit_Top');
+    const b0 = new THREE.Box3().setFromObject(root); const H0b = b0.max.y - b0.min.y;
+    const cutY = b0.min.y + H0b * 0.68;
+    if (t && t.geometry.index) {
+      const g2 = t.geometry, pos2 = g2.attributes.position, idx2 = g2.index.array, keep2 = [];
+      const m2 = t.matrixWorld;
+      const wz = (v) => m2.elements[2]*pos2.getX(v) + m2.elements[6]*pos2.getY(v) + m2.elements[10]*pos2.getZ(v) + m2.elements[14];
+      const wy = (v) => m2.elements[1]*pos2.getX(v) + m2.elements[5]*pos2.getY(v) + m2.elements[9]*pos2.getZ(v) + m2.elements[13];
+      for (let i = 0; i < idx2.length; i += 3) {
+        const z = (wz(idx2[i]) + wz(idx2[i+1]) + wz(idx2[i+2])) / 3;
+        const y = (wy(idx2[i]) + wy(idx2[i+1]) + wy(idx2[i+2])) / 3;
+        if (z < -0.02 && y > cutY) continue;
+        keep2.push(idx2[i], idx2[i+1], idx2[i+2]);
+      }
+      g2.setIndex(new THREE.Uint32BufferAttribute(keep2, 1)); g2.computeVertexNormals();
+      window.__hoodCut = idx2.length - keep2.length;
+    }
+  }
+  if (Q.get('cleantop') === '1') { const t = root.getObjectByName('Wolf3D_Outfit_Top'); if (t) stripSmallIslands(t, 0.18); }
+  const LOOK = { cloth: '#f6f1e2', border: '#c19a3c', mundu: Q.get('nomundu') !== '1', shoe: '#3a2a1e' };
+  if (Q.get('setmundu') === '1') addSetMundu(root, LOOK);
+  else if (LOOK.mundu) addMundu(root, LOOK);
   root.updateMatrixWorld(true);
   const HIDE=(Q.get('hide')||'').split(',').filter(Boolean);
   root.traverse((o) => { if (HIDE.includes(o.name)) o.visible = false; });
