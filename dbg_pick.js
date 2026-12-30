@@ -13,4 +13,5 @@ for(const [px,py] of pts){
   const r=await page.evaluate((nx,ny)=>window.__pick(nx,ny),(px/1080)*2-1,-((py/1920)*2-1));
   console.log('PIXEL',px,py,JSON.stringify(r,null,1));
 }
+console.log('CASTSRC', JSON.stringify(await page.evaluate(()=>window.__castSrc)));
 await browser.close();srv.close();});

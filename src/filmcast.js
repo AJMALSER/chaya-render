@@ -4,17 +4,30 @@
 import * as THREE from 'three';
 import { addMundu, addSetMundu } from './rpmdress.js';
 
+// THE FILM HAS THREE PEOPLE AND NOBODY ELSE: the owner, the helper, and the woman. The shot data
+// still carries the older character names from the drafts, and those names used to pull raw pack
+// avatars out of the pack - which is how a blond bearded man and a fair-haired woman ended up in a
+// Kerala tea shop. Every name now resolves to one of the three approved models by role, and there
+// is no name left that can reach another avatar.
 export const FILM_MODEL = {
-  babu: 'rpm_m6.glb',        // the owner
-  babu_young: 'rpm_m3.glb',  // the helper
-  soman: 'rpm_m1.glb', kunhappu: 'rpm_m2.glb', dasan: 'rpm_m4.glb', mani: 'rpm_m5.glb',
-  john: 'rpm_m4.glb', philip: 'rpm_m5.glb', suni: 'rpm_f5.glb',
+  // the owner: dark hair, moustache, cream tee
+  babu: 'rpm_m6.glb',
+  // the helper: button shirt
+  babu_young: 'rpm_m3.glb', soman: 'rpm_m3.glb', kunhappu: 'rpm_m3.glb',
+  dasan: 'rpm_m3.glb', john: 'rpm_m3.glb', philip: 'rpm_m3.glb',
+  // the woman: dark hair, mundu
+  suni: 'rpm_f5.glb', mani: 'rpm_f5.glb',
 };
 
 const ROLE = {
   babu: { shortSleeve: true, hair: 'rpm_m6.glb', moustache: true }, // the approved sheet was shot with shortsleeve=1
   babu_young: { shortSleeve: false, hair: 'rpm_m6.glb' },
-  suni: { woman: true },
+  soman: { shortSleeve: false, hair: 'rpm_m6.glb' },
+  kunhappu: { shortSleeve: false, hair: 'rpm_m6.glb' },
+  dasan: { shortSleeve: false, hair: 'rpm_m6.glb' },
+  john: { shortSleeve: false, hair: 'rpm_m6.glb' },
+  philip: { shortSleeve: false, hair: 'rpm_m6.glb' },
+  suni: { woman: true }, mani: { woman: true },
 };
 
 export function filmLook(name) { return ROLE[name] || { shortSleeve: true }; }
@@ -48,8 +61,10 @@ export function filmDress(ch, name) {
   // and the glasses are hidden because nobody in this cast wears them.
   ch.root.traverse((o) => {
     if (o.name === 'Wolf3D_Outfit_Top') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#c9bd9e'), roughness: 0.97, metalness: 0 });
-    // the RPM shoes are a pair of thick dark boots. At the hem of a mundu they read as a dark blob
-    // on the floor rather than as feet, so the cast goes barefoot: it is a tea shop in Kerala.
+    // the pack's shoes are a pair of thick dark boots. Checked in the frame: with them on, the boot
+    // and its knurled sole is the dark blob at the hem of the mundu, and with them off it is gone.
+    // The cast goes barefoot, which is what a tea shop in Kerala looks like anyway. This is the one
+    // place the film departs from the approved line-up.
     if (o.name === 'Wolf3D_Outfit_Footwear') o.visible = false;
     if (/^(Wolf3D_Outfit_Bottom|Wolf3D_Glasses)$/.test(o.name || '')) o.visible = false;
   });

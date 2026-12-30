@@ -208,7 +208,7 @@ export async function initShot() {
       // the cast comes from the shop behind them (below).
       // narrow, and off to one side, so it lays a lit side and a dark side on a face instead of a wash
       const rx = Math.cos(yaw), rz = -Math.sin(yaw);
-      const key = new THREE.SpotLight(0xcfdcee, 6.5, 20, 0.46, 0.30, 1.4);
+      const key = new THREE.SpotLight(0xcfdcee, 3.2, 20, 0.46, 0.30, 1.4);
       key.position.set(sp.x + fx * 4.0 + rx * 4.2, 2.55, sp.z + fz * 4.0 + rz * 4.2);
       key.target.position.set(sp.x - fx * 0.2, 0.05, sp.z - fz * 0.2);
       key.castShadow = true;
@@ -858,7 +858,7 @@ export async function initShot() {
     const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.visible);
     return hits.slice(0, 4).map((h) => {
       const chain = []; let p = h.object;
-      while (p && p !== scene) { chain.unshift((p.name || p.type) + (p.isMesh ? '[' + (p.geometry && p.geometry.type) + ']' : '')); p = p.parent; }
+      while (p && p !== scene) { chain.unshift((p.name || p.type) + (p.userData && p.userData.src ? '[' + p.userData.src + ']' : '') + (p.isMesh ? '[' + (p.geometry && p.geometry.type) + ']' : '')); p = p.parent; }
       return { dist: +h.distance.toFixed(2), chain: chain.join(' > '),
         mat: h.object.material ? ('#' + (h.object.material.color ? h.object.material.color.getHexString() : '?')) : null,
         point: h.point.toArray().map((v) => +v.toFixed(2)) };

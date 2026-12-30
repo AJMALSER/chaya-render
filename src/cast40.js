@@ -271,6 +271,8 @@ export async function getChar(name, base = 'models/') {
     // the approved cast: the avatar files the line-ups were approved on, dressed the same way
     const { FILM_MODEL, filmDress, filmFlip } = await import('./filmcast.js');
     const ch = await loadCharacter(base + (FILM_MODEL[name] || 'readyplayer.me.glb'));
+    window.__castSrc = window.__castSrc || {}; window.__castSrc[name] = FILM_MODEL[name] || 'readyplayer.me.glb';
+    ch.root.traverse((o) => { o.userData.src = name + '=' + (FILM_MODEL[name] || 'readyplayer.me.glb'); });
     ch.name = name; ch.spec = spec;
     ch.root.scale.multiplyScalar(spec.scale || 1);
     if (spec.build && ch.bones && ch.bones.Chest) ch.bones.Chest.scale.x *= spec.build;
