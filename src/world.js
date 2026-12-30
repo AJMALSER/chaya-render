@@ -306,7 +306,11 @@ function makeShop(T, seed = 3) {
   // TWO FLOOR LINES AND A STEP. The inside floor is a slab whose top is 0.14; the veranda is its own
   // platform in front of it at 0.06, ten centimetres above the yard, and the slab's own front face is
   // the riser between them. Every character stands on one line or the other, so his feet land.
-  const slab = new THREE.Mesh(new THREE.BoxGeometry(W + 0.7, 0.24, D + 0.7), new THREE.MeshStandardMaterial({ color: 0x3b3b37, roughness: 0.65, metalness: 0.08, envMapIntensity: 0.9 }));
+  // THE SHOP FLOOR IS NOT A MIRROR. A rough slab with metalness and a high environment reflection
+  // read as polished stone: a reflective band across the bottom of the frame with the light lying on
+  // it, in a village tea shop in the rain. It is packed earth and rough cement, so it takes the same
+  // rough tone as the ground outside, with no metalness and almost no reflection.
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(W + 0.7, 0.24, D + 0.7), new THREE.MeshStandardMaterial({ color: 0x4a443b, roughness: 0.96, metalness: 0.0, envMapIntensity: 0.10 }));
   slab.position.set(0, 0.02, 0); slab.receiveShadow = true; slab.userData.shopFloor = true; g.add(slab);
   const VY = 0.06, VFRONT = 4.90, VBACK = D / 2 + 0.35;
   const veranda = new THREE.Mesh(new THREE.BoxGeometry(W + 1.7, 0.10, VFRONT - VBACK),
@@ -751,6 +755,9 @@ function makeShop(T, seed = 3) {
   sheen.position.set(bulb.position.x + 0.1, 0.03, -D / 2 + 1.9);
   sheen.material.opacity = 0.22;
   g.add(sheen);
+  // the bulb's smear on the wet boards belongs to the dusk shots; in daylight it is a pool of light
+  // lying on dry ground with nothing casting it
+  if (DAYLIGHT) sheen.visible = false;
 
   const windowFill = new THREE.PointLight(0x6f9ecb, 4.6, 5.2, 2.0);
   windowFill.position.set(-1.5, 2.0, -D / 2 + 0.55);
