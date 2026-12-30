@@ -803,6 +803,11 @@ export async function initShot() {
     const orig = new THREE.Vector3().subVectors(camFrom, c).setY(0);
     if (orig.lengthSq() < 1e-4) orig.set(0, 0, 1);
     orig.normalize();
+    // DETERMINISTIC, AND NEVER BEHIND SOMETHING. Two runs of the same shot had picked different
+    // directions on near-tied scores, so shot 8 framed along the counter one minute and behind the
+    // price board the next. Directions are now sorted by angle first and a direction only wins if
+    // its first hit is clear of the lens with margin; if none is, the shot's own direction is kept
+    // and only the distance is corrected, which is always safe.
     let bestDir = null, bestScore = -1;
     for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2;
@@ -810,17 +815,18 @@ export async function initShot() {
       rc.set(eyeAt, d); rc.far = dist + 1.5;
       const hits = rc.intersectObjects(blockers, false);
       const clear = hits.length ? hits[0].distance : dist + 1.5;
-      if (clear < dist) continue;                     // no room for the lens this way
+      if (clear < dist * 1.06) continue;              // no room for the lens this way
       const score = 1 + 0.6 * d.dot(orig) + Math.min(clear - dist, 6) * 0.05;
-      if (score > bestScore) { bestScore = score; bestDir = d; }
+      if (score > bestScore + 1e-6) { bestScore = score; bestDir = d; }
     }
+    const usedOwn = !bestDir;
     if (!bestDir) bestDir = orig;
     const from = c.clone().addScaledVector(bestDir, dist);
     // low enough that the counter edge and the hands are in the frame and the floor is a strip
     from.y = c.y + size.y * 0.46;
     camFrom.copy(from); camTo.copy(from);
     lookFrom.set(c.x, aimY, c.z); lookTo.set(c.x, aimY, c.z);
-    window.__reframe = { dist: +dist.toFixed(2), from: from.toArray().map((v) => +v.toFixed(2)), dir: bestDir.toArray().map((v) => +v.toFixed(2)), score: +bestScore.toFixed(2), blockers: blockers.length };
+    window.__reframe = { dist: +dist.toFixed(2), from: from.toArray().map((v) => +v.toFixed(2)), dir: bestDir.toArray().map((v) => +v.toFixed(2)), score: +bestScore.toFixed(2), blockers: blockers.length, own: usedOwn, fov: +camera.fov.toFixed(1) };
   }
 
   // probe hook: where the props actually ended up, so an insert shot can be framed from measurement

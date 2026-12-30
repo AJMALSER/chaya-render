@@ -2,7 +2,7 @@
 // line-ups were dressed, so the shots and the line-ups show the same people.
 // owner = rpm_m6, helper = rpm_m3, woman = rpm_f5. This mirrors filmchar.html.
 import * as THREE from 'three';
-import { addMundu, addSetMundu } from './rpmdress.js';
+import { addMundu, addSetMundu, addClothSleeves } from './rpmdress.js';
 
 // THE FILM HAS THREE PEOPLE AND NOBODY ELSE: the owner, the helper, and the woman. The shot data
 // still carries the older character names from the drafts, and those names used to pull raw pack
@@ -146,7 +146,7 @@ export function filmDress(ch, name) {
         for (const ch2 of chains) {
           const up = ch2.pts[0].distanceTo(ch2.pts[1]);      // the upper arm's own length
           const n = nearest(ch2, c);
-          if (n.d < 0.13 && n.s > up * 0.86) { drop = true; break; }
+          if (n.d < 0.13 && n.s > up * 0.60) { drop = true; break; }
         }
         if (!drop) keep.push(idx[i], idx[i + 1], idx[i + 2]);
       }
@@ -166,7 +166,7 @@ export function filmDress(ch, name) {
             const rel = w.clone().sub(ch2.pts[0]);
             const along = rel.dot(dir);
             const off = rel.addScaledVector(dir, -along).length();
-            const cutS = up * 0.86;
+            const cutS = up * 0.60;
             if (off < 0.13 && along > cutS && along < cutS + 0.07) {
               const c = w.clone().addScaledVector(dir, cutS - along).applyMatrix4(inv);
               pos.setXYZ(i, c.x, c.y, c.z);
@@ -178,6 +178,7 @@ export function filmDress(ch, name) {
       }
       g.computeVertexNormals();
       window.__filmDbg.cut = idx.length - keep.length;
+      window.__filmDbg.sleeves = addClothSleeves(ch.root, {});
     }
     // (a hem ring was tried here: on this rig it reads as a hoop standing off the sleeve, so the
     // sleeve keeps its cut edge and the fix belongs in the cut itself, not in a ring laid on top)

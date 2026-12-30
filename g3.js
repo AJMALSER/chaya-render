@@ -24,6 +24,7 @@ const g=await page.evaluate(()=>{
       out.woman.push({n:o.name||o.type,vis:o.visible,sz:[+(b.max.x-b.min.x).toFixed(2),+(b.max.y-b.min.y).toFixed(2),+(b.max.z-b.min.z).toFixed(2)],min:[+b.min.y.toFixed(2)],col:o.material&&o.material.color?'#'+o.material.color.getHexString():null});});}
     const bs=[];const wr=w&&w.root;if(wr)wr.traverse(o=>{if(o.isBone&&/Arm|ForeArm|Hand|Shoulder|Hips|Spine/.test(o.name)){const p=o.getWorldPosition(new window.__THREE.Vector3());bs.push([o.name,+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(2),+o.scale.x.toFixed(3)]);}});out.bones=bs;
   }catch(e){out.womanErr=String(e);}
+  out.reframe=window.__reframe||null;
   out.blockers=[];
   try{
     const pr=window.__propsDbg||{};

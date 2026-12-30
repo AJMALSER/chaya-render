@@ -252,6 +252,78 @@ export function addMundu(root, look = {}) {
   return g;
 }
 
+// SHORT SLEEVE AS CLOTH. The cut on the top mesh leaves an open, serrated edge with no thickness,
+// and a mesh parented to an RPM bone inflates, because this rig's bones carry a scale. So the
+// sleeve is a surface in the character's own space, rebuilt every frame from the two arm joints:
+// a tube from just inside the shoulder down to two-thirds of the upper arm, with a small flare at
+// the hem, so the cut edge of the garment is covered by cloth that has an outside and an inside.
+export function addClothSleeves(root, look = {}) {
+  const box = new THREE.Box3().setFromObject(root);
+  const H = box.max.y - box.min.y;
+  const bones = {};
+  root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  const mat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(look.sleeve || '#e7dcc4'), roughness: 0.93, metalness: 0, side: THREE.DoubleSide });
+  const N = 16, M = 5, parts = [];
+  for (const side of ['Left', 'Right']) {
+    const up = bones[side + 'Arm'], lo = bones[side + 'ForeArm'];
+    if (!up || !lo) continue;
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((M + 1) * N * 3), 3));
+    const idx = [];
+    for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+      const a0 = j * N + i, b0 = j * N + ((i + 1) % N), a1 = (j + 1) * N + i, b1 = (j + 1) * N + ((i + 1) % N);
+      idx.push(a0, a1, b0, b0, a1, b1);
+    }
+    geo.setIndex(idx);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = 'sleeve' + side;
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    root.add(mesh);
+    parts.push({ mesh, up, lo });
+  }
+  const inv = new THREE.Matrix4();
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), dir = new THREE.Vector3();
+  const u = new THREE.Vector3(), w = new THREE.Vector3(), p = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const update = () => {
+    root.updateMatrixWorld(true);
+    inv.copy(root.matrixWorld).invert();
+    for (const part of parts) {
+      A.copy(part.up.getWorldPosition(tmp)).applyMatrix4(inv);
+      B.copy(part.lo.getWorldPosition(tmp)).applyMatrix4(inv);
+      dir.copy(B).sub(A);
+      const L = dir.length();
+      if (L < 1e-4) continue;
+      dir.normalize();
+      u.set(0, 1, 0);
+      if (Math.abs(dir.y) > 0.9) u.set(1, 0, 0);
+      w.copy(dir).cross(u).normalize();
+      u.copy(w).cross(dir).normalize();
+      const arr = part.mesh.geometry.attributes.position.array;
+      const t0 = -0.10, t1 = 0.66;
+      for (let j = 0; j <= M; j++) {
+        const t = t0 + (t1 - t0) * (j / M);
+        const flare = j === M ? 1.12 : 1;
+        const r = H * 0.031 * flare;
+        for (let i = 0; i < N; i++) {
+          const a = (i / N) * Math.PI * 2;
+          p.copy(A).addScaledVector(dir, t * L).addScaledVector(u, Math.cos(a) * r).addScaledVector(w, Math.sin(a) * r);
+          const k = (j * N + i) * 3;
+          arr[k] = p.x; arr[k + 1] = p.y; arr[k + 2] = p.z;
+        }
+      }
+      part.mesh.geometry.attributes.position.needsUpdate = true;
+      part.mesh.geometry.computeVertexNormals();
+    }
+  };
+  update();
+  window.__cloth = window.__cloth || [];
+  window.__cloth.push(update);
+  window.__sleeveDbg = parts.map((q) => q.mesh.name);
+  return parts.length;
+}
+
 // drop the garment triangles that are skinned to the arms, then dress the arms ourselves
 function cutSleeves(top, meshes, root) {
   if (!top || !top.geometry || !top.geometry.index) return 0;
