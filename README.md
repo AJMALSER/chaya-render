@@ -116,3 +116,54 @@ Portraits: `portrait.html?c=john|babu|oldman|goon1|goon3`, rendered with
 The portrait page carries the six-step treatment: instanced detail, PBR surfaces, a real
 mirrored-camera reflection plane on the wet ground, high-threshold bloom, warm additive shafts
 from the bulb, ACES grade with cool shadows / warm highlights / vignette / grain.
+
+## STATE — where this was left (2026-12-31, 01:30 IST)
+
+The 3D build is **on hold by the user's decision**: he asked that we stop pushing on the 3D and
+spend the time on work that can be done properly. Nothing here is broken beyond repair; it is a
+half-finished film. Everything is committed and pushed at `101d367`.
+
+**What works and is worth keeping**
+
+- The village and the shop. Rain, mud road, puddles, palms, the tiled roof, the boarded counter
+  front, the shelf of tins, the sign board, the pendant lamp (dead in daylight, lit at night), the
+  veranda. Dusk/rain look approved for shot 2 and used from shot 2 on.
+- The set's lighting and grade: ACES, cool shadow side, one warm bulb, filmic curve, shallow DOF,
+  bloom, vignette, grain. Shot 8's interior frame (`/downloads/rf7_8.png`) is the best of the set.
+- The mundu as cloth: one surface, pleat fan, kasavu band, deformed every frame from the hips and
+  both thigh bones (`addMundu` in `src/rpmdress.js`). Hem snapped to the garment, on the floor.
+- The cast mapping: three people only — owner, helper (owner's body, no moustache, own hair tone),
+  woman. One slot per person per shot; retargeted idle/walk clips drive them.
+- The inserts that are solved: shot 5, the glass of tea (camera measured at 0.57 m from the glass);
+  shot 7, the car's nose in the rain.
+- Frame pipeline: `probe_frame.js` (one frame, ~25 s), `g3.js` (lens, cast, props, blockers),
+  `render.js` (stills and clips), `assemble.sh`, `fetch_new.sh`.
+
+**What does not work**
+
+- **The people, at cinematic distance.** Faces are avatars, not performances: no lip movement that
+  matches Malayalam, stiff backs, hands with no grip. This is the thing that beat the build.
+- **Sleeves.** The garment's short-sleeve cut leaves an open edge; `addClothSleeves` rebuilds a
+  cloth sleeve from the arm joints each frame and covers it, but it has not been signed off on a
+  frame at distance. See bug classes in `NOTES-film.md`.
+- **A dark notch where the mundu meets the top at the hip** — the cloth's open top ring shows its
+  inside face against the shirt.
+- **Automatic framing is not trustworthy.** Two framers (autoframe and the reframe ray walk) used to
+  fight over the same distance; that is now one framer, built from the cast's feet, anchored to each
+  shot's own camera and capped at 7 m, and the tie-break is deterministic. It still produces a bad
+  close-up on shot 8 at some settings, and shots 3, 4, 10, 11 are unresolved by hand as well.
+- **Shot 6** (tyre wall of water) shows a dark untextured car in the rain and no water thrown.
+- **Tins alias at distance**; the sack prop reads as a hollow cone (the user said leave it).
+- Shot 18's women float; a full 35-shot pass was never completed, so the film was never rendered,
+  encoded or delivered.
+
+**Next step if this is resumed**
+
+1. Decide whether the people are worth another pass at all. If not, the set, the shop, the cloth and
+   the lighting are ready to carry a different approach (illustrated frames, stills, or a script
+   read over the location plates).
+2. If yes: fix the cast first, at the character level, and do not touch the cameras until a single
+   close-up of one man at the counter reads. Everything downstream is cheaper after that.
+3. Then the pass across shots 3-35, three checks per shot (the clip sits, the feet are on the floor,
+   nobody inside anybody, heads a body's width apart), a contact sheet of all 35, then
+   `.render-trigger`, `fetch_new.sh`, `assemble.sh`, the two-half 720x1280 crf-27 encode under 25 MB.
