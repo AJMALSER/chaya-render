@@ -773,3 +773,20 @@ Open problems, in order:
 
 How to render a test frame:
 node render.js --page 'shot.html?n=2&cast=rpm&fit=1.5&eye=1.7&msaa=0&shadow=1024&shrad=3&shblur=8&mist=8&rain=0.5&grassn=1000&bloomres=0.35' --mode still --dur 6 --still 1.0 --out out/rpmX
+
+## 12:29 RPM outfit findings
+Mesh list: EyeLeft, EyeRight, Wolf3D_Head, Wolf3D_Teeth, Wolf3D_Beard, Wolf3D_Headwear,
+Wolf3D_Body, Wolf3D_Outfit_Bottom, Wolf3D_Outfit_Footwear, Wolf3D_Outfit_Top.
+The bow tie and the rose are GEOMETRY inside Outfit_Top, not texture: dropping the map and
+tinting to cream leaves a cream bow tie and a cream rose (out/rpm3/still.png).
+Next run, in this order:
+1. Delete the tie and rose triangles: they sit in front of the sternum between the collar and
+   the third button. Mark triangles whose centroid falls inside two small boxes in front of the
+   chest, drop them from the index, and the shirt reads plain.
+2. Hair: the head is bald without Wolf3D_Headwear (a cowboy hat). Build the hair as a raycast
+   shell over the skull - sample directions in the head frame, raycast to the surface, offset
+   out by 10-14 mm, stitch the top cap with the hairline cut at the temples. Same technique as
+   addFace's surface() in cast3d.js.
+3. Then: ten variants (scale, beard on/off, moustache, hair colour, skin tint, posture), the
+   fill and rim lights (already added to world.js, not yet verified), vertex-colour AO, and a
+   fit pass on all 35 shots because the RPM head is bigger than the pack's.

@@ -17,6 +17,14 @@ export function dress(ch, look) {
       if (!m) continue;
       if (/beard|headwear/i.test(nm)) { m.visible = look[nm.toLowerCase().includes('beard') ? 'beard' : 'hat'] !== false; }
       if (m.isMeshStandardMaterial) { m.roughness = Math.max(0.7, m.roughness ?? 0.8); m.metalness = 0; m.envMapIntensity = 0.3; }
+      // the RPM outfit is textured; a colour multiply is enough to move it from a wedding
+      // suit to a tea-shop shirt and mundu without losing the cloth detail
+      // the RPM outfit is one baked texture with a bow tie and a rose in it: tinting cannot
+      // remove them, so the garment maps are dropped and the cloth is a flat colour
+      if (/outfit_top/i.test(nm) && look.shirt) { m.map = null; m.color.set(look.shirt); m.needsUpdate = true; }
+      else if (/outfit_bottom/i.test(nm) && look.trousers) { m.map = null; m.color.set(look.trousers); m.needsUpdate = true; }
+      else if (/outfit_footwear/i.test(nm) && look.shoe) { m.map = null; m.color.set(look.shoe); m.needsUpdate = true; }
+      else if (/outfit_top|outfit_bottom|outfit_footwear/i.test(nm)) { m.map = null; m.color.set('#8a7f6c'); m.needsUpdate = true; }
     }
     ch.root.traverse((o) => { if (o.isMesh && /beard/i.test(o.name)) o.visible = look.beard !== false; if (o.isMesh && /headwear/i.test(o.name)) o.visible = look.hat === true; });
     return;
