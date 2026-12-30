@@ -972,9 +972,9 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   for (let i = 0; i < bushCount; i++) {
     const z = 48 - r() * 165;
     const side = r() > 0.5 ? 1 : -1;
-    let x = ROAD.x(z) + side * (3.4 + Math.pow(r(), 0.7) * 26);
+    let x = ROAD.x(z) + side * (6.6 + Math.pow(r(), 0.7) * 24);
     // keep the bushes off the shop's veranda and out of its doorway: nothing green between a lens and an actor
-    if (Math.hypot(x + 7.42, z + 15.5) < 9.5) x = ROAD.x(z) + side * (9.6 + Math.abs(x - ROAD.x(z)) % 18);
+    if (Math.hypot(x + 7.42, z + 15.5) < 14.0) x = ROAD.x(z) + side * (14.1 + Math.abs(x - ROAD.x(z)) % 16);
     dummy.position.set(x, terrainHeight(x, z) + 0.35, z);
     dummy.rotation.set(0, r() * 6.28, (r() - 0.5) * 0.25);
     const s2 = 0.7 + r() * 1.5;

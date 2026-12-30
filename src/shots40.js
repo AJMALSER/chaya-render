@@ -68,9 +68,9 @@ export const SHOTS = {
        props: ['car'],
        tick: (t, c) => { const car = c.props.car; if (car) { car.position.set(CAR[0], YARD, CAR[2]); car.rotation.y = 0.04; } } },
 
-  7: { light: 'day', fov: 24, dur: 4.5, aperture: 0.0010, maxblur: 0.012, propPos: { car: [CAR[0], YARD, CAR[2]], rainGlass: [CAR[0] - 0.10, 1.34, CAR[2] + 1.22] },
-       cam: { from: [CAR[0] - 0.30, 1.34, CAR[2] + 1.15], to: [CAR[0] - 0.20, 1.32, CAR[2] + 1.05], look: [CAR[0] + 0.10, 1.28, CAR[2] + 2.0] },
-       props: ['rainGlass'] },
+  7: { light: 'day', fov: 28, dur: 4.5, aperture: 0.0010, maxblur: 0.012, propPos: { car: [CAR[0], YARD, CAR[2]] },
+       cam: { from: [CAR[0] - 0.45, 1.32, CAR[2] + 0.50], to: [CAR[0] - 0.42, 1.31, CAR[2] + 0.36], look: [SHOP.x + 0.4, 1.10, -14.8] },
+       props: ['car'] },
 
   8: { light: 'day', fov: 32, dur: 9.0,
        cam: { from: P(3.5, -0.2, 1.60), to: P(3.2, -0.35, 1.56), look: P(-1.0, -0.4, 1.20) },

@@ -900,3 +900,14 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
   pushed out along the roadside). They were scattered across the yard and veranda at 1-1.9 m height, so green
   blobs floated between the lens and the actors in 15, 16, 19, 20, 21, 22. The adjustment uses no extra rng call,
   so every other seeded placement in the world is unchanged. Verified 19 and 21.
+- 13:25 Fit pass COMPLETE: every one of the 35 shots now has a verified still with its subject visible and lit.
+  Fixes made in the pass: shot 1 (bench out of the lens, glass on the bench), shot 5 (glass on the bench; the
+  counter is a shelf-covered slot), shots 7/13/17 (were windscreen POVs down an empty road, now aimed from the
+  car seat at the lit shop across the road), shot 14 (coin was inside the bench seat), bushes (world.js: none
+  within 14 m of the shop and none closer than 6.6 m to the road centre, so nothing green between lens and actor).
+  Known soft spots to put in the honest list: white shirts clip toward white under the day key; the cast reads as
+  mannequins up close (no facial animation, lips never move); veranda posts sometimes cut the frame; shot 6's car
+  fills the lens and hides the sign; shot 35 is dim.
+- 13:25 GitHub queue is draining for real: 52696759640 has 15 jobs done / 5 running, 52696821436 has 4 done /
+  15 running. Two of my older runs are still fully queued behind them. Triggered the final render on the current
+  commit; expect it to start around 14:00 and finish around 14:20.
