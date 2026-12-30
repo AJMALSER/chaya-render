@@ -60,7 +60,7 @@ export const LIGHT = {
   day:   { fog: { color: '#a6b3b6', density: 0.0105 }, hemi: 1.05,
            grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
            sun: { pos: [-64, 30, -10], color: '#ffe0b8', intensity: 2.35 },
-           lampIntensity: 0.55, lampLight: 0.75, exposure: 1.0 },
+           lampIntensity: 0.55, lampLight: 0.55, exposure: 1.02 },
   late:  { fog: { color: '#a39aa0', density: 0.0125 }, hemi: 0.9,
            grassColor: 0xa8873f, groundColor: 0x8a6f4a,
            sun: { pos: [-78, 13, -22], color: '#ffb877', intensity: 2.5 },
@@ -170,17 +170,23 @@ export async function initShot() {
     for (const ch of cast) box.expandByObject(ch.root);
     const c = box.getCenter(new THREE.Vector3());
     const size = box.getSize(new THREE.Vector3());
-    lookFrom.set(c.x, c.y, c.z);
-    lookTo.set(c.x, c.y, c.z);
+    // aim at the chest and head, not at the middle of the body: a standing person framed around
+    // their centre puts a counter across half the frame and leaves the face tiny.
+    const aimY = c.y + size.y * 0.24;
+    lookFrom.set(c.x, aimY, c.z);
+    lookTo.set(c.x, aimY, c.z);
     const vfov = THREE.MathUtils.degToRad(camera.fov);
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
     const need = Math.max((size.y / 2) / Math.tan(vfov / 2), (size.x / 2) / Math.tan(hfov / 2));
     const dir = new THREE.Vector3().subVectors(camFrom, c); dir.y = 0;
     if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
     dir.normalize();
-    const fit = S.fit ?? 0.52;               // how much of the frame the group fills
+    const fit = S.fit ?? (cast.length === 1 ? 0.70 : 0.55);               // how much of the frame the group fills
     const dist = Math.max(need / fit, 0.9);
-    const from = new THREE.Vector3(c.x + dir.x * dist, c.y + (S.rise ?? 0.28), c.z + dir.z * dist);
+    // eye level for a standing person: just under the top of the head, so the counter reads as a
+    // low band instead of a wall across the bottom half of the frame
+    const eyeY = S.eye ?? (c.y + size.y * 0.92);
+    const from = new THREE.Vector3(c.x + dir.x * dist, eyeY + (S.rise ?? 0.0), c.z + dir.z * dist);
     camFrom.copy(from); camTo.copy(from);
   }
 

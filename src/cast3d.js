@@ -106,7 +106,7 @@ export async function loadCharacter(url) {
         const eye = /eye|brow|hair/i.test(m.name);
         m.envMapIntensity = skin ? 0.55 : (eye ? 0.4 : 0.42);
         if (skin) {
-          m.roughness = 0.58; m.metalness = 0.0;
+          m.roughness = 0.78; m.metalness = 0.0;
           rimify(m, '#ffd7b0', 0.10);
         } else if (!eye) {
           // cloth: matte, with a fine weave normal so it stops reading as plastic

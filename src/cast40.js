@@ -29,6 +29,10 @@ export function dress(ch, look) {
     box.setFromObject(o);
     const cy = (box.min.y + box.max.y) / 2;
     const top = box.max.y;
+    // anything above the jaw that is not skin, eye, brow or mouth is hair or headwear: paint it
+    // as hair, never as cloth. The Farmer's hair is a colour-named material, so the chest rule
+    // was painting it the shirt colour and it read as a white cap.
+    if (box.min.y > 1.45 && !/^skin|^eye|^eyebrow|^moustache|^red/i.test(nm)) { setCol(o.material, look.hair); continue; }
     // a hat sits entirely above the jaw line and is not one of the face materials
     if (box.min.y > 1.52 && !/^skin|^eye|^eyebrow|^hair|^moustache|^red/i.test(nm)) { o.visible = false; continue; }
     if (look.shoe && top < 0.22) setCol(o.material, look.shoe);
@@ -49,15 +53,15 @@ const FILE = {
 
 // skin: warm dark south-Indian tones; hair goes grey for the two old men.
 export const CHAR40 = {
-  soman: { file: 'Casual2', scale: 0.96, skin: '#7d5238', hair: '#cfc9bd',
+  soman: { file: 'Adventurer', scale: 0.96, skin: '#7d5238', hair: '#cfc9bd',
     shirt: '#e6e1d2', trousers: '#e2dccb', shoe: '#4a4038',
     base: { armL: 82, armR: 82, elbowL: 8, elbowR: 8, chest: -3, neck: 3, headScale: 1.14 } },
 
-  babu: { file: 'Farmer', scale: 1.0, skin: '#744a2e', hair: '#1e150e',
+  babu: { file: 'Casual2', scale: 1.0, skin: '#744a2e', hair: '#1e150e',
     shirt: '#dcdcd2', trousers: '#8d7a52', shoe: '#3a3128',
     base: { armL: 80, armR: 80, elbowL: 10, elbowR: 10, chest: 1, headScale: 1.13 } },
 
-  kunhappu: { file: 'Adventurer', scale: 0.92, skin: '#66412a', hair: '#c8c1b4', brow: '#a89f92',
+  kunhappu: { file: 'Casual2', scale: 0.92, skin: '#66412a', hair: '#c8c1b4', brow: '#a89f92',
     shirt: '#9c8f74', trousers: '#7a6a4c', shoe: '#33291f',
     base: { armL: 76, armR: 76, elbowL: 14, elbowR: 14, chest: -9, hipsPitch: 4, neck: 7, headScale: 1.12 } },
 
@@ -85,7 +89,7 @@ export const CHAR40 = {
     shirt: '#8e8c82', trousers: '#4b4941', shoe: '#2e2823',
     base: { armL: 80, armR: 80, elbowL: 12, elbowR: 12, chest: -2, headScale: 1.12 } },
 
-  babu_young: { file: 'Farmer', scale: 0.99, skin: '#7d5238', hair: '#241a10',
+  babu_young: { file: 'Casual2', scale: 0.99, skin: '#7d5238', hair: '#241a10',
     shirt: '#dcdcd2', trousers: '#8d7a52', shoe: '#3a3128',
     base: { armL: 80, armR: 80, elbowL: 9, elbowR: 9, chest: 2, headScale: 1.14 } },
 };
@@ -102,7 +106,8 @@ export async function getChar(name, base = 'models/') {
   ch.root.scale.multiplyScalar(spec.scale);
   pose(ch, spec.base);
   dress(ch, spec);
-  try { addFace(ch, { brow: 0.55, mouth: 0.12 }); } catch (e) { console.warn('face ' + name + ': ' + e.message); }
+  // The packs already model eyes, brows and a mouth ('Eye', 'Eyebrows', 'Red'), so the extra
+  // face geometry sat on top of them and floated above the head. The model's own face is used.
   ch.__base = { ...spec.base };
   cache.set(name, ch);
   return ch;

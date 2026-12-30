@@ -511,12 +511,12 @@ function makeShop(T, seed = 3) {
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.4, 4), darkWood);
   cord.position.set(0.9, H - 0.02, D / 2 - 0.6); g.add(cord);
 
-  const lampLight = new THREE.PointLight(0xffb063, 12.0, 18, 2.0);
-  lampLight.position.set(0.9, H - 0.3, D / 2 - 0.65);
+  const lampLight = new THREE.PointLight(0xffb063, 5.0, 14, 2.0);
+  lampLight.position.set(0.9, H - 0.25, D / 2 - 0.2);
   g.add(lampLight);
 
-  const innerLight = new THREE.PointLight(0xffb070, 9.0, 11, 2.0);
-  innerLight.position.set(0, 1.8, -D / 2 + 1.0);
+  const innerLight = new THREE.PointLight(0xffb070, 3.0, 9, 2.0);
+  innerLight.position.set(0, 2.2, -D / 2 + 1.6);
   g.add(innerLight);
 
 
@@ -866,13 +866,13 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     const addBulb = (x, y, z) => {
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), bulbMat);
       b.position.set(x, y, z); scene.add(b); bulbs.push(b);
-      const pl = new THREE.PointLight(0xffb765, opts.lampLight ?? 6.5, 12, 2.0);
-      pl.position.set(x, y - 0.05, z); scene.add(pl);
+      const pl = new THREE.PointLight(0xffb765, opts.lampLight ?? 6.5, 9, 2.4);
+      pl.position.set(x, y - 0.30, z + 0.35); scene.add(pl);
       return b;
     };
-    addBulb(sx - 1.5, 2.42, sz + 2.0);
-    addBulb(sx + 1.5, 2.42, sz + 2.0);
-    if (opts.lampInside !== false) addBulb(sx + 0.2, 2.55, sz - 0.4);
+    addBulb(sx - 1.6, 2.62, sz - 0.2);
+    addBulb(sx + 1.6, 2.62, sz - 0.2);
+    if (opts.lampInside !== false) addBulb(sx + 0.2, 2.66, sz - 1.2);
     stats.bulbs = bulbs;
   }
 
