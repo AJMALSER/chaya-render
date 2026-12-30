@@ -77,6 +77,8 @@ export function dressRpm(root, look = {}, opts = {}) {
   const feet = meshes['Wolf3D_Outfit_Footwear'];
   if (feet) feet.material = flat(look.shoe || '#2c2119', 0.6);
 
+  // the garment's own sleeve region skins to the wrong bones, so it is cut out and rebuilt
+  window.__cut = cutSleeves(top, meshes, root);
   addHair(root, meshes, look);
   addCollar(root, meshes, look);
 
@@ -144,6 +146,84 @@ export function addMundu(root, look = {}) {
   return g;
 }
 
+// drop the garment triangles that are skinned to the arms, then dress the arms ourselves
+function cutSleeves(top, meshes, root) {
+  if (!top || !top.geometry || !top.geometry.index) return 0;
+  const g = top.geometry;
+  const sk = g.attributes.skinIndex, sw = (g.attributes.skinWeight || g.attributes.skinWeights);
+  if (!sk || !sw || !top.skeleton) return 0;
+  const armBones = new Set();
+  top.skeleton.bones.forEach((b, i) => { if (/^(Left|Right)(Arm|ForeArm|Hand|Shoulder)$/i.test(b.name || '')) armBones.add(i); });
+  const isArm = new Uint8Array(sk.count);
+  for (let i = 0; i < sk.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (armBones.has(sk.getComponent(i, k))) w += sw.getComponent(i, k);
+    isArm[i] = w > 0.5 ? 1 : 0;
+  }
+  const pos = g.attributes.position;
+  const wide = new Uint8Array(pos.count);
+  for (let i = 0; i < pos.count; i++) wide[i] = (Math.abs(pos.getX(i)) > 0.225 || pos.getY(i) > 1.46) ? 1 : 0;
+  const idx = g.index.array, out = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+    if (wide[a] || wide[b] || wide[c]) continue;
+    if (isArm[a] && isArm[b] && isArm[c]) continue;
+    out.push(a, b, c);
+  }
+  if (!out.length) return 0;
+  g.setIndex(new THREE.Uint32BufferAttribute(out, 1));
+  g.computeVertexNormals();
+  addSleeves(root, top.skeleton.bones);
+  return idx.length - out.length;
+}
+
+// cream sleeve to the elbow, rolled cuff, then bare forearm skin down to the wrist.
+// The arm is measured shoulder -> hand, which holds whichever way the bone chain is oriented.
+function attachToBone(mesh, bone) {
+  mesh.updateMatrix();
+  const inv = new THREE.Matrix4().copy(bone.matrixWorld).invert();
+  const m = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
+  m.decompose(mesh.position, mesh.quaternion, mesh.scale);
+  bone.add(mesh);
+}
+
+function addSleeves(root, boneList) {
+  const byName = {};
+  for (const b of boneList) byName[b.name] = b;
+  const shirt = new THREE.MeshStandardMaterial({ color: new THREE.Color('#efe4cd'), roughness: 0.88 });
+  const roll = new THREE.MeshStandardMaterial({ color: new THREE.Color('#e8dcc2'), roughness: 0.9 });
+  const skin = new THREE.MeshStandardMaterial({ color: new THREE.Color('#8d5a37'), roughness: 0.74 });
+  const dbg = [];
+  for (const side of ['Left', 'Right']) {
+    const up = byName[side + 'Arm'], lo = byName[side + 'ForeArm'], hand = byName[side + 'Hand'];
+    if (!up || !hand) continue;
+    const a = up.getWorldPosition(new THREE.Vector3());
+    const c = hand.getWorldPosition(new THREE.Vector3());
+    dbg.push(side + ' ' + a.toArray().map((x) => +x.toFixed(2)).join(',') + ' -> ' + c.toArray().map((x) => +x.toFixed(2)).join(','));
+    const dir = c.clone().sub(a);
+    const len = dir.length();
+    if (len < 0.05) continue;
+    dir.normalize();
+    const elbow = a.clone().addScaledVector(dir, len * 0.55);
+    const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, len * 0.55, 18, 1, true), shirt);
+    sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    sleeve.position.copy(a).addScaledVector(dir, len * 0.275);
+    sleeve.castShadow = true;
+    root.add(sleeve); attachToBone(sleeve, up);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.016, 12, 24), roll);
+    cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+    cuff.position.copy(elbow);
+    cuff.castShadow = true;
+    root.add(cuff); attachToBone(cuff, up);
+    const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.041, len * 0.47, 16, 1, true), skin);
+    fore.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+    fore.position.copy(elbow).addScaledVector(dir, len * 0.235);
+    fore.castShadow = true;
+    root.add(fore); attachToBone(fore, lo || up);
+  }
+  window.__sleeveDbg = dbg;
+}
+
 // short dark hair over the skull, replacing the avatar's hat-and-long-hair mesh
 export function addHair(root, meshes, look = {}) {
   const head = meshes['Wolf3D_Head'];
@@ -153,20 +233,20 @@ export function addHair(root, meshes, look = {}) {
   const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.98, metalness: 0.0 });
   const g = new THREE.Group();
   const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), mat);
-  cap.scale.set(h * 0.30, h * 0.26, h * 0.32);
-  cap.position.set(0, box.max.y - h * 0.16, -h * 0.01);
+  cap.scale.set(h * 0.385, h * 0.34, h * 0.41);
+  cap.position.set(0, box.max.y - h * 0.215, -h * 0.010);
   cap.castShadow = true;
   g.add(cap);
   for (let i = 0; i < 9; i++) {
     const a = (i / 9 - 0.5) * 2.3;
-    const c = new THREE.Mesh(new THREE.SphereGeometry(h * 0.055, 10, 8), mat);
-    c.position.set(Math.sin(a) * h * 0.24, box.max.y - h * 0.13 + Math.cos(a) * h * 0.01, Math.cos(a) * h * 0.22);
+    const c = new THREE.Mesh(new THREE.SphereGeometry(h * 0.062, 10, 8), mat);
+    c.position.set(Math.sin(a) * h * 0.285, box.max.y - h * 0.235 + Math.cos(a) * h * 0.02, Math.cos(a) * h * 0.26);
     c.scale.set(1, 0.7, 0.9);
     g.add(c);
   }
   root.add(g);
   let headBone = null; root.traverse((o) => { if (!headBone && /^Head$/i.test(o.name || '')) headBone = o; });
-  if (headBone) headBone.attach(g);
+  if (headBone) { g.updateMatrixWorld(true); headBone.attach(g); }
   return g;
 }
 
@@ -176,13 +256,13 @@ export function addCollar(root, meshes, look = {}) {
   if (!head) return null;
   const box = new THREE.Box3().setFromObject(head);
   const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.shirt || '#efe4cd'), roughness: 0.85 });
-  const c = new THREE.Mesh(new THREE.TorusGeometry(0.058, 0.026, 12, 30), mat);
+  const c = new THREE.Mesh(new THREE.TorusGeometry(0.049, 0.015, 12, 28), mat);
   c.rotation.x = Math.PI / 2;
-  c.scale.set(1.05, 1.25, 1.0);
-  c.position.set(0, box.min.y + 0.045, 0.012);
+  c.scale.set(1.02, 1.10, 1.0);
+  c.position.set(0, box.min.y + 0.028, 0.010);
   c.castShadow = true;
   root.add(c);
   let neck = null; root.traverse((o) => { if (!neck && /^Neck$/i.test(o.name || '')) neck = o; });
-  if (neck) neck.attach(c);
+  if (neck) { c.updateMatrixWorld(true); neck.attach(c); }
   return c;
 }

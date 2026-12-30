@@ -127,8 +127,33 @@ try {
     window.__hatTris = stripAbove(meshes.Mesh, headY + 0.075);
     meshes.Mesh.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#1d140e'), roughness: 0.95, metalness: 0.0, envMapIntensity: 0.1 });
   }
+  if (Q.get('diag') === '1' && meshes.Wolf3D_Outfit_Top) {
+    const t = meshes.Wolf3D_Outfit_Top, g = t.geometry, sk = g.attributes.skinIndex, sw = (g.attributes.skinWeight || g.attributes.skinWeights);
+    const idx = g.index.array, cnt = new Map();
+    for (let i = 0; i < idx.length; i += 3) {
+      const v = idx[i];
+      let best = -1, bw = 0;
+      for (let k = 0; k < 4; k++) { const w = sw.getComponent(v, k); if (w > bw) { bw = w; best = sk.getComponent(v, k); } }
+      const nm = t.skeleton.bones[best] ? t.skeleton.bones[best].name : '?' + best;
+      cnt.set(nm, (cnt.get(nm) || 0) + 1);
+    }
+    window.__bones3 = [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const pos = g.attributes.position; let ymax = -9, xmax = 0;
+    for (let i = 0; i < pos.count; i++) { ymax = Math.max(ymax, pos.getY(i)); xmax = Math.max(xmax, Math.abs(pos.getX(i))); }
+    window.__geo = { ymax: +ymax.toFixed(3), xmax: +xmax.toFixed(3), n: pos.count, tris: idx.length / 3 };
+  }
+  const HIDE = (Q.get('hide') || '').split(',').filter(Boolean);
+  for (const n of HIDE) if (meshes[n]) meshes[n].visible = false;
   const BARE = Q.get('bare') === '1';
   if (BARE) { for (const n of ['Wolf3D_Outfit_Top','Wolf3D_Outfit_Bottom','Wolf3D_Headwear']) if (meshes[n]) meshes[n].visible = false; }
+  // arms down from the A-pose before the clothes are fitted, so the sleeves land with them
+  {
+    const Z = new THREE.Vector3(0, 0, 1);
+    const la = bones.LeftArm, ra = bones.RightArm;
+    if (la) la.rotateOnWorldAxis(Z, -0.62);
+    if (ra) ra.rotateOnWorldAxis(Z, 0.62);
+    ch.root.updateMatrixWorld(true);
+  }
   dressRpm(ch.root, LOOK, { noStrip: Q.get('nostrip') === '1' });
   if (meshes['Wolf3D_Outfit_Top'] && !RAW) window.__sleeveTris = rollSleeves(meshes['Wolf3D_Outfit_Top'], bones, 0.42);
   addMundu(ch.root, LOOK);
@@ -162,7 +187,7 @@ try {
   else if (VIEW === 'gesture') { camera.position.set(1.9, cy + 0.55, 2.9); camera.lookAt(0, cy + 0.28, 0); }
   else if (VIEW === 'waist') { camera.position.set(0.2, cy + 0.35, 2.6); camera.lookAt(0, cy + 0.25, 0); }
   camera.updateProjectionMatrix();
-  window.__h = { Ht, headY, cy, v: 8, arms: window.__arms, hat: window.__hatTris };
+  window.__h = { Ht, headY, cy, v: 10, sl: window.__sleeveDbg, cut: window.__cut, b3: window.__bones3, geo: window.__geo, arms: window.__arms, hat: window.__hatTris };
 
   renderer.render(scene, camera);
   window.__renderFrame = () => { renderer.render(scene, camera); return true; };

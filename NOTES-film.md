@@ -1162,3 +1162,16 @@ stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
   sheets). Next: cut that region out by skin weight and build sleeve tubes on the arm bones.
 - Harness: `rpm_babu.html?view=front|q|face|gesture|waist`, `node rpm_views.js /downloads/char front,q`.
   `?bare=1` hides garment meshes, `?nostrip=1` skips the island strip, `?raw=1` skips hat and sleeves.
+
+## 18:00 - sleeve fix, state
+- Root cause of the sheets above the head: the avatar garment's arm region, plus the fact that
+  three's GLTFLoader names the skin attributes `skinIndex`/`skinWeight` (singular) - my code read
+  `skinWeights`, so the weight-based cut silently did nothing.
+- Fix in place: `cutSleeves()` drops every garment triangle that is arm-weighted or outside the
+  torso, then `addSleeves()` builds cream upper sleeves + rolled cuff + bare forearm on the arm
+  bones. Attachment must be done with explicit matrix math (`attachToBone`): `Object3D.attach`
+  misplaces the mesh when the object's matrixWorld is stale.
+- Arms must be posed BEFORE dressing so the sleeve pieces are measured in the posed position.
+- Open: arm rotation direction (rotating LeftArm about +Z by -0.62 crosses the chest instead of
+  dropping to the side; try +0.62 on the left). Hair cap still too small. Beard mesh reads as a
+  heavy black moustache - replace with a modelled moustache.
