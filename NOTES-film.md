@@ -1486,3 +1486,17 @@ lampIntensity 2.4; environment 0.06; vig 0.58, grain 0.045.
 - Hair: roughness 1.0 / metalness 0 on the painted hair.
 - Moustache: there is none to restore. The film cast returns from the __rpm branch of cast40 before
   addFace() runs, and rpm_m6.glb has no moustache or beard mesh at all (grepped the glb).
+
+## The character bug (21:28) - main's catch
+The approved owner is the BUILT character (men8.png, cv_front_f8): modular_men_Casual2 + dress() + the
+addFace face builder + the hair shell + the mundu. The film was loading the raw Ready Player Me avatar
+instead, from the `window.__rpm` branch at the top of cast40.js getChar(), which returns before dress(),
+before addFace() and before the hair shell. That is why the frame showed plate hair, no moustache, long
+puffy sleeves and brick-red skin: a different man from the one that was approved.
+
+Fix started: the __rpm branch is removed, so the film takes the same path the sheet and the line-up take
+(CHAR40 spec + FILE + dress + addFace + hairShell + pose). The old branch is saved at /tmp/old_rpm_branch.js.
+State: with the swap in, the character no longer sits in shot 2's frame (the shot's cast placement and
+the camera were tuned to the raw avatar's height and origin), so the next pass is to re-place him and
+re-frame, then compare the frame to men8.png on the four things main named: hairline, moustache, sleeve
+length, skin tone.
