@@ -10,6 +10,7 @@ import { Pass, FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { buildTextures, loadRealTextures } from './tex.js';
 import { buildWorld, ROAD, terrainHeight } from './world.js';
 import { getChar, place, CHAR40 } from './cast40.js';
+import { loadClips, bindClip, retargetFor } from './clips.js';
 import { reach, pose as poseChar } from './cast3d.js';
 import { SHOTS } from './shots40.js';
 import { PROP } from './props40.js';
@@ -148,6 +149,22 @@ export async function initShot() {
       cast.push(ch);
     } catch (e) { errors.push('cast ' + c.who + ': ' + e.message); }
   }
+  // every character plays a real clip from the first frame - idle by default, walk when the shot
+  // moves them. Hand-authored joint offsets are gone: they read as a mannequin lineup.
+  try {
+    const C = await loadClips();
+    const pick = (name) => C.clips.find((c) => c.name === name) || C.clips[0];
+    let seed = n * 7.13;
+    for (const ch of cast) {
+      const walks = !!(ch.__act && ch.__act.from && ch.__act.to);
+      const src = walks ? pick('Walk') : pick('Idle');
+      const clip = retargetFor(ch, src, C.rest);
+      const off = (seed = seed * 1.618 + 3.7) % Math.max(0.001, clip.duration);
+      bindClip(ch, clip, { offset: off, timeScale: walks ? 0.92 : 0.85 + 0.1 * ((n % 3) / 2) });
+      ch.__actBones = false;   // clips own the skeleton now
+    }
+  } catch (e) { errors.push('clips: ' + e.message); }
+
   window.__animOpts = (ch) => ch.__animOpts || {};
 
   // Contact shadows: a soft blob under each person so they sit on the ground instead of
@@ -320,6 +337,20 @@ export async function initShot() {
     for (const ch of cast) {
       const A = ch.__actData;
       if (!A) continue;
+      if (ch.__actBones === false) { // clips own the skeleton: keep the move, not the joint offsets
+        if (A.from && A.to) {
+          const uu = Math.max(0, Math.min(1, (t - A.delay) / Math.max(0.01, A.over)));
+          const ee = uu * uu * (3 - 2 * uu);
+          ch.root.position.x = A.from[0] + (A.to[0] - A.from[0]) * ee;
+          ch.root.position.z = A.from[1] + (A.to[1] - A.from[1]) * ee;
+        }
+        if (A.yawFrom != null && A.yawTo != null) {
+          const uu = Math.max(0, Math.min(1, (t - A.delay) / Math.max(0.01, A.over)));
+          const ee = uu * uu * (3 - 2 * uu);
+          ch.root.rotation.y = THREE.MathUtils.degToRad(A.yawFrom + (A.yawTo - A.yawFrom) * ee);
+        }
+        continue;
+      }
       const u = Math.max(0, Math.min(1, (t - A.delay) / Math.max(0.01, A.over)));
       const e = u * u * (3 - 2 * u);
       for (const [n, qa] of A.qa) { const b = boneOf(ch, n); const qb = A.qb.get(n); if (b && qb) b.quaternion.copy(qa).slerp(qb, e); }
@@ -329,6 +360,13 @@ export async function initShot() {
         ch.__animOpts.walk = (u > 0 && u < 1) ? 0.85 : 0;
       }
       if (A.yawFrom != null && A.yawTo != null) ch.root.rotation.y = THREE.MathUtils.degToRad(A.yawFrom + (A.yawTo - A.yawFrom) * e);
+    }
+    for (const ch of cast) {
+      if (!ch.__mixer) continue;
+      const last = ch.__lastT ?? 0;
+      const dt = Math.max(0, Math.min(0.25, t - last));
+      ch.__lastT = t;
+      if (dt > 0) ch.__mixer.update(dt);
     }
     if (S.tick) S.tick(t, { scene, camera, cast, props, world, THREE });
     world.update(t, camera);

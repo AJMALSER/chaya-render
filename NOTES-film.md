@@ -976,3 +976,23 @@ Verified: out/fix5_2 (Babu close, arms down), out/fix5_3 (wide, two cast), out/f
 accumulation), out/fix5_27 (two-shot John + old man). Committed 37accba.
 NEXT: verify framing on all 35 shots with the new arms (autoframe may shift), then cancel run 52710786774 (it
 renders the pre-fix code) and push a fresh trigger.
+
+## 14:07 — clip retargeting, first attempt (work in progress, do NOT render)
+Main's ruling: no hand-posed joints, no A-pose. Every character plays the rig's own clip (AnimationMixer),
+idle by default, walk where a shot moves them; hand offsets may sit on top but never replace the clip.
+- models/Soldier.glb has Idle / Walk / Run / TPose, Mixamo bone names (mixamorig:LeftArm ...). The RPM rig has the
+  same skeleton without the prefix, so the clips are the right source.
+- src/clips.js: loadClips() reads Soldier.glb and its rest-pose quaternions; retargetFor(ch, clip, rest) rewrites each
+  quaternion track as q_target = Rt * inv(Rs) * q_clip (Rt = this rig's rest local, Rs = the Soldier's), dropping
+  position tracks so nobody sinks through the floor; bindClip() creates the mixer, loops the clip, and offsets the
+  start time per character so the cast does not breathe in step.
+- shotbase.js binds Idle (or Walk when the shot's act moves the character) to every cast member and advances the
+  mixers in update(); when a character has a clip, the old act joint interpolation is skipped (the move across the
+  frame and the yaw still apply), so clips own the skeleton.
+- Result so far (out/clip2_2): the body is upright and the LEFT arm hangs correctly, but the RIGHT arm points
+  backward and up. Probe (probe_rest.js): in the Soldier rig LeftArm and RightArm have the SAME rest quaternion
+  (srcLRdelta 0), while the RPM rig's differ by 19 degrees and are not a Y-180 mirror of each other
+  (tgtMirrorDelta 1.578). Per-bone local conversion cannot express a mirrored chain, so the right arm comes out wrong.
+NEXT: use three's SkeletonUtils.retargetClip against the RPM SkinnedMesh (target.skeleton), which does the conversion
+in world space per frame and handles the hip; then verify a close frame and a two-shot with two different stances
+before pushing a render trigger. Commit 8ba... (this one) is NOT shippable.
