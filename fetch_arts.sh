@@ -4,6 +4,7 @@ set -e
 cd "$(dirname "$0")"
 RID=${1:?run id}
 TOK=$(cat .ghtok)
+rm -rf out/arts
 mkdir -p out/arts
 curl -s -H "Authorization: Bearer $TOK" "https://api.github.com/repos/AJMALSER/chaya-render/actions/runs/$RID/artifacts?per_page=100" \
  | python3 -c "
@@ -12,7 +13,6 @@ d=json.load(sys.stdin)
 for a in d.get('artifacts',[]): print(a['id'], a['name'])" > /tmp/arts.txt
 n=0
 while read -r id name; do
-  [ -f "out/arts/$name.mp4" ] && continue
   curl -sL -H "Authorization: Bearer $TOK" "https://api.github.com/repos/AJMALSER/chaya-render/actions/artifacts/$id/zip" -o /tmp/art.zip
   unzip -o -q /tmp/art.zip -d out/arts/
   n=$((n+1))

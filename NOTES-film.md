@@ -931,3 +931,12 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
   before my run finishes (film ~16:00-16:30). Do NOT ship artifacts from any other run.
 - NEXT WAKE: poll 52707438315; when all 35 complete -> ./fetch_arts.sh 52707438315 -> ./assemble.sh ->
   verify -> send film + honest list -> delete token, repo, schedule.
+- 13:40 Storage: /workspace hit its 1 GB budget. Cleaned out/ frames, test clips and 270 scratch dirs down to 133 MB
+  (kept mix.wav, the timeline/dialogue json, and the evidence stills listed above). Budget for assembly: 35 clips
+  ~630 MB + picture ~150 MB + film ~150 MB. Plan: fetch clips -> assemble picture -> delete out/arts -> mux film.
+- 13:40 DANGER fixed: out/arts still held shot-1/13/17/18 clips from an OLD run (101 MB) and fetch_arts.sh skipped
+  any clip already on disk, so a stale clip could have gone into the film. fetch_arts.sh now wipes out/arts and
+  always re-downloads.
+- 13:40 DELIVERY LIMIT: agent_message attachments are capped at 20 MB total. A 285 s 1080x1920 film is far bigger.
+  So deliver by uploading out/film.mp4 as a hosted File (read /skills/platform/files/SKILL.md for size limits and
+  the upload path) and give main the link, plus a small <20 MB preview clip if the link route fails.
