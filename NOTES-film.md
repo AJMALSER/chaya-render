@@ -1562,3 +1562,8 @@ is thicker and harder than the sheet's (it is painted into the head texture, so 
 texture or laying a softer shape over it).
 Next: the eye-line and camera pass across the other 34 shots (main's instruction: start it, only the look is
 frozen).
+
+## 21:59 - the hand
+reach() solves the upper and lower arm only, so the hand kept its rest twist and the wrist read as broken.
+The act now turns the hand about the forearm's own axis after the reach (palm to the floor, thumb in). Hand
+targets moved forward to P(-1.18, +-0.30, 1.05) so the palms rest on the counter instead of hanging off it.

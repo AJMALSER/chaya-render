@@ -569,6 +569,23 @@ export async function initShot() {
         if (typeof p === 'string') { const pr = props[p]; if (pr) p = [pr.position.x, pr.position.y + 0.10, pr.position.z]; }
         if (!p) continue;
         reach(ch, side, new THREE.Vector3(p[0], p[1], p[2]), { iters: 12 });
+        // The reach solves the upper and lower arm only; the hand keeps its rest twist, which on this
+        // rig leaves the palm facing back and the thumb out, and the wrist reads as broken. Lay the
+        // hand flat: turn it about the forearm's own axis until the palm faces the floor.
+        {
+          const hd = boneOf(ch, 'Hand.' + side);
+          const la = boneOf(ch, 'LowerArm.' + side);
+          if (hd && la) {
+            const a = la.getWorldPosition(new THREE.Vector3());
+            const b = hd.getWorldPosition(new THREE.Vector3());
+            const axis = b.clone().sub(a).normalize();
+            const deg = Q.get('wrist') != null ? +Q.get('wrist') : (side === 'L' ? -90 : 90);
+            const pq = la.getWorldQuaternion(new THREE.Quaternion()).invert();
+            const local = axis.clone().applyQuaternion(pq).normalize();
+            hd.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(local, THREE.MathUtils.degToRad(deg)));
+            hd.updateMatrixWorld(true);
+          }
+        }
       }
       const { captureBase } = await import('./anim.js');
       captureBase(ch);

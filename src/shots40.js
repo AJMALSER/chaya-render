@@ -40,7 +40,7 @@ export const SHOTS = {
        cast: [{ who: 'babu', at: P2(BABU), yaw: FACE_OUT - 14, look: 1,
                 // hands on the counter, elbows bent: a hand target solves the arm for the pose the
                 // shot wants instead of trusting an arm angle to land there by luck
-                act: { handL: P(-1.30, 0.30, 1.02), handR: P(-1.30, -0.10, 1.02), over: 2.0, delay: 0.2 } }] },
+                act: { handL: P(-1.18, 0.30, 1.05), handR: P(-1.18, -0.10, 1.05), over: 2.0, delay: 0.2 } }] },
 
   3: { light: 'day', fov: 32, dur: 11.5, pull: 0.75, fit: 0.5, rise: 0.3,
        cam: { from: P(5.3, 0.5, 1.74), to: P(4.9, 0.35, 1.70), look: P(-1.0, 0.0, 1.26) },
