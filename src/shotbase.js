@@ -469,6 +469,7 @@ export async function initShot() {
   if (S.hidePackets) scene.traverse((o) => { if (o.userData && o.userData.hangPacket) o.visible = false; });
   if (window.__toon) {
     const camNear = camMid;
+    const keepPts = Object.values(S.propPos || {}).map((q) => new THREE.Vector3(q[0], q[1], q[2]));
     scene.traverse((o) => {
       if (!o.isMesh || o.isInstancedMesh) return;
       if (!o.geometry) return;
@@ -477,6 +478,9 @@ export async function initShot() {
       if (!bs || bs.radius > 1.2) return;
       let p = o; while (p) { if (p.userData && p.userData.castRoot) return; p = p.parent; }
       const c = o.getWorldPosition(new THREE.Vector3());
+      // the shot's own subject is never culled: an insert shot exists to show this object, and
+      // switching it off because the lens is close to it is how the glass of tea went missing
+      if (keepPts.some((k) => k.distanceTo(c) < 0.4)) return;
       // the lens moves during the shot, so test against the whole camera path, not one point on it
       const seg = camTo.clone().sub(camFrom);
       const len2 = Math.max(1e-6, seg.lengthSq());
@@ -769,6 +773,11 @@ export async function initShot() {
     window.__reframe = { dist: +dist.toFixed(2), from: from.toArray().map((v) => +v.toFixed(2)), dir: bestDir.toArray().map((v) => +v.toFixed(2)), score: +bestScore.toFixed(2), blockers: blockers.length };
   }
 
+  // probe hook: where the props actually ended up, so an insert shot can be framed from measurement
+  window.__propsDbg = {};
+  for (const [k, v] of Object.entries(props)) {
+    try { const pp = new THREE.Vector3(); v.getWorldPosition(pp); window.__propsDbg[k] = pp.toArray().map((x) => +x.toFixed(2)); } catch (e) {}
+  }
   // ---- the pass, for the shots that have no people in them: the subject is the prop the shot is
   // about (a glass of tea, a car, a ledger), and the draft cameras were pointing at a wall.
   if (Q.get('reframe') && !cast.length) {
