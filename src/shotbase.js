@@ -234,13 +234,13 @@ export async function initShot() {
   }
   // In the cartoon register the people are shorter and the faces are the point: bring the camera to
   // their eye level and aim at the head, so a shot framed for a 1.7 m figure does not stare at the roof.
-  if (window.__toon) {
+  if (window.__toon && (S.cast || []).length) {   // prop inserts keep the lens the script gave them
     const EYE = 1.30, HEAD = 1.42;
     for (const p of [camFrom, camTo]) { if (p.y > EYE + 0.15) p.y = EYE + 0.05; if (p.y < 0.55) p.y = 0.75; }
     for (const p of [lookFrom, lookTo]) { if (p.y > HEAD) p.y = HEAD - 0.10; if (p.y < 0.9) p.y = 1.15; }
     // The shots were framed for a 1.7 m figure in a wide, moody register. In this one the face is the
     // point, so every lens walks in toward what it is looking at. PULL=1 restores the old distance.
-    const PULL = S.pull != null ? S.pull : +(Q.get('pull') || '0.55');   // per-shot knob for the camera pass
+    const PULL = S.pull != null ? S.pull : +(Q.get('pull') || '1.0');   // the lens only walks in where a shot says so   // per-shot knob for the camera pass
     const walkIn = (cam, look) => {
       const d = cam.clone().sub(look);
       const len = d.length();
@@ -252,14 +252,31 @@ export async function initShot() {
   }
   const ease = (u) => u * u * (3 - 2 * u);
 
+  // Cartoon staging: in this register the face carries the performance, so nobody is shot from
+  // behind or in hard profile. Whatever yaw a shot asks for is pulled round to within a three-quarter
+  // of the lens, keeping the side it was already leaning to. A shot that is explicitly about someone
+  // turning away sets noFace.
+  const camMid = camFrom.clone().lerp(camTo, 0.5);
+  const faceCam = (deg, pos) => {
+    if (!window.__toon || S.noFace) return deg;
+    const toCam = Math.atan2(camMid.x - pos.x, camMid.z - pos.z);
+    let off = Math.atan2(Math.sin(THREE.MathUtils.degToRad(deg) - toCam),
+                         Math.cos(THREE.MathUtils.degToRad(deg) - toCam));
+    const LIM = 0.70;            // 40 degrees off the lens: a three-quarter, never a profile
+    if (off > LIM) off = LIM;
+    if (off < -LIM) off = -LIM;
+    return THREE.MathUtils.radToDeg(toCam + off);
+  };
+
   // ---- cast
   const cast = [];
   for (const c of (S.cast || [])) {
     try {
       const ch = await getChar(c.who);
       ch.root.position.set(c.at[0], c.at[1] ?? 0, c.at[2]);
-      ch.root.rotation.y = THREE.MathUtils.degToRad(c.yaw ?? 0);
+      ch.root.rotation.y = THREE.MathUtils.degToRad(faceCam(c.yaw ?? 0, ch.root.position));
       scene.add(ch.root);
+      ch.root.userData.castRoot = true;
       ch.__who = c.who;
       ch.__animOpts = { talk: c.talk || 0, walk: c.walk || 0, look: c.look || 0, gesture: c.gesture || 0 };
       ch.__act = c.act || null;
@@ -272,6 +289,55 @@ export async function initShot() {
       cast.push(ch);
     } catch (e) { errors.push('cast ' + c.who + ': ' + e.message); }
   }
+  // ---- the lens does not stand inside the props. A small object within arm's length of the camera
+  // fills a third of the frame with a flat slab (a snack packet did exactly that in shot 12), so any
+  // small prop that close is switched off for this shot. Large set pieces are left alone.
+  if (window.__toon) {
+    const camNear = camMid;
+    scene.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh) return;
+      if (!o.geometry) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      const bs = o.geometry.boundingSphere;
+      if (!bs || bs.radius > 0.8) return;
+      let p = o; while (p) { if (p.userData && p.userData.castRoot) return; p = p.parent; }
+      const c = o.getWorldPosition(new THREE.Vector3());
+      const d = c.distanceTo(camNear);
+      if (d - bs.radius < 0.9) o.visible = false;
+    });
+  }
+
+  // ---- staging: a person the set hides is a person the shot does not have. Look from the lens to
+  // every head; if the first thing hit is not that person, slide them sideways along the camera's
+  // right until the face is clear. Small moves only, so nobody walks out of their own scene.
+  if (window.__toon && cast.length) {
+    scene.updateMatrixWorld(true);
+    const ray = new THREE.Raycaster(); ray.camera = camera;
+    const dirR = camMid.clone().sub(lookFrom).setY(0).normalize();
+    const right = new THREE.Vector3(-dirR.z, 0, dirR.x);
+    for (const ch of cast) {
+      const headAt = () => ch.root.position.clone().add(new THREE.Vector3(0, (ch.height || 1.55) * 0.78, 0));
+      const clear = () => {
+        const h = headAt();
+        ray.set(camMid, h.clone().sub(camMid).normalize());
+        const hits = ray.intersectObjects(scene.children, true);
+        const op = (m) => (m && m.opacity != null ? m.opacity : 1);
+        const first = hits.find((x) => x.object.visible && x.object.material && op(x.object.material) > 0.85);
+        if (!first) return true;
+        let o = first.object; while (o) { if (o === ch.root) return true; o = o.parent; }
+        return false;
+      };
+      if (clear()) continue;
+      for (const d of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1]) {
+        ch.root.position.addScaledVector(right, d);
+        scene.updateMatrixWorld(true);
+        if (clear()) break;
+        ch.root.position.addScaledVector(right, -d);
+        scene.updateMatrixWorld(true);
+      }
+    }
+  }
+
   // ---- cartoon contact: a soft blob under every person. Real shadow maps at this scale give a hard
   // stamp that fights the flat look; a painted blob is what the reference does.
   const blobShadows = [];
@@ -527,7 +593,8 @@ export async function initShot() {
         if (A.yawFrom != null && A.yawTo != null) {
           const uu = Math.max(0, Math.min(1, (t - A.delay) / Math.max(0.01, A.over)));
           const ee = uu * uu * (3 - 2 * uu);
-          ch.root.rotation.y = THREE.MathUtils.degToRad(A.yawFrom + (A.yawTo - A.yawFrom) * ee);
+          const y0 = faceCam(A.yawFrom, ch.root.position), y1 = faceCam(A.yawTo, ch.root.position);
+          ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * ee);
         }
         continue;
       }
@@ -539,7 +606,10 @@ export async function initShot() {
         ch.root.position.z = A.from[1] + (A.to[1] - A.from[1]) * e;
         ch.__animOpts.walk = (u > 0 && u < 1) ? 0.85 : 0;
       }
-      if (A.yawFrom != null && A.yawTo != null) ch.root.rotation.y = THREE.MathUtils.degToRad(A.yawFrom + (A.yawTo - A.yawFrom) * e);
+      if (A.yawFrom != null && A.yawTo != null) {
+        const y0 = faceCam(A.yawFrom, ch.root.position), y1 = faceCam(A.yawTo, ch.root.position);
+        ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * e);
+      }
     }
     for (const ch of cast) {
       if (!ch.__mixer) continue;

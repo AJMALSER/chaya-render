@@ -1110,3 +1110,15 @@ round so the sign shows; (4) then tell main ready-to-push and wait for his cance
   the merged tree shared one material. Trunks now bark brown.
 - still to do: brows still sit under the fringe in some angles, shot 8 people are still small in frame,
   and the camera pass (L5) has to bring faces close and flip shots that now look at the back of a head.
+
+## 17:18 staging pass findings
+- faceCam(): every yaw is pulled to within 40 deg of the lens (three-quarter, never a back or profile),
+  applied at setup and to turning acts; a shot can opt out with noFace.
+- staging raycast slides a character sideways if the set hides their head.
+- near-prop cull: small meshes within arm's length of the lens are switched off (a snack packet filled
+  a third of shot 12); cast roots are exempt.
+- camera clamp now only applies to shots with cast, so prop inserts (shot 1 glass, 5, 14) keep their lens.
+- global lens pull is OFF (1.0); per-shot `pull` is the knob for the camera pass.
+- BIG ONE: the set's counter top is ~1.05 m and the chibi's shoulders sit at 0.52 H (~0.84 m), so anyone
+  behind the counter shows only a head. Either lower the counter + its props by ~0.30 m or make the cast
+  ~1.45x taller. Reported to main for the call.
