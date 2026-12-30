@@ -1158,6 +1158,9 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     // the shop's own light is the hanging bulb inside the set; the old wall discs read as a second
     // source in frame, so the interior lamp is off by default now
     if (opts.lampInside === true) addBulb(sx + 0.2, 2.66, sz - 1.2);
+    // a bare bulb with no shade, glowing in a daylight shot, is a white ball hanging in the air:
+    // the bulbs are for the night frames, and in daylight they are off with the rest of the lamps
+    if (DAYLIGHT) { for (const b of bulbs) b.visible = false; }
     stats.bulbs = bulbs;
   }
 

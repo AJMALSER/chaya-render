@@ -753,7 +753,7 @@ export async function initShot() {
     const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
     const need = Math.max((size.y / 2) / Math.tan(vfov / 2), halfW / Math.tan(hfov / 2));
     // main's note: a man at a counter fills a third of the frame, not a tenth of it
-    const fit = S.fit ?? (cast.length === 1 ? 0.85 : 0.72);
+    const fit = S.fit ?? (cast.length === 1 ? 0.92 : 0.82);
     const dist = Math.max(need / fit, 1.2);
 
     // the people themselves must not block the ray: their own bodies, garments and shadow blobs
@@ -785,7 +785,8 @@ export async function initShot() {
     }
     if (!bestDir) bestDir = orig;
     const from = c.clone().addScaledVector(bestDir, dist);
-    from.y = c.y + size.y * 0.62;
+    // low enough that the counter edge and the hands are in the frame and the floor is a strip
+    from.y = c.y + size.y * 0.46;
     camFrom.copy(from); camTo.copy(from);
     lookFrom.set(c.x, aimY, c.z); lookTo.set(c.x, aimY, c.z);
     window.__reframe = { dist: +dist.toFixed(2), from: from.toArray().map((v) => +v.toFixed(2)), dir: bestDir.toArray().map((v) => +v.toFixed(2)), score: +bestScore.toFixed(2), blockers: blockers.length };
