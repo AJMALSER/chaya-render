@@ -1456,3 +1456,21 @@ reach into the shop (distance 9), and scene.environment is live at intensity 0.3
 - the pool SpotLight is dead weight (ablation: zero effect on the frame) - set to 0.
 Result: the frame now falls off into warm shadow at the edges and the bulb is the only key. Still not a
 film still: the wall stays broadly lit, there is no cool side, and the pose is stiff.
+
+## The look, found (21:15)
+The second half of the same bug: with toon on, the material repaint block ran on EVERY shot, so the
+shop's PBR wood, the roof and the palms were replaced with flat cartoon tints ('#e0a86a' wood) and the
+grade's vignette was cut to 0.12. Both are now gated on `FILMIC` (a shot that names dusk/night/shopdusk).
+That single change is what turned the frame from a test scene into a dusk interior: real maps, real
+roughness, the bulb as the only key, the room falling into shadow.
+
+Shot 2 final camera: from P(1.28, -0.60, 1.44), look P(-2.0, 0.02, 1.40), fov 33, aperture 0.0017,
+maxblur 0.014, headLift -0.45. shopdusk: hemi 0.10, sun 0.18, fill 0.20, rainRim 2.10, exposure 0.94,
+lampIntensity 2.4; environment 0.06; vig 0.58, grain 0.045.
+
+## What is still imperfect in the frame (honest list for main)
+- The garment reads plastic: the shirt is the brightest thing in frame and takes the eye off his face.
+  The cast is frozen by main's instruction, so this stands unless he says otherwise.
+- No cool tone anywhere yet; the whole frame is one warm family.
+- The steam off the tea glass is a faint wisp, not steam.
+- The rain window is a thin white line at the right edge.

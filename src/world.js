@@ -309,7 +309,7 @@ function makeShop(T, seed = 3) {
     side.position.set((s * W) / 2, H / 2, 0); side.castShadow = true; side.receiveShadow = true; g.add(side);
   }
   const innerMat = new THREE.MeshStandardMaterial({
-    map: T.plankColor, color: 0x6a4a2c, emissive: 0xffb070, emissiveIntensity: 0.035, roughness: 0.92
+    map: T.plankColor, color: 0x5b4b3c, emissive: 0xffb070, emissiveIntensity: 0.035, roughness: 0.92
   });
   const inner = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.3, H - 0.35), innerMat);
   inner.position.set(0, H / 2 - 0.1, -D / 2 + 0.12); g.add(inner);
@@ -522,7 +522,7 @@ function makeShop(T, seed = 3) {
       map: T.blob, color: 0xfff3e2, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.NormalBlending, fog: true
     }));
     const y0 = 1.10 + i * 0.055;
-    sp.userData.y0 = y0; sp.userData.s0 = 0.075 + i * 0.016; sp.userData.ph = i / 6;
+    sp.userData.y0 = y0; sp.userData.s0 = 0.045 + i * 0.011; sp.userData.ph = i / 6;
     sp.position.set(0.42 + (r() - 0.5) * 0.03, y0, -D / 2 + 1.28 + (r() - 0.5) * 0.02);
     sp.scale.setScalar(sp.userData.s0);
     steamG.add(sp);
@@ -594,7 +594,7 @@ function makeShop(T, seed = 3) {
   cord.geometry.dispose(); cord.geometry = new THREE.CylinderGeometry(0.006, 0.006, 1.08, 4);
   cord.position.set(-0.55, H - 0.54, -D / 2 + 1.35); g.add(cord);
 
-  const lampLight = new THREE.PointLight(0xffb063, 5.0, 6.5, 2.0);
+  const lampLight = new THREE.PointLight(0xffb063, 5.0, 3.4, 2.2);
   lampLight.position.set(-0.55, H - 1.16, -D / 2 + 1.35);
   g.add(lampLight);
 
@@ -633,7 +633,7 @@ function makeShop(T, seed = 3) {
   sheen.material.opacity = 0.22;
   g.add(sheen);
 
-  const windowFill = new THREE.PointLight(0x7fa4c8, 1.7, 4.2, 2.0);
+  const windowFill = new THREE.PointLight(0x6f9ecb, 4.6, 5.2, 2.0);
   windowFill.position.set(-1.5, 2.0, -D / 2 + 0.55);
   g.add(windowFill);
   const _q = new URLSearchParams(location.search);
@@ -1351,7 +1351,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
         const sp = st.children[i];
         const u = ((t * 0.42 + sp.userData.ph) % 1);
         sp.position.y = sp.userData.y0 + u * 0.30;
-        sp.material.opacity = 0.20 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+        sp.material.opacity = 0.13 * Math.sin(Math.PI * Math.min(1, u * 1.15));
         sp.scale.setScalar(sp.userData.s0 * (0.85 + u * 1.9));
       }
     }

@@ -32,11 +32,11 @@ export const SHOTS = {
        props: ['bench', 'glass', 'steam'],
        autoframe: false, fit: 0.9 },
 
-  2: { light: 'shopdusk', fov: 32, dur: 6.0, pull: 0.85, aperture: 0.0016, maxblur: 0.013, headLift: -0.55,
-       cam: { from: P(0.95, -0.28, 1.10), to: P(0.84, -0.24, 1.08), look: P(-2.0, 0.06, 1.40) },
+  2: { light: 'shopdusk', fov: 33, dur: 6.0, pull: 0.85, aperture: 0.0017, maxblur: 0.014, headLift: -0.45,
+       cam: { from: P(1.28, -0.60, 1.44), to: P(1.20, -0.56, 1.42), look: P(-2.0, 0.02, 1.40) },
        props: ['steam', 'kettle', 'glass'],
        cast: [{ who: 'babu', at: P2(BABU), yaw: FACE_OUT - 14, look: 1,
-                act: { poseTo: { shoulderFwd: 52, elbowFwd: 44, chest: 7, neck: 5 }, over: 2.2, delay: 0.4 } }] },
+                act: { poseTo: { shoulderFwd: 16, elbowFwd: 10, chest: 4, neck: 4 }, over: 2.6, delay: 0.4 } }] },
 
   3: { light: 'day', fov: 32, dur: 11.5, pull: 0.75, fit: 0.5, rise: 0.3,
        cam: { from: P(5.3, 0.5, 1.74), to: P(4.9, 0.35, 1.70), look: P(-1.0, 0.0, 1.26) },

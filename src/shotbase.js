@@ -94,11 +94,11 @@ export const LIGHT = {
   // shopdusk: the tea shop at dusk in the rain. One warm bulb is the key and the only warm thing
   // in the frame; everything away from it falls into cool shadow. Exposure is held down so a white
   // shirt keeps its folds instead of blowing to paper.
-  shopdusk: { fog: { color: '#3c4650', density: 0.013 }, hemi: 0.22,
+  shopdusk: { fog: { color: '#3c4650', density: 0.013 }, hemi: 0.10,
            grassColor: 0x4a4434, groundColor: 0x38332b,
            sun: { pos: [-58, 24, -22], color: '#9db3cc', intensity: 0.50 },
-           fill: 0.12, rainRim: 1.20,
-           lampIntensity: 3.0, lampLight: 9.0, exposure: 0.95 },
+           fill: 0.20, rainRim: 2.10,
+           lampIntensity: 2.4, lampLight: 9.0, exposure: 0.94 },
   // night: the film's register is a figure rimmed against the rain, not a lit face. The frontal fill
   // goes down, the cool edge goes up, and the warm lamps behind carry the silhouette.
   night: { fog: { color: '#38424c', density: 0.0155 }, hemi: 0.58,
@@ -141,6 +141,10 @@ export async function initShot() {
   const camera = new THREE.PerspectiveCamera(S.fov || 34, W / H, 0.05, +(Q.get('far') || 240));
 
   const L = LIGHT[S.light || (window.__toon ? 'toon' : 'day')] || LIGHT.day;
+  // a shot that names a filmic preset (dusk, night, shopdusk) keeps its own materials and its own sky:
+  // the toon repaint below was overriding the wood, the roof and the palms with flat cartoon colours
+  // on every frame, which is most of why the set read as a test scene whatever the lights did
+  const FILMIC = !!(S.light && S.light !== 'toon' && S.light !== 'day');
   // Quality knobs that cost nothing visible: MSAA on the composer target, shadow map size,
   // particle counts. Frame rate is bought here, never in resolution or the fog and light.
   const MSAA = parseInt(Q.get('msaa') || '0', 10);
@@ -166,7 +170,7 @@ export async function initShot() {
   // ---- cartoon surfaces: the sets were built for a textured, gritty look. In the cartoon register
   // the same geometry keeps its shape but loses its maps and takes a flat, saturated colour, so the
   // shop reads as clean painted wood, the roof as terracotta, the palms as flat green.
-  if (window.__toon) {
+  if (window.__toon && !FILMIC) {
     // the sky dome and its image-based light were built for the night look: repaint the dome flat
     // daylight blue and lean the ambient on the hemisphere and sun instead
     scene.traverse((o) => {
@@ -193,10 +197,9 @@ export async function initShot() {
     scene.environmentIntensity = 0.35;
     // the environment is an even fill that no light switch can touch: for the dusk and night presets it
     // has to come almost all the way down or the room stays flat however the lamps are set
-    if (S.light && S.light !== 'toon' && S.light !== 'day') scene.environmentIntensity = +(Q.get('envint') ?? 0.06);
     if (scene.background && scene.background.isTexture) scene.background = new THREE.Color('#9fd8f4');
   }
-  if (window.__toon) {
+  if (window.__toon && !FILMIC) {
     // PBR surfaces, not flat paint: keep every colour, roughness and normal map, and only tune the
     // grade of the colour so the set reads saturated and clean rather than grey and washed out.
     const TINT = new Map([
@@ -596,7 +599,12 @@ export async function initShot() {
   if (POST === 'full') composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new GradePass();
-  if (window.__toon) { grade.material.uniforms.uVig.value = 0.12; grade.material.uniforms.uGrain.value = 0.006; }
+  if (FILMIC) scene.environmentIntensity = +(Q.get('envint') ?? 0.06);
+  if (window.__toon && !FILMIC) { grade.material.uniforms.uVig.value = 0.12; grade.material.uniforms.uGrain.value = 0.006; }
+  if (FILMIC) {
+    grade.material.uniforms.uVig.value = +(Q.get('vig') ?? 0.58);
+    grade.material.uniforms.uGrain.value = +(Q.get('grain') ?? 0.045);
+  }
   grade.renderToScreen = true;
   composer.addPass(grade);
 
