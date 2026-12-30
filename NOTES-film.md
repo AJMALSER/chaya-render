@@ -956,3 +956,23 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
 - 13:50 The cancels cleared the queue but took my run with them (52707438315 = cancelled). Fresh run pushed:
   run 52710786774 on commit 6aeb355 (same render code as 1ef96f6, only notes/scripts above it). Queue is now clear.
   Use ./fetch_new.sh 52710786774 to pull clips as they land (incremental, only from that run).
+
+## 14:02 — ARM RIG FIXED (the mannequin read)
+Three real bugs in src/cast3d.js pose(), all found with probe_arms.js / probe_arms2.js (numeric probes of hand
+world positions, committed):
+1. The character's axes were derived from root.quaternion, but the RPM root carries a Z-up->Y-up conversion, so
+   "forward" and "side" were 90 degrees off: a hand meant to reach forward swung out sideways instead.
+   Now up/side/forward come from bone positions (head-hips, UpperArm.L-UpperArm.R, cross product).
+2. THREE.Object3D.rotateOnWorldAxis premultiplies, which is only a world-axis rotation when the parent is
+   unrotated; on a rotated parent it rotates about the axis in the PARENT's frame. Replaced with rotW(), which
+   converts the world axis into the parent's frame and premultiplies by hand.
+3. pose() runs every frame and every arm rotation is relative, so the arms wound further round each frame: by
+   mid-shot the hands were at the character's face. The rig's rest quaternions are now captured once (ch.__restQ)
+   and restored at the start of every pose() call.
+Also: both arms now bend forward with the SAME sign (the old mirrored sign sent one hand forward and the other
+back), and the shot-data angles are scaled (shoulder 0.55, elbow 0.30) because they had been hand-tuned against
+the broken axis and now over-bend.
+Verified: out/fix5_2 (Babu close, arms down), out/fix5_3 (wide, two cast), out/fix5_3late (t=10.5, no
+accumulation), out/fix5_27 (two-shot John + old man). Committed 37accba.
+NEXT: verify framing on all 35 shots with the new arms (autoframe may shift), then cancel run 52710786774 (it
+renders the pre-fix code) and push a fresh trigger.
