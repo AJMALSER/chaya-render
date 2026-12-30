@@ -27,8 +27,9 @@ const P2 = (st, side = 0) => P(st[0], st[1] + side, st[2]);
 export const SHOTS = {
   // ------------------------------------------------------------ scene 1: rain and tea
   1: { light: 'night', fov: 28, dur: 4.5, aperture: 0.0011, maxblur: 0.014,
-       cam: { from: P(3.35, -2.35, 0.86), to: P(3.15, -2.25, 0.83), look: P(1.5, -1.15, 0.52) },
-       props: ['bench', 'glass'],
+       cam: { from: P(3.45, -1.80, 1.58), to: P(3.30, -1.72, 1.56), look: P(1.55, -1.22, 0.64) },
+       propPos: { glass: P(1.55, -1.25, 0.615), steam: P(1.55, -1.25, 0.67) },
+       props: ['bench', 'glass', 'steam'],
        autoframe: false, fit: 0.9 },
 
   2: { light: 'day', fov: 30, dur: 6.0, aperture: 0.0007, maxblur: 0.009,

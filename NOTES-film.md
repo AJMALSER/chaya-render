@@ -888,3 +888,6 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
   shot by moving the camera (preferred) or the set piece. Do not delete a shot.
 - Parent ruled 13:03: no queue escalation; the stale runs drain in ~35-40 min and that time is for this pass.
   Do not raise the queue with the user. Next message to main is the film.
+- 13:06 Shot 1 fixed: the bench was filling the lens. Camera now P(3.45,-1.80,1.58) looking at the bench
+  P(1.55,-1.22,0.64), glass and steam placed on the bench (they used to sit under the shelf, invisible).
+  Verified: out/k1c/still.png, a glass of tea on the wet bench with the plank wall behind. Plain but legible.
