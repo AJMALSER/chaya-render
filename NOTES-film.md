@@ -800,3 +800,12 @@ Next run: check whether headMesh.material is an array (I map it, but the clone m
 on the next skin update), set map = null and needsUpdate, and if that fails add the shell as a
 plain Mesh with skinIndex/skinWeight copied and material passed in the constructor.
 Frames: out/rpm4 (shell too low, covers eyes), out/rpm5 (hairline good, cream).
+
+## 12:32 hair shell still cream - debug next
+Tried both a clone and a fresh SkinnedMesh bound to the head's skeleton with a dark material and
+map = null. The cap still renders cream, so the visible cap may be the head's own scalp and the
+shell either absent or coincident. Next run, debug in one shot rather than guessing:
+in cast40 after adding the shell, set window.__hairDbg = { found: !!headMesh, tris: g.index ? g.index.count/3 : -1,
+color: hairMat.color.getHexString(), visible: hairMesh.visible, pos: hairMesh.position.toArray(),
+parent: hairMesh.parent && hairMesh.parent.name }; and read it from the page the way probe_run.js
+reads window.__probe. That answers absent vs skin-coloured in one render.

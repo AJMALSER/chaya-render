@@ -61,11 +61,22 @@ export function dress(ch, look) {
         g.setIndex(keep);
       }
       const hairMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#241a12'), roughness: 1.0, metalness: 0, envMapIntensity: 0, side: THREE.DoubleSide });
-      const hairMesh = headMesh.clone();
-      hairMesh.geometry = g;
-      hairMesh.material = Array.isArray(headMesh.material) ? headMesh.material.map(() => hairMat) : hairMat;
-      hairMesh.material.needsUpdate = true;
+      // a fresh SkinnedMesh bound to the same skeleton: cloning a skinned mesh keeps the
+      // original material alive and the shell came out skin-coloured
+      const hairMesh = headMesh.isSkinnedMesh
+        ? new THREE.SkinnedMesh(g, hairMat)
+        : new THREE.Mesh(g, hairMat);
+      if (headMesh.isSkinnedMesh) {
+        hairMesh.bindMode = headMesh.bindMode;
+        hairMesh.bind(headMesh.skeleton, headMesh.bindMatrix);
+      }
+      hairMesh.position.copy(headMesh.position);
+      hairMesh.quaternion.copy(headMesh.quaternion);
+      hairMesh.scale.copy(headMesh.scale);
+      hairMesh.frustumCulled = false;
       hairMesh.castShadow = false;
+      hairMesh.material.map = null;
+      hairMesh.material.needsUpdate = true;
       headMesh.parent.add(hairMesh);
     }
   }
