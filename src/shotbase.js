@@ -87,10 +87,10 @@ export const LIGHT = {
   // shop, so the open front is the only way in and it throws one hard shape across the floor; the
   // hemisphere fill comes down so the inside sits two stops under the street and the far wall falls
   // off into its own shadow. The bulb is off in daylight.
-  day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 0.95,
+  day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 1.55,
            grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
-           sun: { pos: [24.7, 18, 6.0], color: '#ffe6c8', intensity: 4.2 },
-           lampIntensity: 0.10, lampLight: 0.12, exposure: 1.06 },
+           sun: { pos: [24.7, 18, 6.0], color: '#ffe6c8', intensity: 4.6 },
+           lampIntensity: 0.10, lampLight: 0.12, exposure: 1.12 },
   late:  { fog: { color: '#a39aa0', density: 0.0125 }, hemi: 0.9,
            grassColor: 0xa8873f, groundColor: 0x8a6f4a,
            sun: { pos: [-78, 13, -22], color: '#ffb877', intensity: 2.5 },
@@ -165,15 +165,6 @@ export async function initShot() {
   };
   renderer.toneMappingExposure = S.exposure ?? L.exposure;
 
-  // the day preset keeps the real materials, so it needs the sky set to daylight by hand
-  if (S.light === 'day') {
-    scene.traverse((o) => {
-      const u = o.material && o.material.uniforms;
-      if (u && u.uTop) { u.uTop.value.set('#4a9fd8'); u.uMid.value.set('#9cd2f2'); u.uHorizon.value.set('#e2f1fa'); u.uGlow.value.set('#ffffff'); }
-    });
-    scene.background = new THREE.Color('#a8d8f0');
-  }
-
   await ensureMalayalamFont();   // every glyph on screen depends on this having finished
   const T = buildTextures();
   await loadRealTextures(T);
@@ -182,6 +173,34 @@ export async function initShot() {
     fill: L.fill, rainRim: L.rainRim,
     grassColor: L.grassColor, groundColor: L.groundColor, ...QL,
   });
+  // the day preset keeps the real materials, so it needs the sky set to daylight by hand. This has to
+  // run after the world is built: before it, there is no sky dome in the scene to repaint.
+  if (S.light === 'day') {
+    scene.traverse((o) => {
+      const u = o.material && o.material.uniforms;
+      if (u && u.uTop) { u.uTop.value.set('#4a9fd8'); u.uMid.value.set('#9cd2f2'); u.uHorizon.value.set('#e2f1fa'); u.uGlow.value.set('#ffffff'); }
+    });
+    scene.background = new THREE.Color('#a8d8f0');
+    // the fill the toon branch used to hand the day preset does not exist on this path, and the sky
+    // dome's own image light was built for the night: give the day scene its own ambient level
+    scene.environmentIntensity = 0.38;
+    // and a real key standing out on the veranda, aimed through the open front. The sun is too high
+    // to come in under a 4.85 m overhang, so the shape of light on the floor is made by this one.
+    {
+      const sp = world.shop.position, yaw = world.shop.rotation.y;
+      const fx = Math.sin(yaw), fz = Math.cos(yaw);
+      const key = new THREE.SpotLight(0xfff3de, 70, 18, 0.60, 0.30, 1.5);
+      key.position.set(sp.x + fx * 4.6, 2.55, sp.z + fz * 4.6);
+      key.target.position.set(sp.x - fx * 1.2, 0.10, sp.z - fz * 1.2);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.bias = -0.0016;
+      key.shadow.camera.near = 0.5; key.shadow.camera.far = 20;
+      scene.add(key, key.target);
+      window.__dayKey = key;
+    }
+  }
+
 
   // ---- cartoon surfaces: the sets were built for a textured, gritty look. In the cartoon register
   // the same geometry keeps its shape but loses its maps and takes a flat, saturated colour, so the
@@ -213,7 +232,7 @@ export async function initShot() {
     // the image-based fill is the same on every surface and no lamp can out-shout it, so in daylight
     // it is what flattened the inside of the shop to one value. Day keeps a little of it for the
     // street and very little inside.
-    scene.environmentIntensity = (S.light === 'day') ? 0.10 : 0.35;
+    scene.environmentIntensity = (S.light === 'day') ? 0.30 : 0.35;
     // the environment is an even fill that no light switch can touch: for the dusk and night presets it
     // has to come almost all the way down or the room stays flat however the lamps are set
     if (scene.background && scene.background.isTexture) scene.background = new THREE.Color('#9fd8f4');
@@ -777,6 +796,25 @@ export async function initShot() {
   renderer.shadowMap.needsUpdate = true;
   composer.render(0.016);
   window.__ready = true;
+  // diagnostic: which meshes sit between the lens and the subject. Used to find the panel that was
+  // filling the lower right of shot 3 without guessing at geometry.
+  window.__near = () => {
+    const out = [];
+    const c = camera.position.clone();
+    const dir = new THREE.Vector3(); camera.getWorldDirection(dir);
+    scene.traverse((o) => {
+      if (!o.isMesh || !o.visible || !o.geometry) return;
+      const b = new THREE.Box3().setFromObject(o);
+      const d = b.distanceToPoint(c);
+      if (d > 3.2) return;
+      const ctr = b.getCenter(new THREE.Vector3());
+      const to = ctr.clone().sub(c);
+      const along = to.dot(dir);
+      if (along < 0.05) return;
+      out.push({ name: o.name || o.type, d: +d.toFixed(2), along: +along.toFixed(2), size: b.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)) });
+    });
+    return out.sort((a, b) => a.d - b.d).slice(0, 25);
+  };
   window.__renderFrame = (t) => {
     update(t);
     if (Q.get('noenv') === '1') { scene.environment = null; }

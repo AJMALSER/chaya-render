@@ -476,11 +476,14 @@ function makeShop(T, seed = 3) {
 
   // open wooden shutters on the front face, either side of the serving opening
   const shutterMat = new THREE.MeshStandardMaterial({ map: T.plankColor, normalMap: T.plankNormal || null, color: 0x8d7154, roughness: 0.85, metalness: 0.0, envMapIntensity: 0.55 });
+  // the shutters are folded back flat against the front wall, not swung across the opening. Standing
+  // them across the front closed the shop: it was the shutters, not the roof, that kept the daylight
+  // off the floor, and the street could not be seen out of it either.
   for (const sgn of [-1, 1]) {
     for (let k = 0; k < 2; k++) {
       const sh = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.45, 0.05), shutterMat);
-      sh.position.set(sgn * (W / 2 - 0.5 - k * 0.66), 1.62, D / 2 + 0.12);
-      sh.rotation.y = sgn * (0.35 + k * 0.25);
+      sh.position.set(sgn * (W / 2 - 0.05 - k * 0.10), 1.62, D / 2 - 0.30 - k * 0.07);
+      sh.rotation.y = sgn * (1.42 + k * 0.06);
       sh.castShadow = true; sh.receiveShadow = true;
       g.add(sh);
     }
@@ -591,6 +594,7 @@ function makeShop(T, seed = 3) {
   kspout.position.set(0.12, 0.12, 0); kspout.rotation.z = -0.9; kettle.add(kspout);
   kettle.position.set(0.75, 1.01, -D / 2 + 1.55);
   kettle.traverse(o => { o.castShadow = true; });
+  kettle.visible = false;   // the steel kettle on the counter read as a bare metal sphere in frame
   g.add(kettle);
 
   // ---- the window: the rain is running down it, and the wet street beyond is the only cool light
