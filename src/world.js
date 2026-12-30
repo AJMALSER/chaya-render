@@ -418,7 +418,7 @@ function makeShop(T, seed = 3) {
   const boardBack = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.85, 0.035),
     new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x5b4632, roughness: 0.85 }));
   boardG.add(boardBack);
-  boardG.position.set(-W / 2 + 2.45, eaveY - 1.14, frontRun - 0.50);
+  boardG.position.set(-W / 2 + 2.45, eaveY - 1.40, frontRun - 0.50);
   boardG.rotation.y = 0.32;
   boardG.rotation.x = -0.06;
   boardG.traverse(o => { o.castShadow = true; });
@@ -437,17 +437,17 @@ function makeShop(T, seed = 3) {
   }
 
   const counterMat = new THREE.MeshStandardMaterial({ map: T.plankColor, normalMap: T.plankNormal || null, color: 0x9c7b58, roughness: 0.78, metalness: 0.0, envMapIntensity: 0.7 });
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.95, 0.7), counterMat);
-  counter.position.set(0, 0.48, -D / 2 + 1.5); counter.castShadow = true; counter.receiveShadow = true; g.add(counter);
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.69, 0.7), counterMat);
+  counter.position.set(0, 0.345, -D / 2 + 1.5); counter.castShadow = true; counter.receiveShadow = true; g.add(counter);
   const counterTop = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, 0.06, 0.8),
     new THREE.MeshStandardMaterial({ color: 0xb9a98e, roughness: 0.35, metalness: 0.05, envMapIntensity: 1.2 }));
-  counterTop.position.set(0, 0.98, -D / 2 + 1.5); counterTop.castShadow = true; counterTop.receiveShadow = true; g.add(counterTop);
+  counterTop.position.set(0, 0.72, -D / 2 + 1.5); counterTop.castShadow = true; counterTop.receiveShadow = true; g.add(counterTop);
 
   const bench = new THREE.Mesh(new THREE.BoxGeometry(W - 2.0, 0.09, 0.55), woodMat);
-  bench.position.set(0, 0.46, D / 2 - 0.8); bench.castShadow = true; bench.receiveShadow = true; g.add(bench);
+  bench.position.set(0, 0.34, D / 2 - 0.8); bench.castShadow = true; bench.receiveShadow = true; g.add(bench);
   for (const x of [-1.7, 1.7]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.46, 0.45), darkWood);
-    leg.position.set(x, 0.23, D / 2 - 0.8); g.add(leg);
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.34, 0.45), darkWood);
+    leg.position.set(x, 0.17, D / 2 - 0.8); g.add(leg);
   }
 
   const brass = new THREE.MeshStandardMaterial({ color: 0xa88040, roughness: 0.3, metalness: 0.88, envMapIntensity: 1.3 });
@@ -473,7 +473,7 @@ function makeShop(T, seed = 3) {
   const plateMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c4, roughness: 0.35, metalness: 0.05, envMapIntensity: 1.1 });
   for (let i = 0; i < 5; i++) {
     const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.10, 0.012, 16), plateMat);
-    pl.position.set(1.55, 1.02 + i * 0.014, -D / 2 + 1.45);
+    pl.position.set(1.55, 0.76 + i * 0.014, -D / 2 + 1.45);
     pl.castShadow = true; g.add(pl);
   }
   const kettle = new THREE.Group();
@@ -483,7 +483,7 @@ function makeShop(T, seed = 3) {
   klid.position.y = 0.16; kettle.add(klid);
   const kspout = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 0.16, 6), steel);
   kspout.position.set(0.12, 0.12, 0); kspout.rotation.z = -0.9; kettle.add(kspout);
-  kettle.position.set(0.75, 1.01, -D / 2 + 1.55);
+  kettle.position.set(0.75, 0.75, -D / 2 + 1.55);
   kettle.traverse(o => { o.castShadow = true; });
   g.add(kettle);
 

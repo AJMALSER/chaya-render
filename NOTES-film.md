@@ -1122,3 +1122,13 @@ round so the sign shows; (4) then tell main ready-to-push and wait for his cance
 - BIG ONE: the set's counter top is ~1.05 m and the chibi's shoulders sit at 0.52 H (~0.84 m), so anyone
   behind the counter shows only a head. Either lower the counter + its props by ~0.30 m or make the cast
   ~1.45x taller. Reported to main for the call.
+
+## 17:30 set lowered to the cast (main's option 1)
+- counter body 0.95->0.69 tall at y 0.345, top slab 0.98->0.72, plates 1.02->0.76, kettle 1.01->0.75,
+  price board eaveY-1.14 -> eaveY-1.40, bench seat 0.46->0.34 with legs 0.46->0.34 tall.
+- shot prop positions moved with it: glass 0.615->0.355, steam 0.67->0.41, coin 0.665->0.405.
+- door and shutter sills checked against a 1.6 m chibi: both clear.
+- batch_frames.js renders a list of shots into /downloads/set/NN.png (5 shots per ~100 s call).
+- all 28 cast shots rendered at the new scale and sent to main.
+- faults for the camera pass: posts down the middle of 23/24/26, packet over 12, black-box jeep in 18,
+  board edge across 32.

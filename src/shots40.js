@@ -28,7 +28,7 @@ export const SHOTS = {
   // ------------------------------------------------------------ scene 1: rain and tea
   1: { light: 'night', fov: 28, dur: 4.5, aperture: 0.0011, maxblur: 0.014,
        cam: { from: P(3.45, -1.80, 1.58), to: P(3.30, -1.72, 1.56), look: P(1.55, -1.22, 0.64) },
-       propPos: { glass: P(1.55, -1.25, 0.615), steam: P(1.55, -1.25, 0.67) },
+       propPos: { glass: P(1.55, -1.25, 0.355), steam: P(1.55, -1.25, 0.41) },
        props: ['bench', 'glass', 'steam'],
        autoframe: false, fit: 0.9 },
 
@@ -60,7 +60,7 @@ export const SHOTS = {
 
   5: { light: 'day', fov: 28, dur: 3.5, aperture: 0.0013, maxblur: 0.015,
        cam: { from: P(2.32, -1.02, 0.92), to: P(2.30, -1.00, 0.915), look: P(1.55, -1.25, 0.65) },
-       propPos: { glass: P(1.55, -1.25, 0.615), steam: P(1.55, -1.25, 0.67) },
+       propPos: { glass: P(1.55, -1.25, 0.355), steam: P(1.55, -1.25, 0.41) },
        props: ['glass', 'steam', 'bench'] },
 
   6: { light: 'day', fov: 34, dur: 4.0, propPos: { car: [CAR[0], YARD, CAR[2]] },
@@ -117,7 +117,7 @@ export const SHOTS = {
 
   14: { light: 'day', fov: 30, dur: 4.5, aperture: 0.0015, maxblur: 0.017,
         cam: { from: P(1.16, -1.02, 0.74), to: P(1.14, -1.00, 0.735), look: P(1.45, -1.18, 0.66) },
-        propPos: { coin: P(1.45, -1.18, 0.665) },
+        propPos: { coin: P(1.45, -1.18, 0.405) },
         props: ['coin'] },
 
   // ------------------------------------------------------------ scene 5: Kunhappu
