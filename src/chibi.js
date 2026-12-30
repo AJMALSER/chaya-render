@@ -263,6 +263,16 @@ export function buildChibi(spec = {}) {
         legs.L.pivot.rotation.x = 0;
         legs.R.pivot.rotation.x = 0;
       }
+      // a hand that has to reach the face: the tea glass, the cup, the bite. The arm is short, so the
+      // shoulder turns and the body leans a little; the hand ends up beside the mouth, not in the air.
+      const sip = Math.max(0, Math.min(1, opts.sip || 0));
+      if (sip > 0) {
+        const a = arms[opts.sipSide === 'L' ? 'L' : 'R'];
+        const sgn = opts.sipSide === 'L' ? 1 : -1;
+        a.pivot.rotation.x = a.pivot.rotation.x * (1 - sip) - 2.30 * sip;
+        a.pivot.rotation.z = a.pivot.rotation.z * (1 - sip) + sgn * 0.34 * sip;
+        headG.rotation.x = headG.rotation.x * (1 - sip) + 0.16 * sip;
+      }
       const bob = walking ? Math.abs(Math.sin(ph)) * H * 0.018 : Math.sin(t * 1.5) * H * 0.006;
       root.position.y = (opts.baseY || 0) + bob;
       headG.rotation.z = Math.sin(t * 0.9) * 0.03;

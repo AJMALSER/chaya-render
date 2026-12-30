@@ -257,6 +257,7 @@ export async function initShot() {
   // of the lens, keeping the side it was already leaning to. A shot that is explicitly about someone
   // turning away sets noFace.
   const camMid = camFrom.clone().lerp(camTo, 0.5);
+  window.__camMid = camMid.toArray().map((v) => +v.toFixed(2));
   const faceCam = (deg, pos) => {
     if (!window.__toon || S.noFace) return deg;
     const toCam = Math.atan2(camMid.x - pos.x, camMid.z - pos.z);
@@ -292,6 +293,7 @@ export async function initShot() {
   // ---- the lens does not stand inside the props. A small object within arm's length of the camera
   // fills a third of the frame with a flat slab (a snack packet did exactly that in shot 12), so any
   // small prop that close is switched off for this shot. Large set pieces are left alone.
+  if (S.hidePackets) scene.traverse((o) => { if (o.userData && o.userData.hangPacket) o.visible = false; });
   if (window.__toon) {
     const camNear = camMid;
     scene.traverse((o) => {
@@ -299,11 +301,15 @@ export async function initShot() {
       if (!o.geometry) return;
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const bs = o.geometry.boundingSphere;
-      if (!bs || bs.radius > 0.8) return;
+      if (!bs || bs.radius > 1.2) return;
       let p = o; while (p) { if (p.userData && p.userData.castRoot) return; p = p.parent; }
       const c = o.getWorldPosition(new THREE.Vector3());
-      const d = c.distanceTo(camNear);
-      if (d - bs.radius < 0.9) o.visible = false;
+      // the lens moves during the shot, so test against the whole camera path, not one point on it
+      const seg = camTo.clone().sub(camFrom);
+      const len2 = Math.max(1e-6, seg.lengthSq());
+      const u = Math.max(0, Math.min(1, c.clone().sub(camFrom).dot(seg) / len2));
+      const d = c.distanceTo(camFrom.clone().addScaledVector(seg, u));
+      if (d - bs.radius < 1.1) { o.visible = false; window.__culled = (window.__culled || 0) + 1; }
     });
   }
 
@@ -317,15 +323,23 @@ export async function initShot() {
     const right = new THREE.Vector3(-dirR.z, 0, dirR.x);
     for (const ch of cast) {
       const headAt = () => ch.root.position.clone().add(new THREE.Vector3(0, (ch.height || 1.55) * 0.78, 0));
+      // three rays per head, because a thin post can cross a face without covering its centre
       const clear = () => {
         const h = headAt();
-        ray.set(camMid, h.clone().sub(camMid).normalize());
-        const hits = ray.intersectObjects(scene.children, true);
-        const op = (m) => (m && m.opacity != null ? m.opacity : 1);
-        const first = hits.find((x) => x.object.visible && x.object.material && op(x.object.material) > 0.85);
-        if (!first) return true;
-        let o = first.object; while (o) { if (o === ch.root) return true; o = o.parent; }
-        return false;
+        const r = (ch.height || 1.55) * 0.225 * 1.12 * 0.62;
+        const side = new THREE.Vector3(-(camMid.z - h.z), 0, camMid.x - h.x).normalize();
+        for (const off of [0, r, -r]) {
+          const t = h.clone().addScaledVector(side, off);
+          ray.set(camMid, t.sub(camMid).normalize());
+          const hits = ray.intersectObjects(scene.children, true);
+          const op = (m) => (m && m.opacity != null ? m.opacity : 1);
+          const first = hits.find((x) => x.object.visible && x.object.material && op(x.object.material) > 0.85);
+          if (!first) continue;
+          let o = first.object, mine = false;
+          while (o) { if (o === ch.root) { mine = true; break; } o = o.parent; }
+          if (!mine) return false;
+        }
+        return true;
       };
       if (clear()) continue;
       for (const d of [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75, 2.1, -2.1]) {
@@ -627,7 +641,12 @@ export async function initShot() {
         const uu = (t - A.delay) / Math.max(0.01, A.over);
         walking = uu > 0 && uu < 1;
       }
-      ch.__chibiAnim.update(t, { walk: walking, baseY: ch.__groundY || 0 });
+      let sip = 0;
+      if (S.sip && ch.__who === S.sip.who) {
+        const uu = Math.max(0, Math.min(1, (t - S.sip.from) / Math.max(0.01, S.sip.to - S.sip.from)));
+        sip = uu * uu * (3 - 2 * uu);
+      }
+      ch.__chibiAnim.update(t, { walk: walking, baseY: ch.__groundY || 0, sip, sipSide: S.sip && S.sip.side });
       for (const b of blobShadows) {
         if (b.ch !== ch) continue;
         b.m.position.set(ch.root.position.x, (ch.root.position.y || 0) + 0.015, ch.root.position.z);
@@ -646,6 +665,25 @@ export async function initShot() {
         // close faster than it opens, so the jaw does not hang between syllables
         ch.__open = target > (ch.__open || 0) ? target : (ch.__open || 0) * 0.55 + target * 0.45;
         if (ch.__mouth) ch.__mouth(Math.min(1, (ch.__open || 0) * 1.15));
+      }
+    }
+    // the glass travels with the hand: it is set down on the counter until the sip starts
+    if (S.sip && props.glass) {
+      const ch = cast.find((c) => c.__who === S.sip.who);
+      const anim = ch && ch.__chibiAnim;
+      if (anim && anim.arms) {
+        const uu = Math.max(0, Math.min(1, (t - S.sip.from) / Math.max(0.01, S.sip.to - S.sip.from)));
+        const e2 = uu * uu * (3 - 2 * uu);
+        const hand = anim.arms[S.sip.side === 'L' ? 'L' : 'R'].hand;
+        hand.updateWorldMatrix(true, false);
+        const hv = hand.getWorldPosition(new THREE.Vector3());
+        if (!props.glass.userData.home) props.glass.userData.home = props.glass.position.clone();
+        const home = props.glass.userData.home;
+        props.glass.position.set(
+          home.x + (hv.x - home.x) * e2,
+          home.y + (hv.y + 0.055 - home.y) * e2,
+          home.z + (hv.z + 0.02 - home.z) * e2);
+        props.glass.visible = true;
       }
     }
     if (S.tick) S.tick(t, { scene, camera, cast, props, world, THREE });

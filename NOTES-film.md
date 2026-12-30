@@ -1132,3 +1132,19 @@ round so the sign shows; (4) then tell main ready-to-push and wait for his cance
 - all 28 cast shots rendered at the new scale and sent to main.
 - faults for the camera pass: posts down the middle of 23/24/26, packet over 12, black-box jeep in 18,
   board edge across 32.
+
+## 17:45 the character rebuild (reference proportions)
+He rejected the chibi look ("character look wrong"). The reference is small-headed, full-bodied
+stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
+- Head 22.5% of height, 1.6 m tall. Neck, shoulders, elbows, wrists, fingers, knees, shoes.
+- Face: almond eyes (white ~quarter of face width) set in sockets with a lid line, brows on the
+  brow ridge as tapered segments, nose with a bridge and tip, small lips that meet, moustache in
+  strands, jaw + cheekbones + chin in the head geometry, matte clumped hair with a hairline.
+- Costume: cream shirt, white mundu with a gold kasavu border (Kerala tea shop owner of the
+  period; cream trousers read as a white uniform).
+- char.html + char_views.js render the three approval views at 1080x1920.
+- Counter lowering reverted: counter top 0.98 m, bench 0.60 m, board eaveY-1.14, samovar/plates/
+  kettle raised 0.26, counter prop heights in shots40 raised 0.26.
+- Shot 12: hanging snack packets hidden by a shot flag (hidePackets) after the near-prop cull
+  could not clear them; the glass now rides the hand through a chibi/human `sip` pose.
+- Waiting on approval of Babu before the rest of the cast moves onto this rig.

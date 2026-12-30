@@ -28,17 +28,17 @@ export const SHOTS = {
   // ------------------------------------------------------------ scene 1: rain and tea
   1: { light: 'night', fov: 28, dur: 4.5, aperture: 0.0011, maxblur: 0.014,
        cam: { from: P(3.45, -1.80, 1.58), to: P(3.30, -1.72, 1.56), look: P(1.55, -1.22, 0.64) },
-       propPos: { glass: P(1.55, -1.25, 0.355), steam: P(1.55, -1.25, 0.41) },
+       propPos: { glass: P(1.55, -1.25, 0.615), steam: P(1.55, -1.25, 0.67) },
        props: ['bench', 'glass', 'steam'],
        autoframe: false, fit: 0.9 },
 
-  2: { light: 'day', fov: 30, dur: 6.0, aperture: 0.0007, maxblur: 0.009,
+  2: { light: 'day', fov: 30, dur: 6.0, pull: 0.85, aperture: 0.0007, maxblur: 0.009,
        cam: { from: P(2.6, -0.7, 1.62), to: P(2.3, -0.5, 1.55), look: P(-1.2, -0.1, 1.15) },
        props: ['steam', 'kettle', 'glass'],
        cast: [{ who: 'babu', at: P2(BABU), yaw: FACE_OUT - 14, look: 1,
                 act: { poseTo: { shoulderFwd: 52, elbowFwd: 44, chest: 7, neck: 5 }, over: 2.2, delay: 0.4 } }] },
 
-  3: { light: 'day', fov: 32, dur: 11.5, fit: 0.5, rise: 0.3,
+  3: { light: 'day', fov: 32, dur: 11.5, pull: 0.75, fit: 0.5, rise: 0.3,
        cam: { from: P(5.3, 0.5, 1.74), to: P(4.9, 0.35, 1.70), look: P(-1.0, 0.0, 1.26) },
        cast: [
          { who: 'soman', at: P2(CTR, -0.85), yaw: FACE_IN + 10, talk: 1, look: 1,
@@ -48,7 +48,7 @@ export const SHOTS = {
        ],
        props: ['glass', 'kettle'] },
 
-  4: { light: 'day', fov: 32, dur: 15.5,
+  4: { light: 'day', fov: 32, dur: 15.5, pull: 0.55,
        cam: { from: P(3.6, 1.35, 1.52), to: P(3.3, 1.2, 1.48), look: P(9.0, 2.0, 1.15) },
        cast: [
          { who: 'dasan', at: P2(CTR, 0.8), yaw: FACE_OUT + 58, look: 1 },
@@ -60,7 +60,7 @@ export const SHOTS = {
 
   5: { light: 'day', fov: 28, dur: 3.5, aperture: 0.0013, maxblur: 0.015,
        cam: { from: P(2.32, -1.02, 0.92), to: P(2.30, -1.00, 0.915), look: P(1.55, -1.25, 0.65) },
-       propPos: { glass: P(1.55, -1.25, 0.355), steam: P(1.55, -1.25, 0.41) },
+       propPos: { glass: P(1.55, -1.25, 0.615), steam: P(1.55, -1.25, 0.67) },
        props: ['glass', 'steam', 'bench'] },
 
   6: { light: 'day', fov: 34, dur: 4.0, propPos: { car: [CAR[0], YARD, CAR[2]] },
@@ -72,7 +72,7 @@ export const SHOTS = {
        cam: { from: [CAR[0] - 0.45, 1.32, CAR[2] + 0.50], to: [CAR[0] - 0.42, 1.31, CAR[2] + 0.36], look: [SHOP.x + 0.4, 1.10, -14.8] },
        props: ['car'] },
 
-  8: { light: 'day', fov: 32, dur: 9.0,
+  8: { light: 'day', fov: 32, dur: 9.0, pull: 0.7,
        cam: { from: P(3.5, -0.2, 1.60), to: P(3.2, -0.35, 1.56), look: P(-1.0, -0.4, 1.20) },
        cast: [
          { who: 'soman', at: P2(CTR, -0.9), yaw: FACE_OUT + 4, talk: 1, look: 1, act: { yawFrom: FACE_OUT + 4, yawTo: FACE_OUT + 42, over: 2.6, delay: 0.6 } },
@@ -86,7 +86,7 @@ export const SHOTS = {
        cast: [{ who: 'philip', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN - 6, look: 1 }],
        props: ['umbrella'] },
 
-  10: { light: 'day', fov: 31, dur: 15.5,
+  10: { light: 'day', fov: 31, dur: 15.5, pull: 0.65,
         cam: { from: P(3.6, 0.35, 1.56), to: P(3.25, 0.25, 1.52), look: P(-1.1, 0.05, 1.20) },
         cast: [
           { who: 'philip', at: P2(CTR, 0.1), yaw: FACE_IN, talk: 1, look: 1,
@@ -96,7 +96,7 @@ export const SHOTS = {
         ],
         props: ['glass', 'kettle'] },
 
-  11: { light: 'day', fov: 29, dur: 15.0,
+  11: { light: 'day', fov: 29, dur: 15.0, pull: 0.65,
         cam: { from: P(2.9, -0.55, 1.50), to: P(2.7, -0.45, 1.48), look: P(-1.0, -0.25, 1.20) },
         cast: [
           { who: 'philip', at: P2(CTR, 0.15), yaw: FACE_IN, talk: 1, look: 1 },
@@ -109,7 +109,8 @@ export const SHOTS = {
         cam: { from: P(1.6, 0.55, 1.45), to: P(1.45, 0.45, 1.42), look: P(-0.35, 0.25, 1.30) },
         cast: [{ who: 'philip', at: P2(CTR, 0.25), yaw: FACE_IN - 18, look: 1,
                  act: { poseTo: { shoulderFwd: 56, elbowFwd: 46, chest: 5 }, over: 1.6, delay: 0.4 } }],
-        props: ['glass'] },
+        props: ['glass'], hidePackets: true,
+        sip: { who: 'philip', from: 0.8, to: 2.4, side: 'R' } },
 
   13: { light: 'day', fov: 30, dur: 6.0, aperture: 0.0012, maxblur: 0.014, propPos: { car: [CAR[0], YARD, CAR[2]] },
         cam: { from: [CAR[0] - 0.50, 1.30, CAR[2] + 0.45], to: [CAR[0] - 0.46, 1.29, CAR[2] + 0.30], look: [SHOP.x + 0.6, 1.15, -14.6] },
@@ -117,7 +118,7 @@ export const SHOTS = {
 
   14: { light: 'day', fov: 30, dur: 4.5, aperture: 0.0015, maxblur: 0.017,
         cam: { from: P(1.16, -1.02, 0.74), to: P(1.14, -1.00, 0.735), look: P(1.45, -1.18, 0.66) },
-        propPos: { coin: P(1.45, -1.18, 0.405) },
+        propPos: { coin: P(1.45, -1.18, 0.665) },
         props: ['coin'] },
 
   // ------------------------------------------------------------ scene 5: Kunhappu
@@ -127,7 +128,7 @@ export const SHOTS = {
                  act: { poseTo: { shoulderFwd: 40, elbowFwd: 26, chest: 22, hipsPitch: 8 }, over: 2.0, delay: 0.5 } }],
         props: ['sack'] },
 
-  16: { light: 'day', fov: 30, dur: 13.0,
+  16: { light: 'day', fov: 30, dur: 13.0, pull: 0.7,
         cam: { from: P(3.8, 1.25, 1.50), to: P(3.5, 1.15, 1.46), look: P(0.2, 0.9, 1.25) },
         cast: [
           { who: 'babu', at: P(0.4, 0.2, IN), yaw: FACE_IN - 38, talk: 1, look: 1,
@@ -140,7 +141,7 @@ export const SHOTS = {
         props: ['car'] },
 
   // ------------------------------------------------------------ scene 6: the jeep
-  18: { light: 'day', fov: 34, dur: 5.0, propPos: { jeep: [ROADX(-19) - 2.0, YARD, -19.3] },
+  18: { light: 'day', fov: 34, dur: 5.0, pull: 0.8, propPos: { jeep: [ROADX(-19) - 2.0, YARD, -19.3] },
         cam: { from: [ROADX(-24) - 3.0, 1.05, -24], to: [ROADX(-24) - 2.7, 1.0, -23.4], look: [ROADX(-19) + 0.3, 0.85, -19] },
         cast: [
           { who: 'suni', at: [ROADX(-19) - 0.5, YARD, -19], yaw: 176, look: 1 },
@@ -149,7 +150,7 @@ export const SHOTS = {
         props: ['jeep'],
         tick: (t, c) => { const j = c.props.jeep; if (j) { j.position.set(ROADX(-19) - 2.0, YARD, -19.3); j.rotation.y = 0.04; } } },
 
-  19: { light: 'day', fov: 32, dur: 24.5,
+  19: { light: 'day', fov: 32, dur: 24.5, pull: 0.7,
         cam: { from: P(5.4, 2.1, 1.60), to: P(5.0, 1.95, 1.56), look: P(0.4, 0.7, 1.25) },
         cast: [
           { who: 'suni', at: P(3.1, 1.95, YARD), yaw: FACE_IN - 12, talk: 1, look: 1, act: { from: [P(3.1, 1.95)[0], P(3.1, 1.95)[2]], to: [P(2.35, 1.7)[0], P(2.35, 1.7)[2]], over: 3.4, delay: 1.0 } },
@@ -159,7 +160,7 @@ export const SHOTS = {
         ],
         props: ['sack'] },
 
-  20: { light: 'day', fov: 30, dur: 8.0,
+  20: { light: 'day', fov: 30, dur: 8.0, pull: 0.65,
         cam: { from: P(3.4, 0.85, 1.52), to: P(3.2, 0.75, 1.48), look: P(0.6, 0.35, 1.22) },
         cast: [
           { who: 'babu', at: P(0.85, 0.55, YARD), yaw: FACE_IN - 18, talk: 1, look: 1, act: { from: [P(0.85, 0.55)[0], P(0.85, 0.55)[2]], to: [P(1.45, 0.95)[0], P(1.45, 0.95)[2]], over: 2.2, delay: 0.5 } },
@@ -178,7 +179,7 @@ export const SHOTS = {
                  act: { from: [P(3.4, -0.55)[0], P(3.4, -0.55)[2]], to: [P(2.0, -0.55)[0], P(2.0, -0.55)[2]], over: 4.2, delay: 0.3, poseTo: { shoulderFwd: 40, elbowFwd: 34 } } }],
         props: ['glass'] },
 
-  23: { light: 'late', fov: 31, dur: 12.0,
+  23: { light: 'late', fov: 31, dur: 12.0, pull: 0.65,
         cam: { from: P(4.8, 2.3, 1.52), to: P(4.5, 2.1, 1.48), look: P(1.0, 0.8, 1.25) },
         cast: [
           { who: 'mani', at: P(2.7, 2.0, YARD), yaw: FACE_OUT + 38, talk: 1, look: 1, act: { yawFrom: FACE_OUT + 38, yawTo: FACE_OUT - 26, over: 2.4, delay: 0.8 } },
@@ -186,7 +187,7 @@ export const SHOTS = {
           { who: 'john', at: P(2.2, 0.25, YARD), yaw: FACE_IN, look: 1 },
         ] },
 
-  24: { light: 'late', fov: 27, dur: 4.0, aperture: 0.0010, maxblur: 0.012,
+  24: { light: 'late', fov: 27, dur: 4.0, pull: 0.65, aperture: 0.0010, maxblur: 0.012,
         cam: { from: P(3.0, 1.6, 1.2), to: P(2.85, 1.5, 1.18), look: P(1.9, 1.0, 1.0) },
         cast: [
           { who: 'john', at: P(2.15, 0.9, YARD), yaw: FACE_IN - 22, look: 1,
@@ -204,7 +205,7 @@ export const SHOTS = {
         ],
         props: ['phone'] },
 
-  26: { light: 'late', fov: 25, dur: 4.0, aperture: 0.0010, maxblur: 0.012,
+  26: { light: 'late', fov: 25, dur: 4.0, pull: 0.65, aperture: 0.0010, maxblur: 0.012,
         cam: { from: P(2.8, 1.5, 1.25), to: P(2.7, 1.4, 1.22), look: P(1.6, 1.0, 1.05) },
         cast: [
           { who: 'suni', at: P(2.4, 1.65, YARD), yaw: FACE_OUT + 22, talk: 1, look: 1, act: { poseTo: { shoulderFwd: 50, elbowFwd: 40 }, over: 1.4, delay: 0.3 } },
@@ -212,7 +213,7 @@ export const SHOTS = {
         ] },
 
   // ------------------------------------------------------------ scene 8: the envelope
-  27: { light: 'late', fov: 28, dur: 3.5,
+  27: { light: 'late', fov: 28, dur: 3.5, pull: 0.85,
         cam: { from: P(3.2, 1.05, 1.4), to: P(3.1, 1.0, 1.38), look: P(1.7, 0.65, 1.15) },
         cast: [
           { who: 'john', at: P(2.1, 0.65, YARD), yaw: FACE_IN - 28, look: 1,
@@ -227,14 +228,14 @@ export const SHOTS = {
         cast: [{ who: 'kunhappu', at: P(1.9, 1.35, YARD), yaw: FACE_IN + 8, look: 1 }] },
 
   // flashback: the same shop, the same rain, 25 years earlier, in daylight
-  29: { light: 'day', fov: 31, dur: 16.5,
+  29: { light: 'day', fov: 31, dur: 16.5, pull: 0.6,
         cam: { from: P(3.6, 0.3, 1.48), to: P(3.3, 0.2, 1.44), look: P(0.2, -0.2, 1.2) },
         cast: [
           { who: 'kunhappu', at: P(1.4, 1.0, IN), yaw: FACE_IN + 22, talk: 1, look: 1, act: { poseTo: { shoulderFwd: 48, elbowFwd: 36, chest: 8 }, over: 2.6, delay: 2.0 } },
           { who: 'babu_young', at: P(-1.4, 0.15, IN), yaw: FACE_OUT, look: 1, act: { poseTo: { shoulderFwd: 44, elbowFwd: 40, chest: 10, hipsPitch: 6 }, over: 2.4, delay: 3.2 } },
         ] },
 
-  30: { light: 'day', fov: 25, dur: 7.0, aperture: 0.0010, maxblur: 0.012,
+  30: { light: 'day', fov: 25, dur: 7.0, pull: 0.8, aperture: 0.0010, maxblur: 0.012,
         cam: { from: P(2.4, 1.45, 1.15), to: P(2.3, 1.4, 1.12), look: P(1.5, 1.0, 1.0) },
         cast: [
           { who: 'kunhappu', at: P(1.4, 1.1, IN), yaw: FACE_IN + 12, talk: 1, look: 1 },
@@ -246,13 +247,13 @@ export const SHOTS = {
         cast: [{ who: 'kunhappu', at: P(1.9, 1.35, YARD), yaw: FACE_IN + 4, talk: 1, look: 1 }] },
 
   // ------------------------------------------------------------ scene 9: the ledger
-  32: { light: 'late', fov: 24, dur: 4.0, aperture: 0.0011, maxblur: 0.013,
+  32: { light: 'late', fov: 24, dur: 4.0, pull: 0.9, aperture: 0.0011, maxblur: 0.013,
         cam: { from: P(2.55, -1.05, 1.05), to: P(2.45, -1.0, 1.02), look: P(1.7, -1.3, 0.55) },
         props: ['bench', 'ledger', 'coin'],
         cast: [{ who: 'babu', at: P(1.5, -0.55, 0.14), yaw: FACE_OUT + 6, look: 1,
                  act: { poseTo: { shoulderFwd: 42, elbowFwd: 46, chest: 6 }, over: 1.6, delay: 0.5 } }] },
 
-  33: { light: 'late', fov: 26, dur: 9.5,
+  33: { light: 'late', fov: 26, dur: 9.5, pull: 0.65,
         cam: { from: P(2.9, 0.4, 1.35), to: P(2.75, 0.35, 1.32), look: P(1.2, 0.35, 1.1) },
         cast: [
           { who: 'babu', at: P(1.0, 0.3, YARD), yaw: FACE_OUT + 8, talk: 1, look: 1, act: { poseTo: { shoulderFwd: 46, elbowFwd: 52, chest: 8, headPitch: 12 }, over: 2.0, delay: 1.0 } },
@@ -260,7 +261,7 @@ export const SHOTS = {
         ],
         props: ['ledger'] },
 
-  34: { light: 'late', fov: 28, dur: 11.5, propPos: { car: [CAR[0], YARD, CAR[2]] },
+  34: { light: 'late', fov: 28, dur: 11.5, pull: 0.7, propPos: { car: [CAR[0], YARD, CAR[2]] },
         cam: { from: [CAR[0] + 2.1, 1.5, CAR[2] + 2.5], to: [CAR[0] + 1.9, 1.45, CAR[2] + 2.3], look: [CAR[0] + 1.15, 1.25, CAR[2] + 1.6] },
         cast: [
           { who: 'john', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 148, look: 1, act: { poseTo: { shoulderFwdL: 64, elbowFwdL: 24, chest: -3 }, over: 2.0, delay: 0.8 } },

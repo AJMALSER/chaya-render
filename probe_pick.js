@@ -18,8 +18,12 @@ const out=await page.evaluate(({px,py})=>{
   const hits=rc.intersectObjects(S.scene.children,true).slice(0,4);
   const name=(o)=>{const a=[];let c=o;while(c&&a.length<5){a.push((c.name||c.type)+(c.userData&&c.userData.prop?'['+c.userData.prop+']':''));c=c.parent;}return a.join('<');};
   return hits.map(h=>{const m=h.object.material;const mm=Array.isArray(m)?m[0]:m;
+    const g=h.object.geometry; if(g&&!g.boundingSphere) g.computeBoundingSphere();
+    const bs=g&&g.boundingSphere; const wp=h.object.getWorldPosition(new T.Vector3());
     return {dist:+h.distance.toFixed(2),obj:name(h.object),mat:mm&&mm.type,color:mm&&mm.color&&mm.color.getHexString(),
-      map:!!(mm&&mm.map),emissive:mm&&mm.emissive&&mm.emissive.getHexString(),ei:mm&&mm.emissiveIntensity,transp:mm&&mm.transparent};});
+      geo:g&&g.type,bsr:bs?+bs.radius.toFixed(2):null,wp:[+wp.x.toFixed(2),+wp.y.toFixed(2),+wp.z.toFixed(2)],
+      cam:[+S.camera.position.x.toFixed(2),+S.camera.position.y.toFixed(2),+S.camera.position.z.toFixed(2)],
+      map:!!(mm&&mm.map),transp:mm&&mm.transparent,opacity:mm&&mm.opacity};});
 },{px:PX,py:PY});
 console.log(JSON.stringify(out,null,1));
 await browser.close();srv.close();});

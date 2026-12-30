@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<title>character</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#c{display:block;width:1080px;height:1920px}</style>
+<script type="importmap">
+{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { buildHuman } from '/src/human.js';
+
+const Q = new URLSearchParams(location.search);
+const VIEW = Q.get('view') || 'front';
+const WHO = Q.get('who') || 'babu';
+const W = 1080, H = 1920;
+
+const SPEC = {
+  babu: { height: 1.60, build: 1.04, skin: '#b9784f', shirt: '#efe4cd', cloth: '#f2ecdb', border: '#c19a3c', mundu: true, hair: '#221710', hairStyle: 'short', moustache: true },
+  boy: { height: 1.58, build: 0.94, skin: '#c98b57', shirt: '#e2793a', trousers: '#3f5b8a', hair: '#1a1209', hairStyle: 'short', curly: true, shoe: '#2a2a2e' },
+  old: { height: 1.60, build: 1.02, skin: '#9c6240', shirt: '#d8c79a', trousers: '#6b4a33', hair: '#2a2018', hairStyle: 'short', moustache: true, shoe: '#2c2119' },
+};
+
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe9f7');
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.05, 60);
+
+// daylight, the same register as the film: bright sky bounce, a warm key from the front left,
+// a cool fill from the right, and a soft contact shadow on the floor
+scene.add(new THREE.HemisphereLight(0xdff0ff, 0xb9a98d, 1.55));
+const key = new THREE.DirectionalLight(0xfff3e0, 2.5);
+key.position.set(2.6, 4.2, 3.4);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.camera.left = -2.2; key.shadow.camera.right = 2.2;
+key.shadow.camera.top = 2.6; key.shadow.camera.bottom = -0.4;
+key.shadow.bias = -0.0008;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xcfe4ff, 0.9);
+fill.position.set(-3.2, 2.0, 1.6);
+scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 0.7);
+rim.position.set(-0.6, 2.4, -3.0);
+scene.add(rim);
+
+// floor: a soft disc that only shows the contact shadow
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: '#e8eef2', roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = 0;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const ch = buildHuman(SPEC[WHO] || SPEC.babu);
+scene.add(ch.root);
+ch.root.rotation.y = 0;
+
+function frame() {
+  const Ht = ch.height;
+  if (VIEW === 'front') {
+    camera.fov = 26;
+    camera.position.set(0, Ht * 0.52, 4.5);
+    camera.lookAt(0, Ht * 0.52, 0);
+  } else if (VIEW === 'q') {
+    camera.fov = 26;
+    camera.position.set(Ht * 1.55, Ht * 0.55, Ht * 2.35);
+    camera.lookAt(0, Ht * 0.52, 0);
+  } else if (VIEW === 'face') {
+    camera.fov = 24;
+    camera.position.set(Ht * 0.04, ch.headY - 0.005, 1.32);
+    camera.lookAt(0, ch.headY - 0.015, 0);
+  } else if (VIEW === 'qface') {
+    camera.fov = 24;
+    camera.position.set(Ht * 0.52, ch.headY + 0.02, 1.18);
+    camera.lookAt(0, ch.headY - 0.01, 0);
+  }
+  camera.updateProjectionMatrix();
+}
+
+window.__ready = false;
+window.__errors = [];
+frame();
+// a small idle so the pose is a person standing, not a T-pose: the default rest already has
+// the arms at the sides; this just settles the breathing phase
+ch.update(0.4, {});
+ch.face.mouth(0);
+renderer.render(scene, camera);
+window.__renderFrame = (mouth) => {
+  ch.update(0.4, {});
+  ch.face.mouth(mouth == null ? 0 : mouth);
+  renderer.render(scene, camera);
+  return true;
+};
+window.__ready = true;
+</script>
+</body>
+</html>
