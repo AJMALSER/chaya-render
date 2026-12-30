@@ -1,5 +1,8 @@
 name: render
 on:
+  push:
+    branches: [main]
+    paths: ['.render-trigger']
   workflow_dispatch:
 jobs:
   shot:
