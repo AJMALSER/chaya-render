@@ -1148,3 +1148,17 @@ stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
 - Shot 12: hanging snack packets hidden by a shot flag (hidePackets) after the near-prop cull
   could not clear them; the glass now rides the hand through a chibi/human `sip` pose.
 - Waiting on approval of Babu before the rest of the cast moves onto this rig.
+
+## 17:53 - RPM dressing, what was actually wrong
+- The "torn garment" was never the pose: re-indexing `Wolf3D_Outfit_Top` (stripSmallIslands) silently
+  corrupts its skin weights, so the cloth flies off the body. The garment is never re-indexed now.
+- The avatar loads with its arms already at its sides (hands at the hips). Do not pose it: the rest
+  pose is the neutral standing pose. `aim()` rotations are only needed for the gesture frame.
+- `Wolf3D_Headwear` is the hat AND the long hair, one mesh; hiding it is the only clean way to lose
+  the hat, and then hair has to be added (`addHair`).
+- `Wolf3D_Body` is only hands, feet and a sliver of neck: the torso comes from the outfit mesh, so the
+  outfit cannot be hidden without leaving a hole between head and mundu.
+- Remaining defect: the outfit's sleeve region skins to bones that put it above the head (two cream
+  sheets). Next: cut that region out by skin weight and build sleeve tubes on the arm bones.
+- Harness: `rpm_babu.html?view=front|q|face|gesture|waist`, `node rpm_views.js /downloads/char front,q`.
+  `?bare=1` hides garment meshes, `?nostrip=1` skips the island strip, `?raw=1` skips hat and sleeves.
