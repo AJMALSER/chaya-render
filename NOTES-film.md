@@ -1290,3 +1290,13 @@ Run: EXTRA="&model=/models/rpm_m6.glb&hide=Wolf3D_Outfit_Bottom" TAG=_f3 node fi
 Result: cv_*_f3.png. Reads right in all four views.
 Remaining: the garment's ribbed cuffs show as a thin band at the wrist (visible at close-up, not at
 film distance); mundu could use a touch of taper at the hem; hands are his own and hang naturally.
+
+## 19:36 - shoes fixed the safe way, four views final
+Ankle-length hem: filmchar measures the actual top of the footwear mesh, sets window.__hemY, and
+rpmdress hangs the mundu hem H*0.006 above it. No triangle clipping on the shoes at all.
+Short sleeve = drop the garment triangles whose dominant skin bone is ForeArm/Hand. Weights survive;
+the cut edge is slightly ragged at the shoulder, reads as a rolled short sleeve.
+Kasavu band H*0.046 tall. Front fold lifted H*0.016.
+Gesture pose: RightArm rot.z -0.78, ForeArm rot.z -0.30, camera 2.5/cy+0.40/3.9.
+Run: EXTRA="&model=/models/rpm_m6.glb&hide=Wolf3D_Outfit_Bottom&shortsleeve=1[&pose=serve]" TAG=_f8 node film_views.js /downloads/char front,q,face,gesture
+NOTE: filmchar.html got a duplicated LOOK/addMundu block from a bad patch at 19:30 (SyntaxError, page never signalled ready); deduped at 19:34. Watch for that if patching again.

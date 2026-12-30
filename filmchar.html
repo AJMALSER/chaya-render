@@ -46,6 +46,13 @@ try {
     if (bones.RightArm) bones.RightArm.rotation.x += 0.42;
     if (bones.LeftForeArm) bones.LeftForeArm.rotation.x += 0.16;
     if (bones.RightForeArm) bones.RightForeArm.rotation.x += 0.16;
+    // gesture pose: the right arm comes forward and up, as if holding out a glass of tea
+    if (Q.get('pose') === 'serve') {
+      if (bones.RightArm) { bones.RightArm.rotation.z -= 0.78; bones.RightArm.rotation.x -= 0.05; }
+      if (bones.RightForeArm) bones.RightForeArm.rotation.z -= 0.30;
+      if (bones.RightHand) bones.RightHand.rotation.x -= 0.20;
+      if (bones.Spine2) bones.Spine2.rotation.y += 0.10;
+    }
     root.updateMatrixWorld(true);
   }
   // the avatar's own body mesh has its bare legs mirrored above the head; drop the leg triangles
@@ -72,6 +79,42 @@ try {
       window.__legCut = idx.length - keep.length;
     }
   }
+
+  // short sleeves: drop the garment's forearm and hand triangles, leave the upper sleeve
+  if (Q.get('shortsleeve') === '1') {
+    root.traverse((o) => {
+      if (o.name !== 'Wolf3D_Outfit_Top') return;
+      const g = o.geometry, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight || g.attributes.skinWeights;
+      if (!g.index || !sk) return;
+      const cutBones = new Set();
+      o.skeleton.bones.forEach((bn, i) => { if (/^(Left|Right)(ForeArm|Hand|HandIndex1)$/.test(bn.name || '')) cutBones.add(i); });
+      const idx = g.index.array, keep = [];
+      for (let i = 0; i < idx.length; i += 3) {
+        let drop = false;
+        for (let k = 0; k < 3; k++) {
+          const v = idx[i + k]; let best = -1, bw = 0;
+          for (let j = 0; j < 4; j++) { const w = sw.getComponent(v, j); if (w > bw) { bw = w; best = sk.getComponent(v, j); } }
+          if (cutBones.has(best)) { drop = true; break; }
+        }
+        if (!drop) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+      }
+      g.setIndex(new THREE.Uint32BufferAttribute(keep, 1));
+      g.computeVertexNormals();
+      window.__sleeveCut = idx.length - keep.length;
+    });
+  }
+  // ankle length: measure the shoe tops first, then hang the mundu hem just above them
+  let box0 = new THREE.Box3().setFromObject(root);
+  let H0 = box0.max.y - box0.min.y;
+  let shoeTop = box0.min.y + H0 * 0.055;
+  root.traverse((o) => {
+    if (o.name !== 'Wolf3D_Outfit_Footwear') return;
+    const p = o.geometry && o.geometry.attributes.position; if (!p) return;
+    const m = o.matrixWorld; let mx = -1e9;
+    for (let v = 0; v < p.count; v++) mx = Math.max(mx, m.elements[1]*p.getX(v) + m.elements[5]*p.getY(v) + m.elements[9]*p.getZ(v) + m.elements[13]);
+    if (mx > shoeTop) shoeTop = mx;
+  });
+  window.__hemY = shoeTop + H0 * 0.006;
   const LOOK = { cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#3a2a1e' };
   addMundu(root, LOOK);
   root.updateMatrixWorld(true);
@@ -85,7 +128,7 @@ try {
   root.traverse((o) => { if (/^(Head|mixamorigHead)$/i.test(o.name || '')) headY = o.getWorldPosition(new THREE.Vector3()).y; });
   if (VIEW === 'front') { camera.position.set(0, cy, 4.6); camera.lookAt(0, cy - 0.02, 0); }
   else if (VIEW === 'q') { camera.position.set(2.4, cy + 0.08, 3.9); camera.lookAt(0, cy - 0.02, 0); }
-  else if (VIEW === 'gesture') { camera.position.set(1.9, cy + 0.55, 2.9); camera.lookAt(0, cy + 0.28, 0); }
+  else if (VIEW === 'gesture') { camera.position.set(2.5, cy + 0.40, 3.9); camera.lookAt(0, cy + 0.22, 0); }
   else if (VIEW === 'face') { camera.position.set(0.10, headY + 0.02, 1.35); camera.lookAt(0, headY - 0.01, 0); }
   camera.updateProjectionMatrix();
   const names = [];

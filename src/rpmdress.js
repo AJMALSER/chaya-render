@@ -107,7 +107,7 @@ export function addMundu(root, look = {}) {
   const cloth = flat(look.cloth || '#f2ecdb', 0.9);
   const border = flat(look.border || '#c19a3c', 0.7);
   const top = hipY + H * 0.020;
-  const hem = box.min.y + H * 0.030;               // the feet and the lower shin stay visible
+  const hem = (typeof window !== 'undefined' && window.__hemY) ? window.__hemY : box.min.y + H * 0.030;               // the feet and the lower shin stay visible
   const len = Math.max(0.2, top - hem);
   const g = new THREE.Group();
   g.name = 'mundu';
@@ -120,9 +120,9 @@ export function addMundu(root, look = {}) {
   g.add(wrap);
 
   // the kasavu border at the hem
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.1035, H * 0.1040, H * 0.026, 40, 1, true), border);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.1035, H * 0.1040, H * 0.046, 40, 1, true), border);
   band.scale.set(1, 1, 0.78);
-  band.position.y = -len + H * 0.015;
+  band.position.y = -len + H * 0.025;
   g.add(band);
 
   // the fold: the front panel and its pleats are curved shells on the wrap, not flat plates
@@ -135,10 +135,10 @@ export function addMundu(root, look = {}) {
     return m;
   };
   const FRONT = Math.PI / 2;
-  seg(H * 0.098, H * 0.103, FRONT - 0.36, 0.72, 0.008);
+  seg(H * 0.098, H * 0.103, FRONT - 0.36, 0.72, 0.016);
   for (let i = 0; i < 4; i++) {
     const off = -0.20 + i * 0.135;
-    seg(H * 0.098, H * 0.103, FRONT + off, 0.070, 0.013);
+    seg(H * 0.098, H * 0.103, FRONT + off, 0.075, 0.024);
   }
 
   // the tuck at the waist
