@@ -108,7 +108,7 @@ function rollSleeves(mesh, bones, keep = 0.45) {
   return idx.length - out.length;
 }
 
-const LOOK = { skin: '#8d5a37', hair: '#1c120c', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: false };
+const LOOK = { skinRGB: [1.16, 1.13, 0.81], armSkin: '#a06f42', hair: '#1c120c', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true };
 
 try {
   const ch = await loadCharacter('/models/readyplayer.me.glb');
@@ -142,23 +142,58 @@ try {
     for (let i = 0; i < pos.count; i++) { ymax = Math.max(ymax, pos.getY(i)); xmax = Math.max(xmax, Math.abs(pos.getX(i))); }
     window.__geo = { ymax: +ymax.toFixed(3), xmax: +xmax.toFixed(3), n: pos.count, tris: idx.length / 3 };
   }
+  if (Q.get('islands') === '1' && meshes.Wolf3D_Headwear) {
+    const g = meshes.Wolf3D_Headwear.geometry, pos = g.attributes.position, idx = g.index.array;
+    const par = new Int32Array(pos.count); for (let i = 0; i < pos.count; i++) par[i] = i;
+    const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+    for (let i = 0; i < idx.length; i += 3) { const a = find(idx[i]), b = find(idx[i + 1]), c = find(idx[i + 2]); par[b] = a; par[c] = a; }
+    const isl = new Map();
+    for (let i = 0; i < pos.count; i++) { const r = find(i); const o = isl.get(r) || { n: 0, x0: 9, x1: -9, y0: 9, y1: -9, z0: 9, z1: -9 }; o.n++; o.x0 = Math.min(o.x0, pos.getX(i)); o.x1 = Math.max(o.x1, pos.getX(i)); o.y0 = Math.min(o.y0, pos.getY(i)); o.y1 = Math.max(o.y1, pos.getY(i)); o.z0 = Math.min(o.z0, pos.getZ(i)); o.z1 = Math.max(o.z1, pos.getZ(i)); isl.set(r, o); }
+    window.__isl = [...isl.values()].sort((a, b) => b.n - a.n).map((o) => [o.n, +o.x0.toFixed(2), +o.x1.toFixed(2), +o.y0.toFixed(2), +o.y1.toFixed(2), +o.z0.toFixed(2), +o.z1.toFixed(2)]);
+  }
+  if (Q.get('names') === '1') {
+    const out = [];
+    ch.root.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) out.push({ n: o.name, v: o.geometry.attributes.position.count, vis: o.visible, sk: !!o.isSkinnedMesh }); });
+    window.__names = out;
+    const bs = [];
+    if (meshes.Wolf3D_Outfit_Top) for (const b of meshes.Wolf3D_Outfit_Top.skeleton.bones) {
+      const s = b.getWorldScale(new THREE.Vector3()), w = b.getWorldPosition(new THREE.Vector3());
+      if (/Arm|Shoulder|Hand|Spine|Chest|Hips|Neck|Head/.test(b.name)) bs.push(b.name + ' s=' + s.toArray().map((x) => +x.toFixed(3)).join(',') + ' p=' + w.toArray().map((x) => +x.toFixed(2)).join(','));
+    }
+    window.__bsc = bs;
+  }
+  if (Q.get('axistest') === '1') {
+    const la = bones.LeftArm, hand = bones.LeftHand;
+    const base = la.quaternion.clone();
+    const out = [];
+    for (const ax of ['x', 'y', 'z']) for (const sgn of [1, -1]) {
+      la.quaternion.copy(base);
+      la.rotation[ax] += sgn * 0.9;
+      ch.root.updateMatrixWorld(true);
+      const h = hand.getWorldPosition(new THREE.Vector3());
+      out.push(ax + (sgn > 0 ? '+' : '-') + ' hand y=' + h.y.toFixed(3) + ' x=' + h.x.toFixed(3));
+    }
+    la.quaternion.copy(base);
+    ch.root.updateMatrixWorld(true);
+    window.__axistest = out;
+  }
   const HIDE = (Q.get('hide') || '').split(',').filter(Boolean);
   for (const n of HIDE) if (meshes[n]) meshes[n].visible = false;
   const BARE = Q.get('bare') === '1';
   if (BARE) { for (const n of ['Wolf3D_Outfit_Top','Wolf3D_Outfit_Bottom','Wolf3D_Headwear']) if (meshes[n]) meshes[n].visible = false; }
-  // arms down from the A-pose before the clothes are fitted, so the sleeves land with them
+  // arms down from the A-pose before the clothes are fitted: local X drops the arm to the side
   {
-    const Z = new THREE.Vector3(0, 0, 1);
+    const AX = Q.get('armx') !== null ? parseFloat(Q.get('armx')) : 0.45;
     const la = bones.LeftArm, ra = bones.RightArm;
-    const A = Q.get('arm') !== null ? parseFloat(Q.get('arm')) : 0;
-    const all = [];
-    ch.root.traverse((o) => { if (o.isBone && /^(Left|Right)Arm$/.test(o.name || '')) all.push(o); });
-    ch.root.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) for (const b of o.skeleton.bones) if (/^(Left|Right)Arm$/.test(b.name || '') && !all.includes(b)) all.push(b); });
-    for (const b of all) b.rotateOnWorldAxis(Z, /^Left/.test(b.name) ? A : -A);
-    window.__posedBones = all.length;
+    const lf = bones.LeftForeArm, rf = bones.RightForeArm;
+    if (la) la.rotation.x += AX;
+    if (ra) ra.rotation.x += AX;
+    if (lf) lf.rotation.x += 0.18;
+    if (rf) rf.rotation.x += 0.18;
     ch.root.updateMatrixWorld(true);
+    window.__hands = ['LeftHand', 'RightHand'].map((n) => { const b = bones[n]; return b ? b.getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(2)) : null; });
   }
-  dressRpm(ch.root, LOOK, { noStrip: Q.get('nostrip') === '1' });
+  dressRpm(ch.root, LOOK, { noStrip: Q.get('nostrip') === '1', noCut: Q.get('nocut') === '1', newBody: Q.get('newbody') !== '0', ownHair: Q.get('hair') === 'own' });
   if (meshes['Wolf3D_Outfit_Top'] && !RAW) window.__sleeveTris = rollSleeves(meshes['Wolf3D_Outfit_Top'], bones, 0.42);
   addMundu(ch.root, LOOK);
 
@@ -191,7 +226,7 @@ try {
   else if (VIEW === 'gesture') { camera.position.set(1.9, cy + 0.55, 2.9); camera.lookAt(0, cy + 0.28, 0); }
   else if (VIEW === 'waist') { camera.position.set(0.2, cy + 0.35, 2.6); camera.lookAt(0, cy + 0.25, 0); }
   camera.updateProjectionMatrix();
-  window.__h = { Ht, headY, cy, v: 11, posed: window.__posedBones, sl: window.__sleeveDbg, cut: window.__cut, b3: window.__bones3, geo: window.__geo, arms: window.__arms, hat: window.__hatTris };
+  window.__h = { Ht, headY, cy, v: 16, ownHair: window.__ownHair, isl: window.__isl, body: window.__body, names: window.__names, bsc: window.__bsc, b3: window.__bones3, geo: window.__geo, hands: window.__hands, axis: window.__axistest, posed: window.__posedBones, sl: window.__sleeveDbg, cut: window.__cut, b3: window.__bones3, geo: window.__geo, arms: window.__arms, hat: window.__hatTris };
 
   renderer.render(scene, camera);
   window.__renderFrame = () => { renderer.render(scene, camera); return true; };

@@ -1,0 +1,221 @@
+// Babu's body, built on the Ready Player Me skeleton.
+//
+// The avatar's clothing mesh is the jacket, the sleeves and the hands in one piece, and its
+// sleeves are bound to the wrong bones, so it shears when the arms move. This keeps only the
+// hands from that mesh and builds a plain cream shirt with short sleeves, plus the bare arm
+// skin, on the bones themselves so it follows the skeleton in animation.
+import * as THREE from 'three';
+
+const flat = (c, rough = 0.85) => new THREE.MeshStandardMaterial({
+  color: new THREE.Color(c), roughness: rough, metalness: 0.0, envMapIntensity: 0.25,
+});
+
+function segMesh(bone, fromWorld, toWorld, rTop, rBot, mat, seg = 16) {
+  const a = bone.worldToLocal(fromWorld.clone());
+  const b = bone.worldToLocal(toWorld.clone());
+  const dir = b.clone().sub(a);
+  const len = dir.length();
+  if (len < 1e-4) return null;
+  dir.normalize();
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, len, seg, 1, false), mat);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+  m.position.copy(a).addScaledVector(dir, len / 2);
+  m.castShadow = true;
+  bone.add(m);
+  return m;
+}
+
+function attachWorld(root, mesh, bone) {
+  mesh.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(bone.matrixWorld).invert();
+  const m = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
+  m.decompose(mesh.position, mesh.quaternion, mesh.scale);
+  bone.add(mesh);
+}
+
+// a tube through a list of rings: [{y, rx, rz, cx?, cz?}], closed with a top cap ring
+function shell(rings, seg = 26, capTop = true, capBottom = false) {
+  const pos = [], idx = [];
+  for (const r of rings) {
+    for (let i = 0; i < seg; i++) {
+      const a = (i / seg) * Math.PI * 2;
+      pos.push((r.cx || 0) + Math.cos(a) * r.rx, r.y, (r.cz || 0) + Math.sin(a) * r.rz);
+    }
+  }
+  for (let k = 0; k < rings.length - 1; k++) {
+    for (let i = 0; i < seg; i++) {
+      const a = k * seg + i, b = k * seg + (i + 1) % seg;
+      const c = (k + 1) * seg + i, d = (k + 1) * seg + (i + 1) % seg;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+// keep only the hand triangles of the clothing mesh, coloured as skin
+function keepHands(mesh, mat) {
+  const g = mesh.geometry;
+  if (!g || !g.index) return 0;
+  const sk = g.attributes.skinIndex, sw = g.attributes.skinWeight || g.attributes.skinWeights;
+  if (!sk || !sw || !mesh.skeleton) return 0;
+  const handBones = new Set();
+  mesh.skeleton.bones.forEach((b, i) => { if (/Hand/.test(b.name || '')) handBones.add(i); });
+  const isHand = new Uint8Array(sk.count);
+  for (let i = 0; i < sk.count; i++) {
+    let w = 0;
+    for (let k = 0; k < 4; k++) if (handBones.has(sk.getComponent(i, k))) w += sw.getComponent(i, k);
+    isHand[i] = w > 0.35 ? 1 : 0;
+  }
+  const idx = g.index.array, out = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b = idx[i + 1], c = idx[i + 2];
+    if (isHand[a] && isHand[b] && isHand[c]) out.push(a, b, c);
+  }
+  if (!out.length) return 0;
+  g.setIndex(new THREE.Uint32BufferAttribute(out, 1));
+  g.computeVertexNormals();
+  mesh.material = mat;
+  mesh.frustumCulled = false;
+  return out.length / 3;
+}
+
+// the avatar's own hair island, recoloured; the hat is the islands that sit above the skull
+export function ownHair(root, meshes, look = {}) {
+  const m = meshes['Wolf3D_Headwear'];
+  if (!m || !m.geometry || !m.geometry.index) return 0;
+  m.visible = true;
+  const g = m.geometry, pos = g.attributes.position, idx = g.index.array;
+  const par = new Int32Array(pos.count);
+  for (let i = 0; i < pos.count; i++) par[i] = i;
+  const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+  for (let i = 0; i < idx.length; i += 3) { const a = find(idx[i]), b2 = find(idx[i + 1]), c = find(idx[i + 2]); par[b2] = a; par[c] = a; }
+  const TOPY = 1.742;
+  const out = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b2 = idx[i + 1], c = idx[i + 2];
+    if (pos.getY(a) > TOPY || pos.getY(b2) > TOPY || pos.getY(c) > TOPY) continue;
+    out.push(a, b2, c);
+  }
+  if (!out.length) return 0;
+  g.setIndex(new THREE.Uint32BufferAttribute(out, 1));
+  g.computeVertexNormals();
+  m.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.95, metalness: 0.0, envMapIntensity: 0.15 });
+  m.frustumCulled = false;
+  return out.length / 3;
+}
+
+export function buildBody(root, meshes, look = {}) {
+  root.updateMatrixWorld(true);
+  const bones = {};
+  root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  const skin = flat(look.armSkin || '#a9784f', 0.7);
+  const cloth = flat(look.shirt || '#efe4cd', 0.9);
+
+  const top = meshes['Wolf3D_Outfit_Top'];
+  const hands = top ? keepHands(top, skin) : 0;
+  if (top && !hands) top.visible = false;
+
+  const W = (b) => b.getWorldPosition(new THREE.Vector3());
+  const parent = root.parent || root;
+  const limb = (mat, seg) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, seg, 1, false), mat); m.castShadow = true; parent.add(m); return m; };
+  const ball = (mat, r) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 16, 12), mat); m.castShadow = true; parent.add(m); return m; };
+  const place = (m, a, b2, r) => {
+    const d = b2.clone().sub(a); const len = d.length();
+    if (len < 1e-4) return;
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+    m.scale.set(r, len, r);
+  };
+  const rig = [];
+  for (const side of ['Left', 'Right']) {
+    const arm = bones[side + 'Arm'], fore = bones[side + 'ForeArm'], hand = bones[side + 'Hand'];
+    if (!arm || !fore || !hand) continue;
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(1, 0.14, 8, 20), cloth);
+    lip.castShadow = true; parent.add(lip);
+    const FING = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
+    const fingers = [];
+    for (const f of FING) {
+      const chain = [];
+      for (let i = 1; i <= 4; i++) { const bb = bones[side + 'Hand' + f + i]; if (bb) chain.push(bb); }
+      for (let i = 0; i < chain.length - 1; i++) {
+        fingers.push({ a: chain[i], b: chain[i + 1], mesh: limb(skin, 8), r: f === 'Thumb' ? 0.0105 : 0.0086 });
+      }
+      if (chain.length) fingers.push({ tip: chain[chain.length - 1], mesh: ball(skin, f === 'Thumb' ? 0.0105 : 0.0086) });
+    }
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), skin);
+    palm.castShadow = true; parent.add(palm);
+    rig.push({ side, arm, fore, hand, palm, fingers,
+      sleeve: limb(cloth, 18), upper: limb(skin, 16), lower: limb(skin, 16),
+      elbow: ball(skin, 0.036), shoulder: ball(cloth, 0.058), lip });
+  }
+  function fitArms() {
+    for (const r of rig) {
+      const s = W(r.arm), e = W(r.fore), w = W(r.hand);
+      const up = e.clone().sub(s); const L = up.length(); const dir = up.clone().normalize();
+      const cuff = s.clone().addScaledVector(dir, L * 0.56);
+      place(r.sleeve, s, cuff, 0.060);
+      place(r.upper, cuff, e, 0.043);
+      place(r.lower, e, w, 0.034);
+      r.elbow.position.copy(e);
+      r.shoulder.position.copy(s);
+      r.lip.position.copy(cuff);
+      r.lip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+      r.lip.scale.setScalar(0.052);
+      // palm from the wrist to the knuckles
+      const knuck = W(bones[r.side + 'HandMiddle1'] || r.hand);
+      const d2 = knuck.clone().sub(w);
+      const pl = Math.max(0.04, d2.length() * 1.25);
+      r.palm.position.copy(w).addScaledVector(d2.clone().normalize(), pl * 0.42);
+      r.palm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d2.clone().normalize());
+      r.palm.scale.set(0.062, pl, 0.026);
+      for (const f of r.fingers) {
+        if (f.tip) { f.mesh.position.copy(W(f.tip)); continue; }
+        place(f.mesh, W(f.a), W(f.b), f.r);
+      }
+    }
+  }
+  fitArms();
+  window.__fitArms = fitArms;
+
+  // the shirt: one clean shell over the torso, waist to collar
+  const rings = [
+    { y: 0.985, rx: 0.140, rz: 0.100 },
+    { y: 1.055, rx: 0.145, rz: 0.103 },
+    { y: 1.140, rx: 0.158, rz: 0.108 },
+    { y: 1.230, rx: 0.172, rz: 0.112 },
+    { y: 1.310, rx: 0.178, rz: 0.112 },
+    { y: 1.375, rx: 0.168, rz: 0.104 },
+    { y: 1.415, rx: 0.130, rz: 0.088 },
+    { y: 1.442, rx: 0.088, rz: 0.070 },
+  ];
+  const shirt = new THREE.Mesh(shell(rings, 28), cloth);
+  shirt.castShadow = true;
+  shirt.name = 'ShirtShell';
+  const spine = bones.Spine2 || bones.Spine1 || bones.Spine;
+  if (spine) attachWorld(root, shirt, spine); else (root.parent || root).add(shirt);
+
+  // collar band
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.011, 10, 26), cloth);
+  collar.rotation.x = Math.PI / 2;
+  collar.scale.set(1, 1, 0.86);
+  collar.position.set(0, 1.437, 0.004);
+  collar.castShadow = true;
+  if (spine) attachWorld(root, collar, spine); else (root.parent || root).add(collar);
+
+  // placket and buttons down the front
+  const placket = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.375, 0.012), cloth);
+  placket.position.set(0, 1.232, 0.106);
+  if (spine) attachWorld(root, placket, spine); else (root.parent || root).add(placket);
+  for (let i = 0; i < 5; i++) {
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 8), flat('#e6dcc6', 0.8));
+    b.position.set(0, 1.075 + i * 0.072, 0.114);
+    if (spine) attachWorld(root, b, spine); else (root.parent || root).add(b);
+  }
+
+  window.__body = { hands, rig: rig.length };
+  return { hands, skin, cloth };
+}

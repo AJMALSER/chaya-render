@@ -1186,3 +1186,20 @@ stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
 - State: shirt, placket, buttons, collar, sleeves with rolled cuffs and bare forearms, mundu with gold
   kasavu, shoes all read correctly. Open: moustache size, hair cap invisible (suspect backface/dome),
   arms still in the A-pose (45 deg out).
+
+## 18:36 - Babu's body rebuilt on the skeleton
+- The Ready Player Me clothing mesh (Wolf3D_Outfit_Top) is the jacket, the sleeves AND the arm
+  skin in one piece, and its sleeves are bound to the wrong bones: untouched they shoot strips
+  above the head, rotated they shear into plates, and cutting them away removes the hands too.
+  Tested raw, unposed, part-posed and cut: the asset is the problem, not the pose.
+- Fix: hide that mesh. `src/body.js` builds the body on the bones instead: cream shirt shell
+  (waist to collar, placket and five buttons), short sleeves to above the elbow with a rolled
+  lip, bare upper arm and forearm, and hands built on the avatar's own finger bones (palm box
+  plus one segment per finger bone). Arms are world-space limbs driven by `window.__fitArms()`,
+  which must be called after any pose change, or the arms stay where they were fitted.
+- Skin: the head keeps its baked face texture; the tint is now an RGB boost (`look.skinRGB`)
+  because a multiply tint went either near-black (#8d5a37) or olive. Babu: [1.16, 1.13, 0.81].
+- Mundu narrowed at the waist (H*0.090 top, H*0.108 hem) so the hands hang outside it.
+- Still wrong: the hair reads as a cap sitting on the skull with scalp above it; the mundu
+  pleats stick out as plates; the shirt's shoulder caps are too round; the gesture pose does not
+  refit the arms yet.

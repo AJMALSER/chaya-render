@@ -5,6 +5,7 @@
 // flat cream cloth, no accessories, a mundu wrapped at the waist with a fold and pleats, hem
 // above the ankle so the feet and lower legs show.
 import * as THREE from 'three';
+import { buildBody, ownHair } from './body.js';
 
 const flat = (c, rough = 0.85) => new THREE.MeshStandardMaterial({
   color: new THREE.Color(c), roughness: rough, metalness: 0.0, envMapIntensity: 0.25,
@@ -48,6 +49,7 @@ export function dressRpm(root, look = {}, opts = {}) {
   // the hat shares the headwear material with the hair, so it is cut off by geometry in the page;
   // only a mesh actually named for headwear is hidden outright
   for (const [nm, m] of Object.entries(meshes)) if (/headwear/i.test(nm)) m.visible = false;
+  if (opts.ownHair) window.__ownHair = ownHair(root, meshes, look);
   // the beard mesh also carries the moustache; keep it only when the role wants one
   for (const m of byMat(/beard/i)) m.visible = look.moustache !== false;
 
@@ -57,7 +59,8 @@ export function dressRpm(root, look = {}, opts = {}) {
     const m = meshes[nm];
     if (!m) continue;
     const mat = m.material.clone();
-    mat.color = skinTint.clone().multiplyScalar(1.0);
+    if (Array.isArray(look.skinRGB)) mat.color.setRGB(look.skinRGB[0], look.skinRGB[1], look.skinRGB[2]);
+    else mat.color = skinTint.clone();
     mat.roughness = 0.72;
     mat.metalness = 0.0;
     mat.envMapIntensity = 0.3;
@@ -78,10 +81,15 @@ export function dressRpm(root, look = {}, opts = {}) {
   if (feet) feet.material = flat(look.shoe || '#2c2119', 0.6);
 
   // the garment's own sleeve region skins to the wrong bones, so it is cut out and rebuilt
-  window.__cut = cutSleeves(top, meshes, root);
-  addHair(root, meshes, look);
-  if (look.moustache !== false) addMoustache(root, meshes, look);
-  addCollar(root, meshes, look);
+  if (opts.newBody) {
+    window.__cut = 0;
+    buildBody(root, meshes, look);
+  } else {
+    window.__cut = opts.noCut ? 0 : cutSleeves(top, meshes, root);
+  }
+  if (!opts.ownHair) addHair(root, meshes, look);
+  // the avatar's own moustache (Wolf3D_Beard) is kept; a modelled one double-prints
+  // the garment's own collar is kept: a separate ring reads as a doughnut at this scale
 
   return { meshes };
 }
@@ -105,33 +113,33 @@ export function addMundu(root, look = {}) {
   g.name = 'mundu';
 
   // the wrap: wider at the hem than at the waist, flattened front to back
-  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.105, H * 0.125, len, 40, 1, true), cloth);
+  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.090, H * 0.108, len, 40, 1, true), cloth);
   wrap.scale.set(1, 1, 0.78);
   wrap.position.y = -len / 2;
   wrap.castShadow = true;
   g.add(wrap);
 
   // the kasavu border at the hem
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.1255, H * 0.1265, H * 0.030, 40, 1, true), border);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.1085, H * 0.1095, H * 0.030, 40, 1, true), border);
   band.scale.set(1, 1, 0.78);
   band.position.y = -len + H * 0.015;
   g.add(band);
 
   // the fold: a flat panel down the front, and pleats beside it
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(H * 0.115, len * 0.92, H * 0.012), cloth);
-  panel.position.set(-H * 0.010, -len * 0.52, H * 0.082);
+  const panel = new THREE.Mesh(new THREE.BoxGeometry(H * 0.100, len * 0.92, H * 0.012), cloth);
+  panel.position.set(-H * 0.010, -len * 0.52, H * 0.072);
   panel.rotation.z = 0.03;
   panel.castShadow = true;
   g.add(panel);
   for (let i = 0; i < 3; i++) {
     const pl = new THREE.Mesh(new THREE.BoxGeometry(H * 0.020, len * 0.90, H * 0.010), cloth);
-    pl.position.set(H * 0.030 + i * H * 0.021, -len * 0.52, H * 0.078 - i * H * 0.004);
+    pl.position.set(H * 0.030 + i * H * 0.021, -len * 0.52, H * 0.068 - i * H * 0.004);
     pl.rotation.z = -0.05 - i * 0.02;
     g.add(pl);
   }
 
   // the tuck at the waist
-  const tuck = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.107, H * 0.109, H * 0.028, 40), cloth);
+  const tuck = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.092, H * 0.094, H * 0.028, 40), cloth);
   tuck.scale.set(1, 1, 0.80);
   tuck.position.y = -H * 0.010;
   g.add(tuck);
@@ -163,7 +171,7 @@ function cutSleeves(top, meshes, root) {
   }
   const pos = g.attributes.position;
   const wide = new Uint8Array(pos.count);
-  for (let i = 0; i < pos.count; i++) wide[i] = (Math.abs(pos.getX(i)) > 0.225 || pos.getY(i) > 1.46) ? 1 : 0;
+  for (let i = 0; i < pos.count; i++) wide[i] = (Math.abs(pos.getX(i)) > 0.225 || pos.getY(i) > 1.52) ? 1 : 0;
   const idx = g.index.array, out = [];
   for (let i = 0; i < idx.length; i += 3) {
     const a = idx[i], b = idx[i + 1], c = idx[i + 2];
@@ -210,44 +218,63 @@ function addSleeves(root, boneList) {
     sleeve.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     sleeve.position.copy(a).addScaledVector(dir, len * 0.275);
     sleeve.castShadow = true;
-    root.add(sleeve); attachToBone(sleeve, up);
+    (root.parent || root).add(sleeve);
     const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.016, 12, 24), roll);
     cuff.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
     cuff.position.copy(elbow);
     cuff.castShadow = true;
-    root.add(cuff); attachToBone(cuff, up);
+    (root.parent || root).add(cuff);
     const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.041, len * 0.47, 16, 1, true), skin);
     fore.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
     fore.position.copy(elbow).addScaledVector(dir, len * 0.235);
     fore.castShadow = true;
-    root.add(fore); attachToBone(fore, lo || up);
+    (root.parent || root).add(fore);
   }
   window.__sleeveDbg = dbg;
 }
 
-// short dark hair over the skull, replacing the avatar's hat-and-long-hair mesh
+// short dark hair over the skull, replacing the avatar's hat-and-long-hair mesh.
+// Anchored on the Head bone with fixed metric sizes: a skinned head's Box3 is not trustworthy.
 export function addHair(root, meshes, look = {}) {
-  const head = meshes['Wolf3D_Head'];
-  if (!head) return null;
-  const box = new THREE.Box3().setFromObject(head);
-  const h = box.max.y - box.min.y;
+  let headBone = null; root.traverse((o) => { if (!headBone && /^Head$/i.test(o.name || '')) headBone = o; });
+  if (!headBone) return null;
+  const hy = headBone.getWorldPosition(new THREE.Vector3()).y;
   const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.98, metalness: 0.0 });
   const g = new THREE.Group();
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
-  cap.scale.set(h * 0.395, h * 0.315, h * 0.425);
-  cap.position.set(0, box.max.y - h * 0.175, -h * 0.012);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56), mat);
+  cap.scale.set(0.099, 0.062, 0.104);
+  cap.position.set(0, hy + 0.101, -0.004);
   cap.castShadow = true;
   g.add(cap);
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9 - 0.5) * 2.3;
-    const c = new THREE.Mesh(new THREE.SphereGeometry(h * 0.062, 10, 8), mat);
-    c.position.set(Math.sin(a) * h * 0.26, box.max.y - h * 0.19 + Math.cos(a) * h * 0.015, Math.cos(a) * h * 0.235);
-    c.scale.set(1, 0.7, 0.9);
-    g.add(c);
-  }
-  root.add(g);
+  // a little shape on top, and a hairline that comes forward at the brow
+  const top = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat);
+  top.scale.set(0.078, 0.028, 0.082);
+  top.position.set(0, hy + 0.132, -0.012);
+  top.castShadow = true;
+  g.add(top);
+  // (no bead row: a smooth cap with a slightly thicker rim reads as hair at this scale)
+  // no sideburns: his brief says none
+  (root.parent || root).add(g);
+  return g;
+}
+
+// a trimmed moustache, modelled rather than borrowed from the avatar's full beard
+export function addMoustache(root, meshes, look = {}) {
   let headBone = null; root.traverse((o) => { if (!headBone && /^Head$/i.test(o.name || '')) headBone = o; });
-  // NOTE: bones in this rig carry a scale, so attach() distorts the piece; keep it in world space
+  if (!headBone) return null;
+  const hy = headBone.getWorldPosition(new THREE.Vector3()).y;
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.95 });
+  const g = new THREE.Group();
+  for (const sgn of [-1, 1]) {
+    const half = new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.032, 4, 10), mat);
+    half.rotation.z = Math.PI / 2;
+    half.rotation.y = sgn * 0.30;
+    half.position.set(sgn * 0.021, hy + 0.002, 0.081);
+    half.scale.set(1, 1, 0.7);
+    half.castShadow = true;
+    g.add(half);
+  }
+  (root.parent || root).add(g);
   return g;
 }
 
@@ -255,38 +282,18 @@ export function addHair(root, meshes, look = {}) {
 export function addCollar(root, meshes, look = {}) {
   const head = meshes['Wolf3D_Head'];
   if (!head) return null;
-  const box = new THREE.Box3().setFromObject(head);
+  let hb = null; root.traverse((o) => { if (!hb && /^Head$/i.test(o.name || '')) hb = o; });
+  const headBoneY = hb ? hb.getWorldPosition(new THREE.Vector3()).y : 1.505;
   const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.shirt || '#efe4cd'), roughness: 0.85 });
-  const c = new THREE.Mesh(new THREE.TorusGeometry(0.049, 0.015, 12, 28), mat);
+  const c = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.013, 12, 28), mat);
   c.rotation.x = Math.PI / 2;
   c.scale.set(1.02, 1.10, 1.0);
-  c.position.set(0, box.min.y + 0.028, 0.010);
+  c.position.set(0, (headBoneY || 1.5) - 0.085, 0.006);
   c.castShadow = true;
-  root.add(c);
+  (root.parent || root).add(c);
   let neck = null; root.traverse((o) => { if (!neck && /^Neck$/i.test(o.name || '')) neck = o; });
   // world space: the neck bone carries a scale
   return c;
 }
 
 // a trimmed moustache, modelled rather than borrowed from the avatar's full beard
-export function addMoustache(root, meshes, look = {}) {
-  const head = meshes['Wolf3D_Head'];
-  if (!head) return null;
-  const box = new THREE.Box3().setFromObject(head);
-  const h = box.max.y - box.min.y;
-  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.95 });
-  const g = new THREE.Group();
-  for (const s of [-1, 1]) {
-    const half = new THREE.Mesh(new THREE.CapsuleGeometry(h * 0.028, h * 0.085, 4, 10), mat);
-    half.rotation.z = Math.PI / 2;
-    half.rotation.y = s * 0.22;
-    half.position.set(s * h * 0.075, box.min.y + h * 0.215, box.max.z - h * 0.055);
-    half.scale.set(1, 1, 0.5);
-    half.castShadow = true;
-    g.add(half);
-  }
-  root.add(g);
-  let headBone = null; root.traverse((o) => { if (!headBone && /^Head$/i.test(o.name || '')) headBone = o; });
-  // NOTE: bones in this rig carry a scale, so attach() distorts the piece; keep it in world space
-  return g;
-}
