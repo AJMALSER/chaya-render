@@ -354,8 +354,7 @@ function makeShop(T, seed = 3) {
     new THREE.MeshStandardMaterial({ color: 0x120d09, roughness: 1.0, metalness: 0.0, envMapIntensity: 0.0 }));
   gap.position.set(0.62, H * 0.42, -D / 2 + 0.016); g.add(gap);
 
-  const innerBulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd9a8 }));
-  innerBulb.position.set(-0.4, 2.35, -D / 2 + 0.8); g.add(innerBulb);
+  // (the old floating wall bulb is gone: the hanging bulb is the only source in the set now)
 
   for (const x of [-W / 2 + 0.25, W / 2 - 0.25]) {
     const p = new THREE.Mesh(new THREE.BoxGeometry(0.17, H, 0.17), darkWood);
@@ -565,7 +564,8 @@ function makeShop(T, seed = 3) {
     }
     const sill = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.05, 0.12), fr);
     sill.position.set(0, -0.345, 0.05); wg.add(sill);
-    wg.position.set(-2.35, 2.28, -D / 2 + 0.014);
+    wg.position.set(-1.5, 2.02, -D / 2 + 0.014);
+    wg.scale.setScalar(1.12);
     g.add(wg);
   }
 
@@ -633,7 +633,10 @@ function makeShop(T, seed = 3) {
   sheen.material.opacity = 0.22;
   g.add(sheen);
 
-  g.userData = { bulb, lampLight, innerLight, glow, steam: steamG };
+  const windowFill = new THREE.PointLight(0x7fa4c8, 1.7, 4.2, 2.0);
+  windowFill.position.set(-1.5, 2.0, -D / 2 + 0.55);
+  g.add(windowFill);
+  g.userData = { bulb, lampLight, innerLight, glow, steam: steamG, windowFill };
   return g;
 }
 

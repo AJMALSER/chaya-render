@@ -1424,3 +1424,16 @@ The two street lamps that stood inside the shop footprint moved out past the ver
   found by geometry search yet. Find it before the next frame goes out.
 - The window reads as one streak at the frame edge; move it into the counter wall behind him.
 - The counter fills the bottom third; the medium needs the camera higher and closer.
+
+## Set pass 4 (21:01)
+- The floating pale disc was `innerBulb`: a 0.05 basic-material sphere at (-0.4, 2.35, -D/2+0.8), left
+  over from the first set, unlit and therefore always bright. Removed.
+- Window moved into the counter wall behind the figure (-1.5, 2.02), with a cool point light through it.
+- Camera raised and tightened: fov 32, from (0.95, -0.28, 1.10), look (-2.0, 0.06, 1.40).
+- shopdusk cut again: hemi 0.05, sun 0.10, rainRim 0.95, exposure 0.64, lampIntensity 1.25.
+
+## The relight did not move the frame
+Cutting hemi/sun/exposure by more than half changed the image almost not at all, so the wall is NOT lit
+by the ambient or by the sun. Next run: ablate one source at a time on shot 2 with the probe -
+lampLight, then pool (SpotLight), then the `inner` wall plane's emissive, then the windowFill - and the
+one that darkens the boards is the key to cut. Do not touch the presets again until that is known.
