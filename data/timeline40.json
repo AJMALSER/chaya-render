@@ -1,0 +1,508 @@
+{
+ "fps": 10,
+ "total": 285.0,
+ "shots": [
+  {
+   "n": 1,
+   "scene": 1,
+   "start": 0.0,
+   "dur": 4.5,
+   "lines": []
+  },
+  {
+   "n": 2,
+   "scene": 1,
+   "start": 4.5,
+   "dur": 6.0,
+   "lines": []
+  },
+  {
+   "n": 3,
+   "scene": 1,
+   "start": 10.5,
+   "dur": 11.5,
+   "lines": [
+    {
+     "n": 1,
+     "speaker": "soman",
+     "start": 11.4,
+     "dur": 3.24
+    },
+    {
+     "n": 2,
+     "speaker": "babu",
+     "start": 15.09,
+     "dur": 1.08
+    },
+    {
+     "n": 3,
+     "speaker": "soman",
+     "start": 16.62,
+     "dur": 4.44
+    }
+   ]
+  },
+  {
+   "n": 4,
+   "scene": 1,
+   "start": 22.0,
+   "dur": 15.5,
+   "lines": [
+    {
+     "n": 4,
+     "speaker": "dasan",
+     "start": 22.9,
+     "dur": 4.84
+    },
+    {
+     "n": 5,
+     "speaker": "babu",
+     "start": 28.19,
+     "dur": 8.36
+    }
+   ]
+  },
+  {
+   "n": 5,
+   "scene": 2,
+   "start": 37.5,
+   "dur": 3.5,
+   "lines": []
+  },
+  {
+   "n": 6,
+   "scene": 2,
+   "start": 41.0,
+   "dur": 4.0,
+   "lines": []
+  },
+  {
+   "n": 7,
+   "scene": 2,
+   "start": 45.0,
+   "dur": 4.5,
+   "lines": []
+  },
+  {
+   "n": 8,
+   "scene": 2,
+   "start": 49.5,
+   "dur": 9.0,
+   "lines": [
+    {
+     "n": 6,
+     "speaker": "soman",
+     "start": 50.4,
+     "dur": 1.52
+    },
+    {
+     "n": 7,
+     "speaker": "dasan",
+     "start": 52.37,
+     "dur": 4.92
+    }
+   ]
+  },
+  {
+   "n": 9,
+   "scene": 3,
+   "start": 58.5,
+   "dur": 5.0,
+   "lines": []
+  },
+  {
+   "n": 10,
+   "scene": 3,
+   "start": 63.5,
+   "dur": 15.5,
+   "lines": [
+    {
+     "n": 8,
+     "speaker": "philip",
+     "start": 64.4,
+     "dur": 6.12
+    },
+    {
+     "n": 9,
+     "speaker": "babu",
+     "start": 70.97,
+     "dur": 3.4
+    },
+    {
+     "n": 10,
+     "speaker": "philip",
+     "start": 74.82,
+     "dur": 3.0
+    }
+   ]
+  },
+  {
+   "n": 11,
+   "scene": 3,
+   "start": 79.0,
+   "dur": 15.0,
+   "lines": [
+    {
+     "n": 11,
+     "speaker": "philip",
+     "start": 79.9,
+     "dur": 3.16
+    },
+    {
+     "n": 12,
+     "speaker": "soman",
+     "start": 83.51,
+     "dur": 2.96
+    },
+    {
+     "n": 13,
+     "speaker": "soman",
+     "start": 86.92,
+     "dur": 2.56
+    },
+    {
+     "n": 14,
+     "speaker": "babu",
+     "start": 89.93,
+     "dur": 2.8
+    }
+   ]
+  },
+  {
+   "n": 12,
+   "scene": 4,
+   "start": 94.0,
+   "dur": 5.0,
+   "lines": []
+  },
+  {
+   "n": 13,
+   "scene": 4,
+   "start": 99.0,
+   "dur": 6.0,
+   "lines": []
+  },
+  {
+   "n": 14,
+   "scene": 4,
+   "start": 105.0,
+   "dur": 4.5,
+   "lines": []
+  },
+  {
+   "n": 15,
+   "scene": 5,
+   "start": 109.5,
+   "dur": 4.0,
+   "lines": []
+  },
+  {
+   "n": 16,
+   "scene": 5,
+   "start": 113.5,
+   "dur": 13.0,
+   "lines": [
+    {
+     "n": 15,
+     "speaker": "babu",
+     "start": 114.4,
+     "dur": 3.96
+    },
+    {
+     "n": 16,
+     "speaker": "kunhappu",
+     "start": 118.81,
+     "dur": 6.32
+    }
+   ]
+  },
+  {
+   "n": 17,
+   "scene": 5,
+   "start": 126.5,
+   "dur": 4.5,
+   "lines": []
+  },
+  {
+   "n": 18,
+   "scene": 6,
+   "start": 131.0,
+   "dur": 5.0,
+   "lines": []
+  },
+  {
+   "n": 19,
+   "scene": 6,
+   "start": 136.0,
+   "dur": 24.5,
+   "lines": [
+    {
+     "n": 17,
+     "speaker": "suni",
+     "start": 136.9,
+     "dur": 4.16
+    },
+    {
+     "n": 18,
+     "speaker": "kunhappu",
+     "start": 141.51,
+     "dur": 7.2
+    },
+    {
+     "n": 19,
+     "speaker": "suni",
+     "start": 149.16,
+     "dur": 2.88
+    },
+    {
+     "n": 20,
+     "speaker": "kunhappu",
+     "start": 152.49,
+     "dur": 4.48
+    },
+    {
+     "n": 21,
+     "speaker": "suni",
+     "start": 157.42,
+     "dur": 1.96
+    }
+   ]
+  },
+  {
+   "n": 20,
+   "scene": 6,
+   "start": 160.5,
+   "dur": 8.0,
+   "lines": [
+    {
+     "n": 22,
+     "speaker": "babu",
+     "start": 161.4,
+     "dur": 2.68
+    },
+    {
+     "n": 23,
+     "speaker": "suni",
+     "start": 164.53,
+     "dur": 2.84
+    }
+   ]
+  },
+  {
+   "n": 21,
+   "scene": 7,
+   "start": 168.5,
+   "dur": 11.5,
+   "lines": [
+    {
+     "n": 24,
+     "speaker": "philip",
+     "start": 169.4,
+     "dur": 9.52
+    }
+   ]
+  },
+  {
+   "n": 22,
+   "scene": 7,
+   "start": 180.0,
+   "dur": 5.0,
+   "lines": []
+  },
+  {
+   "n": 23,
+   "scene": 7,
+   "start": 185.0,
+   "dur": 12.0,
+   "lines": [
+    {
+     "n": 25,
+     "speaker": "mani",
+     "start": 185.9,
+     "dur": 2.2
+    },
+    {
+     "n": 26,
+     "speaker": "suni",
+     "start": 188.55,
+     "dur": 1.92
+    },
+    {
+     "n": 27,
+     "speaker": "mani",
+     "start": 190.92,
+     "dur": 4.76
+    }
+   ]
+  },
+  {
+   "n": 24,
+   "scene": 7,
+   "start": 197.0,
+   "dur": 4.0,
+   "lines": []
+  },
+  {
+   "n": 25,
+   "scene": 7,
+   "start": 201.0,
+   "dur": 14.0,
+   "lines": [
+    {
+     "n": 28,
+     "speaker": "varkey_phone",
+     "start": 201.9,
+     "dur": 5.76
+    },
+    {
+     "n": 29,
+     "speaker": "suni",
+     "start": 208.11,
+     "dur": 2.28
+    },
+    {
+     "n": 30,
+     "speaker": "varkey",
+     "start": 210.84,
+     "dur": 2.8
+    }
+   ]
+  },
+  {
+   "n": 26,
+   "scene": 7,
+   "start": 215.0,
+   "dur": 4.0,
+   "lines": [
+    {
+     "n": 31,
+     "speaker": "suni",
+     "start": 215.9,
+     "dur": 1.88
+    }
+   ]
+  },
+  {
+   "n": 27,
+   "scene": 8,
+   "start": 219.0,
+   "dur": 3.5,
+   "lines": []
+  },
+  {
+   "n": 28,
+   "scene": 8,
+   "start": 222.5,
+   "dur": 3.0,
+   "lines": []
+  },
+  {
+   "n": 29,
+   "scene": 8,
+   "start": 225.5,
+   "dur": 16.5,
+   "lines": [
+    {
+     "n": 32,
+     "speaker": "babu_young",
+     "start": 226.4,
+     "dur": 3.44
+    },
+    {
+     "n": 33,
+     "speaker": "kunhappu",
+     "start": 230.29,
+     "dur": 2.72
+    },
+    {
+     "n": 34,
+     "speaker": "kunhappu",
+     "start": 233.46,
+     "dur": 7.6
+    }
+   ]
+  },
+  {
+   "n": 30,
+   "scene": 8,
+   "start": 242.0,
+   "dur": 7.0,
+   "lines": [
+    {
+     "n": 35,
+     "speaker": "kunhappu",
+     "start": 242.9,
+     "dur": 4.96
+    }
+   ]
+  },
+  {
+   "n": 31,
+   "scene": 8,
+   "start": 249.0,
+   "dur": 5.0,
+   "lines": [
+    {
+     "n": 36,
+     "speaker": "kunhappu",
+     "start": 249.9,
+     "dur": 2.72
+    }
+   ]
+  },
+  {
+   "n": 32,
+   "scene": 9,
+   "start": 254.0,
+   "dur": 4.0,
+   "lines": []
+  },
+  {
+   "n": 33,
+   "scene": 9,
+   "start": 258.0,
+   "dur": 9.5,
+   "lines": [
+    {
+     "n": 37,
+     "speaker": "babu",
+     "start": 258.9,
+     "dur": 1.28
+    },
+    {
+     "n": 38,
+     "speaker": "kunhappu",
+     "start": 260.63,
+     "dur": 5.64
+    }
+   ]
+  },
+  {
+   "n": 34,
+   "scene": 9,
+   "start": 267.5,
+   "dur": 11.5,
+   "lines": [
+    {
+     "n": 39,
+     "speaker": "kunhappu",
+     "start": 268.4,
+     "dur": 5.44
+    },
+    {
+     "n": 40,
+     "speaker": "kunhappu",
+     "start": 274.29,
+     "dur": 3.76
+    }
+   ]
+  },
+  {
+   "n": 35,
+   "scene": 9,
+   "start": 279.0,
+   "dur": 6.0,
+   "lines": []
+  }
+ ]
+}

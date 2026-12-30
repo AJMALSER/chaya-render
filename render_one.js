@@ -13,7 +13,10 @@ const FPS = +(arg('fps', '24'));
 const MAXF = +(arg('maxframes', '0'));
 const QUAL = arg('quality', 'msaa=0&shadow=768&shrad=2&shblur=4&mist=8&rain=0.4&grassn=1000&bloomres=0.25');
 
-const TL = JSON.parse(fs.readFileSync(path.join(ROOT, 'out', 'timeline40.json'), 'utf8'));
+const TL_PATH = fs.existsSync(path.join(ROOT, 'data', 'timeline40.json'))
+  ? path.join(ROOT, 'data', 'timeline40.json')
+  : path.join(ROOT, 'out', 'timeline40.json');
+const TL = JSON.parse(fs.readFileSync(TL_PATH, 'utf8'));
 const shot = TL.shots.find((s) => s.n === SHOT);
 if (!shot) { console.error('no such shot'); process.exit(2); }
 const total = MAXF || Math.round(shot.dur * FPS);

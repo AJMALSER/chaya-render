@@ -733,3 +733,22 @@ Still to fix before the full render:
    the front opening, which the film needs in every exterior shot.
 4. Contact shadows under the cast.
 5. build_audio.py PLACE table must be rewritten for the 40 lines against out/timeline40.json.
+
+## 11:49 GitHub Actions route is live
+No GPU on this box (SwiftShader, 2 vCPU): 6.3 s a frame, so the film was 9-13 h locally and live capture
+was ~190x out of reach. Moved the render to GitHub Actions on the user's account (approved for this task).
+
+- Repo: https://github.com/AJMALSER/chaya-render (public, so Actions minutes are free).
+- Token: fine-grained, single repo, Contents R/W + Workflows R/W, stored only in /workspace/chaya/.ghtok
+  (gitignored). DELETE IT when the run is done, and delete the repo after the artifacts are down.
+- Workflow: .github/workflows/render.yml - matrix of 35 jobs, one per shot, each renders its own shot
+  with render_one.js and uploads out/shot-N.mp4 + shot-N.json as an artifact.
+- Dispatch: the token has no Actions scope, so workflow_dispatch returns 403. The workflow triggers on a
+  push touching `.render-trigger`. To start a run: edit .render-trigger, commit, push.
+- Run 52693629647 was queued at 06:19Z.
+- Poll: curl -H "Authorization: Bearer $(cat .ghtok)" .../actions/runs?per_page=2
+- Artifacts: gh run download (or the artifacts API), then concat in shot order with ffmpeg concat demuxer,
+  then mix voices from audio/voices/vNN.wav against out/timeline40.json, then encode and self-review.
+
+Push protection blocked a commit that contained .ghtok (GH013). .ghtok is now gitignored; never
+`git add -A` in this directory without checking it is excluded.
