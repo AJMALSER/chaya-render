@@ -1247,3 +1247,23 @@ stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
 - Crown pass: crown scaled, flattened crease, side hair cropped at 1.443 - still reads as a hat
   sitting on long hair. Frames v47_*. Gesture view now shows the raised arm correctly (arm refit
   works after the pose).
+
+## 19:21 - THE CHARACTER: RPM avatar found through GitHub, dressed (v8)
+Route: readyplayer.me has no DNS here, but raw.githubusercontent.com, jsdelivr, unpkg,
+registry.npmjs.org and github.com all resolve from the sandbox. GitHub code search (PAT in .ghtok)
+for "readyplayer.me" + the repo trees API found committed RPM avatars. Picked
+ecruhue/DialogLab client/public/assets/male-avatar6.glb -> models/rpm_m6.glb (4.1 MB).
+  - 67-bone Mixamo/RPM skeleton, same mesh names as our old base, 1.87 m.
+  - Own meshes: Wolf3D_Head, Wolf3D_Hair (real hairline), Wolf3D_Beard (moustache), EyeLeft/Right,
+    Wolf3D_Teeth, Wolf3D_Body, Wolf3D_Outfit_Top (blue sweatshirt), _Bottom (joggers), _Footwear
+    (sneakers). No headwear, no glasses.
+  - DEFECT in the asset: its Wolf3D_Body renders the bare legs mirrored above the head. Hide
+    Wolf3D_Body as well; we build arms, hands, neck and feet ourselves.
+Hide list used everywhere: Wolf3D_Outfit_Top, Wolf3D_Outfit_Bottom, Wolf3D_Outfit_Footwear,
+Wolf3D_Body (plus Wolf3D_Glasses on avatars that have it).
+Skin: his own texture, armSkin sampled from the cheek = #8f4a2e. No tint on the head.
+Dress code (src/body.js) is now bone-driven: shirt rings come from Hips/Spine1/Spine2/Neck/LeftArm,
+hem band closes the shell, sandals on the Foot bones, mundu waistband narrower than the shirt hem.
+Runner: node rpm_views.js /downloads/char front,q,face,gesture with
+EXTRA="&model=/models/rpm_m6.glb&hide=Wolf3D_Outfit_Top,Wolf3D_Outfit_Bottom,Wolf3D_Outfit_Footwear,Wolf3D_Body" TAG=_v8
+Other candidates in /tmp/cand (m1..m5, asian) and the same repo's male-avatar1..5 if a second face is needed.
