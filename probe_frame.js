@@ -16,6 +16,6 @@ if(errs.length) console.log('BUILD ERRORS', errs.join(' | '));
 await page.evaluate((t)=>{window.__renderFrame(t);}, T);
 await new Promise(r=>setTimeout(r,300));
 await page.screenshot({path:OUTP});
-const info=await page.evaluate(()=>({lip:window.__lip, font:window.__fontOK&&window.__fontOK.ok, staging:window.__staging, blocked:window.__blocked, culled:window.__culled, camMid:window.__camMid, film:window.__filmDbg, castDbg:window.__castDbg}));
+const info=await page.evaluate(()=>({lip:window.__lip, font:window.__fontOK&&window.__fontOK.ok, staging:window.__staging, blocked:window.__blocked, culled:window.__culled, camMid:window.__camMid, film:window.__filmDbg, castDbg:window.__castDbg, faceDotNow:window.__faceDotNow, lift:window.__liftDbg}));
 console.log(JSON.stringify(info));
 await browser.close();srv.close();});

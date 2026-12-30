@@ -1385,3 +1385,27 @@ head forward . toCamera = 0.98 (was -1.00). castDbg in shotbase reports faceDot 
 - STILL TO DO for the look: the counter needs worn edges and wet-glass rings, the wall needs uneven
   boards + a plaster patch + a dark gap, the tins need lids/dents/labels and tin not plastic, the bulb
   needs a real halo, and the shot needs rain on the window, steam off the tea and a wet floor reflection.
+
+## Facing, root cause (20:51)
+The wrapper/root yaw never controlled the rendered figure because the retargeted clip writes the Hips
+quaternion every frame, and the source idle carries a body yaw ~180 degrees from the RPM rig's forward
+axis. Measured in the probe: faceDot 0.98 at setup, -0.76 at render. Fix: cancel the constant twist of
+the Hips quaternion track in clips.js (swing-twist about local Y, using frame 0 as the reference).
+After: faceDotNow 0.82, face and eyes toward the lens on the actual frame.
+
+## Head lift (20:51)
+The lift has to be applied in __renderFrame AFTER update(t), not inside the mixer loop: applied in the
+loop it had no effect on the frame at all (two different values rendered byte-identical frames). Sign:
+negative lifts the chin. Shot 2 uses headLift -0.55 (Head, plus Neck 0.45x and Spine 0.18x).
+
+## Set pass 2 (20:51)
+Bulb moved off the front wall to hang over the counter (y H-0.86), halo 2.9 with 0.52 opacity, narrow
+warm pool (SpotLight 2.6, angle 0.72) onto the counter, floor sheen under the bulb, rain-streaked window
+on the back wall, glass of tea on the counter with six animated steam puffs, counter top re-materialed
+as old wood. shopdusk: lamp 5.0, exposure 0.86, rainRim 1.45; inner light cut to 1.1.
+
+## Still wrong (open)
+- The room still reads daylight-warm and flat: the wall is evenly lit and there is no cool shadow side.
+- The bulb is still not in frame in shot 2, so the halo does not read; only a warm gradient at the top.
+- The window is at the frame edge (one streak visible).
+- Counter foreground dominates the bottom third.

@@ -50,6 +50,27 @@ export function retargetFor(ch, srcClip, C) {
   // stance. Rotating each upper arm about its own local X brings the hand in and down (measured with
   // probe_in.js: 25 degrees takes the hand from 0.475 to 0.256 out and 1.072 to 0.99 high). Same sign
   // both sides, because the two local frames are mirrored already.
+  // The retargeted clip carries the SOURCE rig's body yaw on the Hips: Mixamo idles stand with the
+  // hips turned away from the RPM rig's forward axis, so a figure measured facing the lens at setup
+  // ends up facing the wall once the mixer has run (probe: faceDot 0.98 at setup, -0.76 at render).
+  // Cancel the constant yaw component of the Hips track (swing-twist about the local up axis),
+  // leaving the sway and the breathing that the idle exists for.
+  const HIPS_Q = /\.bones\[Hips\]\.quaternion$/;
+  const hipTrack = clip.tracks.find((t) => HIPS_Q.test(t.name));
+  if (hipTrack && hipTrack.values.length >= 4) {
+    const v = hipTrack.values;
+    const tw = (x, y, z, w) => {
+      const t = new THREE.Quaternion(0, y, 0, w);
+      const n = Math.hypot(t.x, t.y, t.z, t.w);
+      return n > 1e-6 ? t.multiplyScalar(1 / n) : new THREE.Quaternion();
+    };
+    const t0 = tw(v[0], v[1], v[2], v[3]).invert();
+    for (let i = 0; i < v.length; i += 4) {
+      const q = new THREE.Quaternion(v[i], v[i + 1], v[i + 2], v[i + 3]).multiply(t0);
+      v[i] = q.x; v[i + 1] = q.y; v[i + 2] = q.z; v[i + 3] = q.w;
+    }
+    window.__hipFix = true;
+  }
   const qp = new URLSearchParams(location.search);
   const AIL = +(qp.get('armL') ?? window.__armInL ?? 0);
   const AIR = +(qp.get('armR') ?? window.__armInR ?? 0);

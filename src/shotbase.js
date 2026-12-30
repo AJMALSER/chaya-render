@@ -97,8 +97,8 @@ export const LIGHT = {
   shopdusk: { fog: { color: '#3c4650', density: 0.013 }, hemi: 0.30,
            grassColor: 0x4a4434, groundColor: 0x38332b,
            sun: { pos: [-58, 24, -22], color: '#9db3cc', intensity: 0.50 },
-           fill: 0.16, rainRim: 1.15,
-           lampIntensity: 9.0, lampLight: 9.0, exposure: 0.92 },
+           fill: 0.16, rainRim: 1.45,
+           lampIntensity: 5.0, lampLight: 9.0, exposure: 0.86 },
   // night: the film's register is a figure rimmed against the rain, not a lit face. The frontal fill
   // goes down, the cool edge goes up, and the warm lamps behind carry the silhouette.
   night: { fog: { color: '#38424c', density: 0.0155 }, hemi: 0.58,
@@ -642,6 +642,9 @@ export async function initShot() {
       const dt = Math.max(0, Math.min(0.25, t - last));
       ch.__lastT = t;
       if (dt > 0) ch.__mixer.update(dt);
+      // the clip owns the skeleton, so a shot that wants a head up out of the idle's lean has to say
+      // so here: the lift is applied on top of whatever the clip wrote this frame
+
     }
     // cartoon cast: idle or walk, from its own pivots
     for (const ch of cast) {
@@ -708,7 +711,36 @@ export async function initShot() {
   renderer.shadowMap.needsUpdate = true;
   composer.render(0.016);
   window.__ready = true;
-  window.__renderFrame = (t) => { update(t); composer.render(0.016); return true; };
+  window.__renderFrame = (t) => {
+    update(t);
+    // head lift LAST, after every clip and pose pass has written the skeleton this frame
+    const lift = +(Q.get('hl') ?? S.headLift ?? 0);
+    if (lift) {
+      const sg = +(Q.get('hlsign') ?? 1);
+      for (const c of cast) {
+        if (!c.bones) continue;
+        if (c.bones.Head) c.bones.Head.rotation.x += sg * lift;
+        if (c.bones.Neck) c.bones.Neck.rotation.x += sg * lift * 0.45;
+        if (c.bones.Spine2) c.bones.Spine2.rotation.x += sg * lift * 0.18;
+        if (c.bones.Spine1) c.bones.Spine1.rotation.x += sg * lift * 0.1;
+      }
+      window.__liftDbg = { lift, sg, headX: cast[0] && cast[0].bones.Head ? +cast[0].bones.Head.rotation.x.toFixed(3) : null,
+        hasHead: !!(cast[0] && cast[0].bones.Head), n: cast.length };
+    }
+    // measure the facing AFTER the clips have written the skeleton: the setup-time number is taken
+    // before the mixer has run and says nothing about what is on screen
+    const c0 = cast[0];
+    if (c0 && c0.bones && c0.bones.Head) {
+      const b = c0.bones.Head;
+      const q = new THREE.Quaternion(); b.getWorldQuaternion(q);
+      const f = new THREE.Vector3(0, 0, 1).applyQuaternion(q).normalize();
+      const p2 = b.getWorldPosition(new THREE.Vector3());
+      const to = new THREE.Vector3().subVectors(camMid, p2).normalize();
+      window.__faceDotNow = +f.dot(to).toFixed(2);
+    }
+    composer.render(0.016);
+    return true;
+  };
   window.__shot = { n, scene, camera, cast, props, world, renderer, S };
   if (!window.THREE) window.THREE = THREE;
 }

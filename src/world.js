@@ -315,7 +315,8 @@ function makeShop(T, seed = 3) {
   inner.position.set(0, H / 2 - 0.1, -D / 2 + 0.12); g.add(inner);
   const shelf = new THREE.Mesh(new THREE.BoxGeometry(W - 1.6, 0.06, 0.28), darkWood);
   shelf.position.set(0, 1.62, -D / 2 + 0.34); shelf.castShadow = true; g.add(shelf);
-  const jarMat = new THREE.MeshStandardMaterial({ color: 0xcbb489, roughness: 0.34, metalness: 0.0, envMapIntensity: 0.55, transparent: true, opacity: 0.34 });
+  const jarMat = new THREE.MeshStandardMaterial({ color: 0xb9955f, roughness: 0.22, metalness: 0.0, envMapIntensity: 0.9, transparent: true, opacity: 0.58 });
+  const labelMat = new THREE.MeshStandardMaterial({ color: 0xd8cba8, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25 });
   const fillCols = [0x6b4423, 0x3f2a17, 0x8a5c33, 0x2e2013, 0x7a4b28];
   for (let row = 0; row < 2; row++) {
     for (let i = 0; i < 7; i++) {
@@ -333,11 +334,26 @@ function makeShop(T, seed = 3) {
         new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.35, metalness: 0.9 }));
       lid.position.set(jx, jy + hh + 0.006, -D / 2 + 0.30);
       g.add(lid);
+      // a paper label round the tin, with a darker band above it
+      const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0635, 0.0605, hh * 0.34, 12, 1, true), labelMat);
+      label.position.set(jx, jy + hh * 0.40, -D / 2 + 0.30);
+      g.add(label);
     }
   }
   // second shelf for the upper row
   const shelf2 = new THREE.Mesh(new THREE.BoxGeometry(W - 1.6, 0.05, 0.26), darkWood);
   shelf2.position.set(0, 1.31, -D / 2 + 0.30); shelf2.castShadow = true; g.add(shelf2);
+  // a patched panel of plaster where the boards were repaired, and the dark gap where two have shrunk
+  const plaster = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.05),
+    new THREE.MeshStandardMaterial({ color: 0x8d8579, roughness: 0.98, metalness: 0.0, envMapIntensity: 0.25 }));
+  plaster.position.set(-1.75, 1.92, -D / 2 + 0.014); g.add(plaster);
+  const plasterEdge = new THREE.Mesh(new THREE.PlaneGeometry(1.19, 1.09),
+    new THREE.MeshStandardMaterial({ color: 0x4a4238, roughness: 1.0, envMapIntensity: 0.15 }));
+  plasterEdge.position.set(-1.75, 1.92, -D / 2 + 0.008); g.add(plasterEdge);
+  const gap = new THREE.Mesh(new THREE.BoxGeometry(0.022, H * 0.55, 0.02),
+    new THREE.MeshStandardMaterial({ color: 0x120d09, roughness: 1.0, metalness: 0.0, envMapIntensity: 0.0 }));
+  gap.position.set(0.62, H * 0.42, -D / 2 + 0.016); g.add(gap);
+
   const innerBulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffd9a8 }));
   innerBulb.position.set(-0.4, 2.35, -D / 2 + 0.8); g.add(innerBulb);
 
@@ -441,8 +457,22 @@ function makeShop(T, seed = 3) {
   const counter = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.95, 0.7), counterMat);
   counter.position.set(0, 0.475, -D / 2 + 1.5); counter.castShadow = true; counter.receiveShadow = true; g.add(counter);
   const counterTop = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, 0.06, 0.8),
-    new THREE.MeshStandardMaterial({ color: 0xb9a98e, roughness: 0.35, metalness: 0.05, envMapIntensity: 1.2 }));
+    new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x6d5233, roughness: 0.62, metalness: 0.0, envMapIntensity: 0.7 }));
   counterTop.position.set(0, 0.98, -D / 2 + 1.5); counterTop.castShadow = true; counterTop.receiveShadow = true; g.add(counterTop);
+
+  // the worn front edge of the counter: years of forearms and trays have taken the finish off
+  const worn = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, 0.028, 0.07),
+    new THREE.MeshStandardMaterial({ color: 0x6f573c, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.3 }));
+  worn.position.set(0, 1.012, -D / 2 + 1.5 + 0.365); worn.receiveShadow = true; g.add(worn);
+  // rings where wet glasses have stood, so the top is not a clean slab
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0x5c4a33, roughness: 1.0, transparent: true, opacity: 0.5 });
+  for (let i = 0; i < 7; i++) {
+    const rr = 0.035 + (i % 3) * 0.014;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.0045, 6, 20), ringMat);
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(-1.55 + i * 0.52 + (r() - 0.5) * 0.2, 1.012, -D / 2 + 1.5 + (r() - 0.5) * 0.34);
+    g.add(ring);
+  }
 
   const bench = new THREE.Mesh(new THREE.BoxGeometry(W - 2.0, 0.09, 0.55), woodMat);
   bench.position.set(0, 0.60, D / 2 - 0.8); bench.castShadow = true; bench.receiveShadow = true; g.add(bench);
@@ -477,6 +507,29 @@ function makeShop(T, seed = 3) {
     pl.position.set(1.55, 1.02 + i * 0.014, -D / 2 + 1.45);
     pl.castShadow = true; g.add(pl);
   }
+  // ---- a glass of tea on the counter, still steaming: the warm thing the whole shot hangs on
+  const teaGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.037, 0.105, 14),
+    new THREE.MeshStandardMaterial({ color: 0xd8cfc0, roughness: 0.28, metalness: 0.0, transparent: true, opacity: 0.72, envMapIntensity: 1.3 }));
+  teaGlass.position.set(0.42, 1.03, -D / 2 + 1.28);
+  g.add(teaGlass);
+  const teaLiquid = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.035, 0.062, 14),
+    new THREE.MeshStandardMaterial({ color: 0x8a4a1c, roughness: 0.4, metalness: 0.0, emissive: 0x2a1204, emissiveIntensity: 0.6 }));
+  teaLiquid.position.set(0.42, 1.005, -D / 2 + 1.28);
+  g.add(teaLiquid);
+  const steamG = new THREE.Group();
+  steamG.name = 'steamPuffs';
+  for (let i = 0; i < 6; i++) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: T.blob, color: 0xfff3e2, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.NormalBlending, fog: true
+    }));
+    const y0 = 1.10 + i * 0.055;
+    sp.userData.y0 = y0; sp.userData.s0 = 0.075 + i * 0.016; sp.userData.ph = i / 6;
+    sp.position.set(0.42 + (r() - 0.5) * 0.03, y0, -D / 2 + 1.28 + (r() - 0.5) * 0.02);
+    sp.scale.setScalar(sp.userData.s0);
+    steamG.add(sp);
+  }
+  g.add(steamG);
+
   const kettle = new THREE.Group();
   const kb = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.115, 0.16, 14), steel);
   kb.position.y = 0.08; kettle.add(kb);
@@ -487,6 +540,34 @@ function makeShop(T, seed = 3) {
   kettle.position.set(0.75, 1.01, -D / 2 + 1.55);
   kettle.traverse(o => { o.castShadow = true; });
   g.add(kettle);
+
+  // ---- the window: the rain is running down it, and the wet street beyond is the only cool light
+  {
+    const wg = new THREE.Group();
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.56),
+      new THREE.MeshBasicMaterial({ color: 0x101c26 }));
+    wg.add(glass);
+    const wetStreet = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.56),
+      new THREE.MeshBasicMaterial({ color: 0x2b4a5e, transparent: true, opacity: 0.55, depthWrite: false }));
+    wetStreet.position.z = 0.002; wg.add(wetStreet);
+    const streakMat = new THREE.MeshBasicMaterial({ color: 0xbfd8e6, transparent: true, opacity: 0.34, depthWrite: false });
+    const streakMat2 = new THREE.MeshBasicMaterial({ color: 0xe6f2fa, transparent: true, opacity: 0.55, depthWrite: false });
+    for (let i = 0; i < 26; i++) {
+      const hh = 0.05 + r() * 0.34;
+      const st = new THREE.Mesh(new THREE.PlaneGeometry(0.0035 + r() * 0.006, hh), i % 4 ? streakMat : streakMat2);
+      st.position.set(-0.48 + r() * 0.96, -0.26 + r() * (0.56 - hh) + hh / 2 - 0.02, 0.006);
+      wg.add(st);
+    }
+    const fr = new THREE.MeshStandardMaterial({ color: 0x2c2218, roughness: 0.9, metalness: 0.0, envMapIntensity: 0.3 });
+    for (const [bw, bh, bx, by] of [[1.10, 0.05, 0, 0.305], [1.10, 0.05, 0, -0.305], [0.05, 0.66, -0.525, 0], [0.05, 0.66, 0.525, 0], [0.035, 0.56, 0, 0]]) {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 0.04), fr);
+      bar.position.set(bx, by, 0.01); wg.add(bar);
+    }
+    const sill = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.05, 0.12), fr);
+    sill.position.set(0, -0.345, 0.05); wg.add(sill);
+    wg.position.set(-2.35, 2.28, -D / 2 + 0.014);
+    g.add(wg);
+  }
 
   // ---- wall calendar on the back wall
   const cal = new THREE.Mesh(new THREE.PlaneGeometry(0.30, 0.45),
@@ -507,16 +588,17 @@ function makeShop(T, seed = 3) {
   }
 
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffdcae }));
-  bulb.position.set(0.9, H - 0.22, D / 2 - 0.6);
+  bulb.position.set(0.9, H - 0.86, -D / 2 + 1.85);
   g.add(bulb);
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.4, 4), darkWood);
-  cord.position.set(0.9, H - 0.02, D / 2 - 0.6); g.add(cord);
+  cord.geometry.dispose(); cord.geometry = new THREE.CylinderGeometry(0.006, 0.006, 0.86, 4);
+  cord.position.set(0.9, H - 0.43, -D / 2 + 1.85); g.add(cord);
 
   const lampLight = new THREE.PointLight(0xffb063, 5.0, 14, 2.0);
-  lampLight.position.set(0.9, H - 0.25, D / 2 - 0.2);
+  lampLight.position.set(0.9, H - 0.94, -D / 2 + 1.85);
   g.add(lampLight);
 
-  const innerLight = new THREE.PointLight(0xffb070, 3.0, 9, 2.0);
+  const innerLight = new THREE.PointLight(0xffb070, 1.1, 7, 2.0);
   innerLight.position.set(0, 2.2, -D / 2 + 1.6);
   g.add(innerLight);
 
@@ -526,10 +608,32 @@ function makeShop(T, seed = 3) {
     blending: THREE.AdditiveBlending, fog: false
   }));
   glow.position.copy(bulb.position);
-  glow.scale.set(3.4, 3.4, 1);
+  glow.scale.set(2.9, 2.9, 1);
+  glow.material.opacity = 0.52;
   g.add(glow);
+  // a small bright core inside the halo, so the source itself reads as hot
+  const core = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: T.blob, color: 0xfff0d2, transparent: true, opacity: 0.95, depthWrite: false,
+    blending: THREE.AdditiveBlending, fog: false
+  }));
+  core.position.copy(bulb.position);
+  core.scale.set(0.92, 0.92, 1);
+  g.add(core);
+  // the warm pool the bulb throws on the boards behind and around it
+  const pool = new THREE.SpotLight(0xffb877, 2.6, 6.5, 0.72, 0.9, 1.7);
+  pool.position.copy(bulb.position);
+  pool.target.position.set(bulb.position.x, 1.0, -D / 2 + 1.4);
+  g.add(pool); g.add(pool.target);
+  // a wet floor: the bulb smeared down the damp boards under it
+  const sheen = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 2.6),
+    new THREE.MeshBasicMaterial({ map: T.blob, color: 0xffb877, transparent: true, opacity: 0.30,
+      depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  sheen.rotation.x = -Math.PI / 2;
+  sheen.position.set(bulb.position.x, 0.03, -D / 2 + 2.3);
+  sheen.material.opacity = 0.22;
+  g.add(sheen);
 
-  g.userData = { bulb, lampLight, innerLight, glow };
+  g.userData = { bulb, lampLight, innerLight, glow, steam: steamG };
   return g;
 }
 
@@ -1228,6 +1332,16 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     const fl = 0.95 + Math.sin(t * 9.3) * 0.018 + Math.sin(t * 23.7) * 0.012;
     shop.userData.lampLight.intensity = 3.2 * fl * (shop.userData.lampScale ?? 1);
 
+    const st = shop.userData.steam;
+    if (st) {
+      for (let i = 0; i < st.children.length; i++) {
+        const sp = st.children[i];
+        const u = ((t * 0.42 + sp.userData.ph) % 1);
+        sp.position.y = sp.userData.y0 + u * 0.30;
+        sp.material.opacity = 0.20 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+        sp.scale.setScalar(sp.userData.s0 * (0.85 + u * 1.9));
+      }
+    }
     const p = drip.geometry.attributes.position;
     for (let i = 0; i < 64; i++) {
       const ph = (i * 0.137) % 1;
