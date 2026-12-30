@@ -62,9 +62,12 @@ export const SHOTS = {
        hidePackets: 1,
        cast: [
          { who: 'soman', at: P2(CTR, -0.85), yaw: FACE_IN + 10, talk: 1, look: 1,
-           act: { poseTo: { shoulderFwd: 34, elbowFwd: 62, chest: 2 }, over: 1.2, delay: 0.6 } },
+           act: { poseTo: { shoulderFwd: 18, elbowFwd: 34, chest: 2 }, over: 1.2, delay: 0.6 } },
          { who: 'babu', at: P2(BABU), yaw: FACE_OUT - 8, look: 1,
-           act: { poseTo: { shoulderFwd: 46, elbowFwd: 40, chest: 5 }, over: 1.0, delay: 0.3 } },
+           // his arm was out sideways with the fingers splayed: a 46-degree shoulder swing with
+           // nothing to hold. A man waiting at his own counter keeps his arms down and slightly
+           // forward, so the swing comes down to 10 degrees and the elbow does the rest.
+           act: { poseTo: { shoulderFwd: 10, elbowFwd: 16, chest: 4 }, over: 1.0, delay: 0.3 } },
        ],
        props: ['glass'] },
 

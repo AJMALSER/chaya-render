@@ -523,6 +523,27 @@ function makeShop(T, seed = 3) {
   const counterTop = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, 0.06, 0.8),
     new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x6d5233, roughness: 0.62, metalness: 0.0, envMapIntensity: 0.7 }));
   counterTop.position.set(0, CTR_TOP - 0.03, -D / 2 + 1.5); counterTop.castShadow = true; counterTop.receiveShadow = true; g.add(counterTop);
+  // THE FRONT OF THE COUNTER IS NOT A BLANK SLAB. From inside the shop at a man's height the front
+  // board took the lower forty percent of shot 3 as one flat dark panel with nothing for the eye to
+  // land on. A real tea shop counter is boarded up out of odd planks: vertical battens with a shadow
+  // gap between them, the darker seams catching the light, and a kick board along the floor.
+  {
+    const cw = W - 1.4, frontZ = -D / 2 + 1.5 + 0.35;
+    const battenMat = new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x6f563c, roughness: 0.86, metalness: 0, envMapIntensity: 0.45 });
+    const gapMat = new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.95, metalness: 0 });
+    const n = 7, span = cw - 0.5;
+    for (let i = 0; i < n; i++) {
+      const x = -span / 2 + (span * i) / (n - 1);
+      const seam = new THREE.Mesh(new THREE.BoxGeometry(0.05, CTR_TOP - 0.10, 0.02), gapMat);
+      seam.position.set(x, 0.14 + (CTR_TOP - 0.10) / 2, frontZ + 0.008); g.add(seam);
+      const bat = new THREE.Mesh(new THREE.BoxGeometry(0.10, CTR_TOP - 0.12, 0.03), battenMat);
+      bat.position.set(x + 0.075, 0.14 + (CTR_TOP - 0.12) / 2, frontZ + 0.015);
+      bat.castShadow = true; bat.receiveShadow = true; g.add(bat);
+    }
+    // kick board, set back at the floor so the bottom of the frame has a line and a shadow in it
+    const kick = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.2, 0.10, 0.05), gapMat);
+    kick.position.set(0, 0.17, frontZ + 0.03); kick.receiveShadow = true; g.add(kick);
+  }
 
   // THE COUNTER'S FRONT FACE. It was a plain box seen side on, which read as a crate. Boards run
   // across the customer side, a rail caps them at the bottom and a worn lip caps them at the top.
@@ -749,6 +770,10 @@ function makeShop(T, seed = 3) {
     glow.visible = false; core.visible = false; sheen.visible = false;
     pool.intensity = 0; lampLight.intensity = 0.0;
     windowFill.intensity = 1.1; doorwayRim.intensity = 1.3;
+    // the bulb is off, but the inside of the shade still caught the daylight key and read as a lit
+    // lamp in a day shot. A dead fixture has a dark underside, so the shade goes dark with the bulb.
+    shade.material.color.set(0x1c2a20);
+    shade.material.envMapIntensity = 0.12;
   }
   g.userData = { bulb, lampLight, innerLight, glow, steam: steamG, windowFill, doorwayRim };
   return g;
