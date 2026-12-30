@@ -25,7 +25,7 @@ function segMesh(bone, fromWorld, toWorld, rTop, rBot, mat, seg = 16) {
   return m;
 }
 
-function attachWorld(root, mesh, bone) {
+export function attachWorld(root, mesh, bone) {
   mesh.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(bone.matrixWorld).invert();
   const m = new THREE.Matrix4().multiplyMatrices(inv, mesh.matrixWorld);
@@ -83,7 +83,10 @@ function keepHands(mesh, mat) {
   return out.length / 3;
 }
 
-// the avatar's own hair island, recoloured; the hat is the islands that sit above the skull
+// the avatar's own hair, with only the hat islands dropped.
+// The headwear mesh holds the hat and the hair together; by vertex count the islands are the hat
+// rim, the hat crown, then the hair (a fringe over the brow) and two thin hat arcs. Keeping the
+// hair islands and leaving the avatar's own material on them is what restores the 17:44 head.
 export function ownHair(root, meshes, look = {}) {
   const m = meshes['Wolf3D_Headwear'];
   if (!m || !m.geometry || !m.geometry.index) return 0;
@@ -93,17 +96,15 @@ export function ownHair(root, meshes, look = {}) {
   for (let i = 0; i < pos.count; i++) par[i] = i;
   const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
   for (let i = 0; i < idx.length; i += 3) { const a = find(idx[i]), b2 = find(idx[i + 1]), c = find(idx[i + 2]); par[b2] = a; par[c] = a; }
-  const TOPY = 1.742;
+  const counts = new Map();
+  for (let i = 0; i < pos.count; i++) { const r = find(i); counts.set(r, (counts.get(r) || 0) + 1); }
+  const order = [...counts.entries()].sort((a, b2) => b2[1] - a[1]).map((e) => e[0]);
+  const keepIslands = new Set((look.hairIslands || [2, 5]).map((n) => order[n]).filter((x) => x !== undefined));
   const out = [];
-  for (let i = 0; i < idx.length; i += 3) {
-    const a = idx[i], b2 = idx[i + 1], c = idx[i + 2];
-    if (pos.getY(a) > TOPY || pos.getY(b2) > TOPY || pos.getY(c) > TOPY) continue;
-    out.push(a, b2, c);
-  }
+  for (let i = 0; i < idx.length; i += 3) if (keepIslands.has(find(idx[i]))) out.push(idx[i], idx[i + 1], idx[i + 2]);
   if (!out.length) return 0;
   g.setIndex(new THREE.Uint32BufferAttribute(out, 1));
   g.computeVertexNormals();
-  m.material = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.95, metalness: 0.0, envMapIntensity: 0.15 });
   m.frustumCulled = false;
   return out.length / 3;
 }
@@ -150,20 +151,20 @@ export function buildBody(root, meshes, look = {}) {
     palm.castShadow = true; parent.add(palm);
     rig.push({ side, arm, fore, hand, palm, fingers,
       sleeve: limb(cloth, 18), upper: limb(skin, 16), lower: limb(skin, 16),
-      elbow: ball(skin, 0.036), shoulder: ball(cloth, 0.058), lip });
+      elbow: ball(skin, 0.036), shoulder: ball(cloth, 0.053), lip });
   }
   function fitArms() {
     for (const r of rig) {
       const s = W(r.arm), e = W(r.fore), w = W(r.hand);
       const up = e.clone().sub(s); const L = up.length(); const dir = up.clone().normalize();
       const cuff = s.clone().addScaledVector(dir, L * 0.56);
-      place(r.sleeve, s, cuff, 0.060);
+      place(r.sleeve, s, cuff, 0.054);
       place(r.upper, cuff, e, 0.043);
       place(r.lower, e, w, 0.034);
       r.elbow.position.copy(e);
-      r.shoulder.position.copy(s);
       r.lip.position.copy(cuff);
       r.lip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+      r.shoulder.position.copy(s);
       r.lip.scale.setScalar(0.052);
       // palm from the wrist to the knuckles
       const knuck = W(bones[r.side + 'HandMiddle1'] || r.hand);
@@ -188,8 +189,8 @@ export function buildBody(root, meshes, look = {}) {
     { y: 1.140, rx: 0.158, rz: 0.108 },
     { y: 1.230, rx: 0.172, rz: 0.112 },
     { y: 1.310, rx: 0.178, rz: 0.112 },
-    { y: 1.375, rx: 0.168, rz: 0.104 },
-    { y: 1.415, rx: 0.130, rz: 0.088 },
+    { y: 1.375, rx: 0.176, rz: 0.106 },
+    { y: 1.418, rx: 0.140, rz: 0.090 },
     { y: 1.442, rx: 0.088, rz: 0.070 },
   ];
   const shirt = new THREE.Mesh(shell(rings, 28), cloth);

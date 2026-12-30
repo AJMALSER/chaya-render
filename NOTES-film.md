@@ -1203,3 +1203,15 @@ stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
 - Still wrong: the hair reads as a cap sitting on the skull with scalp above it; the mundu
   pleats stick out as plates; the shirt's shoulder caps are too round; the gesture pose does not
   refit the arms yet.
+
+## 18:50 - the head is back; the hat question
+- The avatar's own hair is a long style; its crown is covered by a fedora that is a separate
+  island set in Wolf3D_Headwear. By vertex count: island 0 = the long hair (hangs to the
+  shoulders), island 1 = the hat crown, islands 2-5 = the hat brim and band. Hiding the hat
+  leaves a bald crown with long hair at the sides, which is worse than the 17:44 head.
+- So the 17:44 head (what main approved) was the avatar with its hat on. Current build keeps the
+  whole headwear untouched, no skin tint, own eyes, own moustache.
+- Clothes: shirt shell now reaches the sleeve with a rounded shoulder cap, the mundu's front fold
+  and pleats are curved shells on the wrap instead of flat plates.
+- Still wrong: hands read blocky (splayed finger bones), the gesture pose does not refit the arms
+  (call window.__fitArms() after any pose), and the hat is still on.

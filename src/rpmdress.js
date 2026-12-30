@@ -5,7 +5,7 @@
 // flat cream cloth, no accessories, a mundu wrapped at the waist with a fold and pleats, hem
 // above the ankle so the feet and lower legs show.
 import * as THREE from 'three';
-import { buildBody, ownHair } from './body.js';
+import { buildBody, ownHair, attachWorld } from './body.js';
 
 const flat = (c, rough = 0.85) => new THREE.MeshStandardMaterial({
   color: new THREE.Color(c), roughness: rough, metalness: 0.0, envMapIntensity: 0.25,
@@ -125,17 +125,20 @@ export function addMundu(root, look = {}) {
   band.position.y = -len + H * 0.015;
   g.add(band);
 
-  // the fold: a flat panel down the front, and pleats beside it
-  const panel = new THREE.Mesh(new THREE.BoxGeometry(H * 0.100, len * 0.92, H * 0.012), cloth);
-  panel.position.set(-H * 0.010, -len * 0.52, H * 0.072);
-  panel.rotation.z = 0.03;
-  panel.castShadow = true;
-  g.add(panel);
-  for (let i = 0; i < 3; i++) {
-    const pl = new THREE.Mesh(new THREE.BoxGeometry(H * 0.020, len * 0.90, H * 0.010), cloth);
-    pl.position.set(H * 0.030 + i * H * 0.021, -len * 0.52, H * 0.068 - i * H * 0.004);
-    pl.rotation.z = -0.05 - i * 0.02;
-    g.add(pl);
+  // the fold: the front panel and its pleats are curved shells on the wrap, not flat plates
+  const seg = (rTop, rBot, th0, thLen, lift) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop + lift, rBot + lift, len * 0.96, 8, 1, true, th0, thLen), cloth);
+    m.scale.set(1, 1, 0.78);
+    m.position.y = -len * 0.50;
+    m.castShadow = true;
+    g.add(m);
+    return m;
+  };
+  const FRONT = Math.PI / 2;
+  seg(H * 0.090, H * 0.108, FRONT - 0.36, 0.72, 0.011);
+  for (let i = 0; i < 4; i++) {
+    const off = -0.20 + i * 0.135;
+    seg(H * 0.090, H * 0.108, FRONT + off, 0.070, 0.017);
   }
 
   // the tuck at the waist
@@ -239,23 +242,34 @@ export function addHair(root, meshes, look = {}) {
   let headBone = null; root.traverse((o) => { if (!headBone && /^Head$/i.test(o.name || '')) headBone = o; });
   if (!headBone) return null;
   const hy = headBone.getWorldPosition(new THREE.Vector3()).y;
-  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.98, metalness: 0.0 });
-  const g = new THREE.Group();
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20, 0, Math.PI * 2, 0, Math.PI * 0.56), mat);
-  cap.scale.set(0.099, 0.062, 0.104);
-  cap.position.set(0, hy + 0.101, -0.004);
-  cap.castShadow = true;
-  g.add(cap);
-  // a little shape on top, and a hairline that comes forward at the brow
-  const top = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), mat);
-  top.scale.set(0.078, 0.028, 0.082);
-  top.position.set(0, hy + 0.132, -0.012);
-  top.castShadow = true;
-  g.add(top);
-  // (no bead row: a smooth cap with a slightly thicker rim reads as hair at this scale)
-  // no sideburns: his brief says none
-  (root.parent || root).add(g);
-  return g;
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.95, metalness: 0.0, envMapIntensity: 0.15 });
+
+  // the crop is a shell that follows the skull: it keeps the back and sides down to the ears
+  // and rises at the front to a hairline above the brow, instead of sitting on top like a cap
+  const base = new THREE.SphereGeometry(1, 34, 26);
+  const pos = base.attributes.position, idx = base.index.array;
+  const hairline = (z) => (z > 0 ? 0.24 - 0.66 * z : -0.44 - 0.20 * -z);
+  const keep = [];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i], b2 = idx[i + 1], c = idx[i + 2];
+    const cz = (pos.getZ(a) + pos.getZ(b2) + pos.getZ(c)) / 3;
+    const cy = (pos.getY(a) + pos.getY(b2) + pos.getY(c)) / 3;
+    if (cy > hairline(cz)) keep.push(a, b2, c);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', pos.clone());
+  if (base.attributes.normal) g.setAttribute('normal', base.attributes.normal.clone());
+  g.setIndex(keep);
+  const hair = new THREE.Mesh(g, mat);
+  hair.scale.set(0.104, 0.121, 0.110);
+  hair.position.set(0, hy + 0.046, -0.006);
+  hair.castShadow = true;
+  const grp = new THREE.Group();
+  grp.add(hair);
+  (root.parent || root).add(grp);
+  grp.updateMatrixWorld(true);
+  attachWorld(root, grp, headBone);
+  return grp;
 }
 
 // a trimmed moustache, modelled rather than borrowed from the avatar's full beard

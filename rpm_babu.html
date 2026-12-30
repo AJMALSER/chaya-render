@@ -108,7 +108,7 @@ function rollSleeves(mesh, bones, keep = 0.45) {
   return idx.length - out.length;
 }
 
-const LOOK = { skinRGB: [1.16, 1.13, 0.81], armSkin: '#a06f42', hair: '#1c120c', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true };
+const LOOK = { hairIslands: [0,1,2,3,4,5], skinRGB: [1, 1, 1], armSkin: '#a06f42', hair: '#1c120c', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true };
 
 try {
   const ch = await loadCharacter('/models/readyplayer.me.glb');
@@ -193,7 +193,7 @@ try {
     ch.root.updateMatrixWorld(true);
     window.__hands = ['LeftHand', 'RightHand'].map((n) => { const b = bones[n]; return b ? b.getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(2)) : null; });
   }
-  dressRpm(ch.root, LOOK, { noStrip: Q.get('nostrip') === '1', noCut: Q.get('nocut') === '1', newBody: Q.get('newbody') !== '0', ownHair: Q.get('hair') === 'own' });
+  dressRpm(ch.root, LOOK, { noStrip: Q.get('nostrip') === '1', noCut: Q.get('nocut') === '1', newBody: Q.get('newbody') !== '0', ownHair: Q.get('hair') !== 'cap' });
   if (meshes['Wolf3D_Outfit_Top'] && !RAW) window.__sleeveTris = rollSleeves(meshes['Wolf3D_Outfit_Top'], bones, 0.42);
   addMundu(ch.root, LOOK);
 
@@ -228,8 +228,34 @@ try {
   camera.updateProjectionMatrix();
   window.__h = { Ht, headY, cy, v: 16, ownHair: window.__ownHair, isl: window.__isl, body: window.__body, names: window.__names, bsc: window.__bsc, b3: window.__bones3, geo: window.__geo, hands: window.__hands, axis: window.__axistest, posed: window.__posedBones, sl: window.__sleeveDbg, cut: window.__cut, b3: window.__bones3, geo: window.__geo, arms: window.__arms, hat: window.__hatTris };
 
+  window.__root = ch.root;
   renderer.render(scene, camera);
   window.__renderFrame = () => { renderer.render(scene, camera); return true; };
 } catch (e) { window.__errors = [String((e && e.stack) || e)]; }
+// headwear inspection: show the whole mesh, or only one island, to find the hair among the hat
+try {
+  const Q2 = new URLSearchParams(location.search);
+  if (Q2.get('isl') !== null || Q2.get('hw') === '1') {
+    const m = window.__root && window.__root.getObjectByName('Wolf3D_Headwear');
+    if (m) {
+      m.visible = true;
+      const g = m.geometry, pos = g.attributes.position, idx = g.index.array;
+      const par = new Int32Array(pos.count); for (let i = 0; i < pos.count; i++) par[i] = i;
+      const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+      for (let i = 0; i < idx.length; i += 3) { const a = find(idx[i]), b = find(idx[i+1]), c = find(idx[i+2]); par[b] = a; par[c] = a; }
+      const counts = new Map();
+      for (let i = 0; i < pos.count; i++) { const r = find(i); counts.set(r, (counts.get(r) || 0) + 1); }
+      const order = [...counts.entries()].sort((a, b) => b[1] - a[1]).map((e) => e[0]);
+      if (Q2.get('isl') !== null) {
+        const want = order[parseInt(Q2.get('isl'), 10)];
+        const out = [];
+        for (let i = 0; i < idx.length; i += 3) if (find(idx[i]) === want) out.push(idx[i], idx[i+1], idx[i+2]);
+        g.setIndex(new THREE.Uint32BufferAttribute(out, 1));
+      }
+      m.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#6b3f22'), roughness: 0.9, metalness: 0.0 });
+      m.frustumCulled = false;
+    }
+  }
+} catch (e) { window.__errors = (window.__errors || []).concat([String(e)]); }
 window.__ready = true;
 </script></body></html>
