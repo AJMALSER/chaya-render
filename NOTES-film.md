@@ -944,3 +944,12 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
   ahead of run 52707438315 -> without intervention the film lands ~21:00+. Reported to main at 13:48 with the two
   options: he cancels 52696759640 / 52696821436 / 52701283600 / 52703477114 in the Actions UI, or we wait. Waiting on
   his answer; the code is frozen, nothing else is blocked.
+- 13:49 Main: he is asking the user to cancel the four stale runs; start the moment they clear, no confirmation needed.
+  Delivery = hosted file link + honest list, no preview clip unless asked.
+- 13:49 Delivery route ready: google-drive upload is connected (vesteriesin@gmail.com, the only Google account), so the
+  film goes to his Drive and I report the web_view_link. Keep it private (he can open it; say I can make it
+  link-viewable if he wants to forward it). Fallback if Drive fails: a ~19 MB H.264 encode as a message attachment.
+- 13:49 review.sh committed (3010fb6): one frame at each shot midpoint -> 5x7 contact sheet at /tmp/rev/sheet.png,
+  plus per-shot mean_volume from mix.wav. Timeline math checked (35 shots, 285.0 s).
+- Prep done: fetch_arts (wipes out/arts, always re-downloads), assemble (frame counts, concat, mux, probe), review.
+  Everything is ready to run in one go the moment the 35 clips exist.
