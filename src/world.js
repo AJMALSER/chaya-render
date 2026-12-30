@@ -511,32 +511,38 @@ function makeShop(T, seed = 3) {
   }
 
   const counterMat = new THREE.MeshStandardMaterial({ map: T.plankColor, normalMap: T.plankNormal || null, color: 0x9c7b58, roughness: 0.78, metalness: 0.0, envMapIntensity: 0.7 });
-  const counter = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.95, 0.7), counterMat);
-  counter.position.set(0, 0.475, -D / 2 + 1.5); counter.castShadow = true; counter.receiveShadow = true; g.add(counter);
+  // COUNTER HEIGHT, ONCE, FOR THE WHOLE FILM. The floor is 0.14 and a 1.75 m man's hip sits 0.98
+  // above his feet, so his hip is at 1.12 in world. The counter top was at 1.00, a hand's width low,
+  // and the front face was built to that; the whole thing moves up so the top is at 1.14, which puts
+  // it just above the hip where a tea shop counter belongs.
+  const CTR_TOP = 1.14;
+  const counter = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, CTR_TOP - 0.06 - 0.14, 0.7), counterMat);
+  counter.position.set(0, 0.14 + (CTR_TOP - 0.06 - 0.14) / 2, -D / 2 + 1.5); counter.castShadow = true; counter.receiveShadow = true; g.add(counter);
   const counterTop = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, 0.06, 0.8),
     new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x6d5233, roughness: 0.62, metalness: 0.0, envMapIntensity: 0.7 }));
-  counterTop.position.set(0, 0.98, -D / 2 + 1.5); counterTop.castShadow = true; counterTop.receiveShadow = true; g.add(counterTop);
+  counterTop.position.set(0, CTR_TOP - 0.03, -D / 2 + 1.5); counterTop.castShadow = true; counterTop.receiveShadow = true; g.add(counterTop);
 
   // THE COUNTER'S FRONT FACE. It was a plain box seen side on, which read as a crate. Boards run
   // across the customer side, a rail caps them at the bottom and a worn lip caps them at the top.
   {
     const frontZ = -D / 2 + 1.5 + 0.36;
     const boardMat = new THREE.MeshStandardMaterial({ map: T.plankColor, normalMap: T.plankNormal || null, color: 0x8a6c4c, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.5 });
+    const fh = 1.05;   // the front boards run from the kick rail to just under the top
     for (let i = 0; i < 7; i++) {
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.60, 0.86, 0.028), boardMat);
-      b.position.set(-(W - 1.4) / 2 + 0.34 + i * 0.66, 0.47, frontZ + 0.014);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(0.60, fh, 0.028), boardMat);
+      b.position.set(-(W - 1.4) / 2 + 0.34 + i * 0.66, 0.14 + fh / 2, frontZ + 0.014);
       b.castShadow = true; b.receiveShadow = true; g.add(b);
     }
     const rail = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.075, 0.05), darkWood);
-    rail.position.set(0, 0.075, frontZ + 0.02); rail.castShadow = true; g.add(rail);
+    rail.position.set(0, 0.20, frontZ + 0.02); rail.castShadow = true; g.add(rail);
     const lip = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.045, 0.055), darkWood);
-    lip.position.set(0, 0.90, frontZ + 0.02); lip.castShadow = true; g.add(lip);
+    lip.position.set(0, CTR_TOP - 0.09, frontZ + 0.02); lip.castShadow = true; g.add(lip);
   }
 
   // the worn front edge of the counter: years of forearms and trays have taken the finish off
   const worn = new THREE.Mesh(new THREE.BoxGeometry(W - 1.2, 0.028, 0.07),
     new THREE.MeshStandardMaterial({ color: 0x6f573c, roughness: 0.95, metalness: 0.0, envMapIntensity: 0.3 }));
-  worn.position.set(0, 1.012, -D / 2 + 1.5 + 0.365); worn.receiveShadow = true; g.add(worn);
+  worn.position.set(0, CTR_TOP + 0.002, -D / 2 + 1.5 + 0.365); worn.receiveShadow = true; g.add(worn);
   // rings where wet glasses have stood, so the top is not a clean slab
   const ringMat = new THREE.MeshStandardMaterial({ color: 0x5c4a33, roughness: 1.0, transparent: true, opacity: 0.5 });
   for (let i = 0; i < 7; i++) {
@@ -1003,7 +1009,10 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   // ---- lane dashes: in the cartoon register the road reads as flat blue-grey with white dashes
   const dashMat = new THREE.MeshStandardMaterial({ color: 0xf2f5f2, roughness: 0.8, metalness: 0, emissive: 0x222222, emissiveIntensity: 0.05, userData: { keepMap: true } });
   const dashes = [];
+  // the lane dashes stop short of the shop: one of them used to land on the yard by the post and read
+  // as a white strip lying on the ground
   for (let z = -70; window.__dashes !== false && z <= 70; z += 7) {
+    if (Math.hypot(ROAD.x(z) - (-7.42), z - (-15.5)) < 13) continue;
     const d = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 2.6), dashMat);
     d.rotation.x = -Math.PI / 2;
     d.position.set(ROAD.x(z), terrainHeight(ROAD.x(z), z) + 0.02, z);
@@ -1403,7 +1412,10 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     veils.push(mesh);
   }
 
+  // the rain splash rings read as white curved streaks lying on the ground rather than as water, so
+  // they are out. The wet earth and the shop's reflection in the puddles carry the rain instead.
   const splashes = makeSplashes(31, 500, 18, new THREE.Vector3(ROAD.x(4), terrainHeight(ROAD.x(4), 4) + 0.04, 4));
+  splashes.visible = false;
   splashes.material.uniforms.uTex.value = T.ripple;
   scene.add(splashes);
 

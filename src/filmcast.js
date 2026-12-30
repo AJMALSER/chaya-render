@@ -47,7 +47,7 @@ export function filmDress(ch, name) {
   // glasses) standing in a tea shop. The trousers are hidden because the mundu is the legwear now,
   // and the glasses are hidden because nobody in this cast wears them.
   ch.root.traverse((o) => {
-    if (o.name === 'Wolf3D_Outfit_Top') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#efe4cd'), roughness: 0.9, metalness: 0 });
+    if (o.name === 'Wolf3D_Outfit_Top') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#c9bd9e'), roughness: 0.97, metalness: 0 });
     if (o.name === 'Wolf3D_Outfit_Footwear') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#3a2a1e'), roughness: 0.85, metalness: 0 });
     if (/^(Wolf3D_Outfit_Bottom|Wolf3D_Glasses)$/.test(o.name || '')) o.visible = false;
   });
@@ -173,7 +173,8 @@ export function filmDress(ch, name) {
   window.__hemY = m.shoeTop + m.H * 0.006;
   window.__filmDbg.hemY = +window.__hemY.toFixed(3);
   window.__filmDbg.H = +m.H.toFixed(3);
-  const LOOK = { cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#3a2a1e' };
+  // the cloth has a tone of its own: at #f6f1e2 a white mundu in daylight clipped to paper with no folds
+  const LOOK = { cloth: '#c3b795', border: '#a8842e', mundu: true, shoe: '#3a2a1e' };
   if (look.woman) addSetMundu(ch.root, { ...LOOK, pallu: false, fit: true });
   else addMundu(ch.root, LOOK);
   ch.root.updateMatrixWorld(true);
