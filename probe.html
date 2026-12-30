@@ -1,23 +1,54 @@
 <!doctype html><html><head><meta charset="utf-8">
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
-</head><body><script type="module">
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-const out = [];
-const loader = new GLTFLoader();
-for (const f of ['models/Soldier.glb','models/Michelle.glb','models/readyplayer.me.glb']) {
-  try {
-    const g = await loader.loadAsync(f);
-    const root = g.scene; root.updateMatrixWorld(true);
-    const bones = []; const meshes = []; const tex = new Set();
-    root.traverse(o => { if (o.isBone) bones.push(o.name); if (o.isMesh) { meshes.push(o.name + '[' + (Array.isArray(o.material)?o.material.map(m=>m&&m.name).join(','):(o.material&&o.material.name)) + ']'); const m = o.material; for (const k of ['map','normalMap','roughnessMap']) if (m && m[k]) tex.add(k + ':' + m[k].name); } });
-    const box = new THREE.Box3().setFromObject(root);
-    const size = box.getSize(new THREE.Vector3());
-    out.push({ file: f, bones: bones.length, boneNames: bones.slice(0, 8), meshes: meshes.length, meshNames: meshes,
-      textures: [...tex].slice(0,4), mats: [...new Set(meshes.map(n=>n))], clips: g.animations.map(a => a.name + '(' + a.duration.toFixed(1) + 's)'),
-      height: +size.y.toFixed(3), width: +size.x.toFixed(3), depth: +size.z.toFixed(3),
-      skinned: meshes.length > 0, hasMorph: root.getObjectByProperty('type','Mesh') ? undefined : undefined });
-  } catch (e) { out.push({ file: f, error: String(e && e.message || e) }); }
-}
-window.__probe = out; window.__ready = true;
+import { loadCharacter } from '/src/cast3d.js';
+const W=1080,H=1920; window.__errors=[];
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+renderer.setSize(W,H,false); renderer.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#cfe9f7');
+const camera=new THREE.PerspectiveCamera(26,W/H,0.05,60);
+scene.add(new THREE.HemisphereLight(0xdff0ff,0xb9a98d,1.6));
+const key=new THREE.DirectionalLight(0xfff3e0,2.2); key.position.set(2.6,4.2,3.4); scene.add(key);
+try{
+  const ch=await loadCharacter('/models/readyplayer.me.glb');
+  scene.add(ch.root);
+  ch.root.updateMatrixWorld(true);
+  const info=[];
+  ch.root.traverse(o=>{ if(o.isMesh||o.isSkinnedMesh){
+    const b=new THREE.Box3().setFromObject(o);
+    info.push({n:o.name, mat:(o.material&&o.material.name)||'', vis:o.visible,
+      min:b.min.toArray().map(x=>+x.toFixed(2)), max:b.max.toArray().map(x=>+x.toFixed(2)),
+      tris:o.geometry.index?o.geometry.index.count/3:o.geometry.attributes.position.count/3,
+      idx:o.geometry.index?o.geometry.index.array.constructor.name:'none'});
+  }});
+  window.__info=info;
+  const all=[]; scene.traverse(o=>{ if(o.isMesh||o.isSkinnedMesh){ const b=new THREE.Box3().setFromObject(o); all.push(o.name+' y'+b.min.y.toFixed(2)+'..'+b.max.y.toFixed(2)+' parent='+(o.parent&&o.parent.name)+' vis='+o.visible); }});
+  window.__all=all; window.__kids=scene.children.map(c=>c.type+':'+(c.name||'')+':y'+c.position.y.toFixed(2));
+  const b0 = ch.bones.LeftArm, h0 = ch.bones.LeftHand;
+  const before = h0 ? h0.getWorldPosition(new THREE.Vector3()).toArray().map(x=>+x.toFixed(3)) : null;
+  if (b0) { b0.rotation.x += 1.2; window.__rot = 'LeftArm.rotation.x +1.2'; }
+  ch.root.updateMatrixWorld(true);
+  const after = h0 ? h0.getWorldPosition(new THREE.Vector3()).toArray().map(x=>+x.toFixed(3)) : null;
+  let top = null; ch.root.traverse(o=>{ if(o.isSkinnedMesh && o.name==='Wolf3D_Outfit_Top') top=o; });
+  window.__armAfter = { before, after, sameBone: top ? (top.skeleton.bones[0] === ch.bones.Hips) : null,
+    nSkel: top ? top.skeleton.bones.length : null, skel0: top ? top.skeleton.bones[0].name : null,
+    bindMode: top ? top.bindMode : null, hips: ch.bones.Hips ? ch.bones.Hips.name : null };
+  const bb=new THREE.Box3().setFromObject(ch.root);
+  window.__bb=[bb.min.toArray().map(x=>+x.toFixed(2)),bb.max.toArray().map(x=>+x.toFixed(2))];
+  const cy=(bb.min.y+bb.max.y)/2;
+  camera.position.set(0,cy,4.6); camera.lookAt(0,cy,0); camera.updateProjectionMatrix();
+  renderer.render(scene,camera);
+  const cvs=document.getElementById('c');
+  const snap=()=>{ renderer.render(scene,camera); return cvs.toDataURL('image/png').length + ':' + cvs.toDataURL('image/png').slice(-64); };
+  const s1=snap();
+  if (b0) { b0.rotation.x += 1.2; ch.root.updateMatrixWorld(true); }
+  const s2=snap();
+  if (b0) { b0.rotation.x -= 1.2; ch.root.updateMatrixWorld(true); }
+  const s3=snap();
+  window.__hash={s1:s1.slice(0,20),s2:s2.slice(0,20),s3:s3.slice(0,20)};
+  window.__renderFrame=()=>{renderer.render(scene,camera);return true;};
+}catch(e){window.__errors=[String(e&&e.stack||e)];}
+window.__ready=true;
 </script></body></html>

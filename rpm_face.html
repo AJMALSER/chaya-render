@@ -1,0 +1,35 @@
+<!doctype html><html><head><meta charset="utf-8"><title>rpm</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#c{display:block;width:1080px;height:1920px}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { loadCharacter } from '/src/cast3d.js';
+const Q = new URLSearchParams(location.search);
+const W=1080,H=1920;
+const renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true});
+renderer.setSize(W,H,false); renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.1;
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene(); scene.background=new THREE.Color('#cfe9f7');
+const camera=new THREE.PerspectiveCamera(24,W/H,0.05,60);
+scene.add(new THREE.HemisphereLight(0xdff0ff,0xb9a98d,1.6));
+const key=new THREE.DirectionalLight(0xfff3e0,2.4); key.position.set(2.4,4,3.2); key.castShadow=true; scene.add(key);
+const fill=new THREE.DirectionalLight(0xcfe4ff,0.9); fill.position.set(-3,2,1.5); scene.add(fill);
+window.__errors=[];
+try{
+  const ch=await loadCharacter('/models/readyplayer.me.glb');
+  scene.add(ch.root);
+  ch.root.position.set(0,0,0);
+  const box=new THREE.Box3().setFromObject(ch.root);
+  const size=box.getSize(new THREE.Vector3());
+  const cy=(box.min.y+box.max.y)/2;
+  const view=Q.get('view')||'face';
+  if(view==='face'){ camera.position.set(0.10, box.max.y-0.16, 0.78); camera.lookAt(0, box.max.y-0.18, 0); }
+  else { camera.position.set(1.6, cy+0.2, 3.2); camera.lookAt(0, cy, 0); }
+  camera.updateProjectionMatrix();
+  window.__h={min:box.min.y,max:box.max.y,size:size.toArray()};
+  renderer.render(scene,camera);
+  window.__renderFrame=()=>{renderer.render(scene,camera);return true;};
+}catch(e){ window.__errors=[String(e&&e.stack||e)]; }
+window.__ready=true;
+</script></body></html>

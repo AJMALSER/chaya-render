@@ -1,0 +1,171 @@
+<!doctype html><html><head><meta charset="utf-8"><title>babu</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#c{display:block;width:1080px;height:1920px}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { loadCharacter } from '/src/cast3d.js';
+import { dressRpm, addMundu } from '/src/rpmdress.js';
+
+const Q = new URLSearchParams(location.search);
+const VIEW = Q.get('view') || 'front';
+const W = 1080, H = 1920;
+window.__errors = [];
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe9f7');
+const camera = new THREE.PerspectiveCamera(26, W / H, 0.05, 60);
+scene.add(new THREE.HemisphereLight(0xdff0ff, 0xb9a98d, 1.5));
+const key = new THREE.DirectionalLight(0xfff3e0, 2.3); key.position.set(2.6, 4.2, 3.4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.camera.left = -2; key.shadow.camera.right = 2; key.shadow.camera.top = 2.6; key.shadow.camera.bottom = -0.5;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xcfe4ff, 0.85); fill.position.set(-3.2, 2.0, 1.6); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-0.6, 2.4, -3.0); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: '#e8eef2', roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+// split a mesh into connected islands and drop the ones whose centroid is above a world height
+function stripAbove(mesh, yMax) {
+  const g = mesh.geometry;
+  if (!g) return 0;
+  if (!g.index) {
+    const pos = g.attributes.position, n = pos.count, out = [];
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), cen = new THREE.Vector3();
+    for (let i = 0; i < n; i += 3) {
+      a.fromBufferAttribute(pos, i); b.fromBufferAttribute(pos, i + 1); c.fromBufferAttribute(pos, i + 2);
+      cen.copy(a).add(b).add(c).multiplyScalar(1 / 3);
+      mesh.localToWorld(cen);
+      if (cen.y <= yMax) out.push(i, i + 1, i + 2);
+    }
+    g.setIndex(new THREE.Uint32BufferAttribute(out, 1));
+    g.computeVertexNormals();
+    return n - out.length;
+  }
+  const pos = g.attributes.position, idx = g.index.array;
+  const n = pos.count;
+  const parent = new Int32Array(n);
+  for (let i = 0; i < n; i++) parent[i] = i;
+  const find = (a) => { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; };
+  const uni = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent[rb] = ra; };
+  for (let i = 0; i < idx.length; i += 3) { uni(idx[i], idx[i + 1]); uni(idx[i + 1], idx[i + 2]); }
+  const v = new THREE.Vector3();
+  const sum = new Map(), cnt = new Map();
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i);
+    mesh.localToWorld(v);
+    const r = find(i);
+    sum.set(r, (sum.get(r) || new THREE.Vector3()).add(v));
+    cnt.set(r, (cnt.get(r) || 0) + 1);
+  }
+  const top = new Map();
+  for (let i = 0; i < n; i++) {
+    v.fromBufferAttribute(pos, i); mesh.localToWorld(v);
+    const r = find(i);
+    if (!top.has(r) || v.y > top.get(r)) top.set(r, v.y);
+  }
+  const drop = new Set();
+  for (const [r, y] of top) if (y > yMax) drop.add(r);
+  const out = [];
+  for (let i = 0; i < idx.length; i += 3) if (!drop.has(find(idx[i]))) out.push(idx[i], idx[i + 1], idx[i + 2]);
+  if (out.length && out.length < idx.length) { g.setIndex(new THREE.Uint32BufferAttribute(out, 1)); g.computeVertexNormals(); }
+  return idx.length - out.length;
+}
+
+// cut the sleeve off below the elbow: skin shows from mid-forearm, as a rolled sleeve does
+function rollSleeves(mesh, bones, keep = 0.45) {
+  const g = mesh.geometry;
+  if (!g || !g.index) return 0;
+  const pos = g.attributes.position, idx = g.index.array;
+  const axes = ['Left', 'Right'].map((s) => {
+    const arm = bones[s + 'Arm'], fore = bones[s + 'ForeArm'], hand = bones[s + 'Hand'];
+    if (!arm || !fore || !hand) return null;
+    const a = fore.getWorldPosition(new THREE.Vector3());
+    const b = hand.getWorldPosition(new THREE.Vector3());
+    return { a, dir: b.clone().sub(a), len: b.distanceTo(a) };
+  }).filter(Boolean);
+  const v = new THREE.Vector3();
+  const drop = new Set();
+  for (let i = 0; i < idx.length; i += 3) {
+    v.fromBufferAttribute(pos, idx[i]).add(new THREE.Vector3().fromBufferAttribute(pos, idx[i + 1])).add(new THREE.Vector3().fromBufferAttribute(pos, idx[i + 2])).multiplyScalar(1 / 3);
+    mesh.localToWorld(v);
+    for (const ax of axes) {
+      const rel = v.clone().sub(ax.a);
+      const t = rel.dot(ax.dir) / Math.max(1e-6, ax.dir.lengthSq());
+      const d = rel.clone().addScaledVector(ax.dir, -t).length();
+      if (t > keep && d < 0.085) { drop.add(i); break; }
+    }
+  }
+  const out = [];
+  for (let i = 0; i < idx.length; i += 3) if (!drop.has(i)) out.push(idx[i], idx[i + 1], idx[i + 2]);
+  if (out.length && out.length < idx.length) { g.setIndex(new THREE.Uint32BufferAttribute(out, 1)); g.computeVertexNormals(); }
+  return idx.length - out.length;
+}
+
+const LOOK = { skin: '#8d5a37', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true };
+
+try {
+  const ch = await loadCharacter('/models/readyplayer.me.glb');
+  scene.add(ch.root);
+  const bones = {};
+  ch.root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+  const meshes = {};
+  ch.root.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) meshes[o.name] = o; });
+  window.__bones = Object.keys(bones).length;
+
+  const head = bones.Head || bones.Neck;
+  const headY = head ? head.getWorldPosition(new THREE.Vector3()).y : 1.55;
+  // the hat is one island above the skull; the hair hugs it and stays
+  const RAW = Q.get('raw') === '1';
+  if (meshes.Mesh && !RAW) {
+    window.__hatTris = stripAbove(meshes.Mesh, headY + 0.075);
+    meshes.Mesh.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#1d140e'), roughness: 0.95, metalness: 0.0, envMapIntensity: 0.1 });
+  }
+  const BARE = Q.get('bare') === '1';
+  if (BARE) { for (const n of ['Wolf3D_Outfit_Top','Wolf3D_Outfit_Bottom','Wolf3D_Headwear']) if (meshes[n]) meshes[n].visible = false; }
+  dressRpm(ch.root, LOOK, { noStrip: Q.get('nostrip') === '1' });
+  if (meshes['Wolf3D_Outfit_Top'] && !RAW) window.__sleeveTris = rollSleeves(meshes['Wolf3D_Outfit_Top'], bones, 0.42);
+  addMundu(ch.root, LOOK);
+
+  // the avatar arrives with its arms already at its sides; leave the rest pose alone
+  window.__arms = null;
+  if (VIEW === 'gesture') {
+    const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+    const aim = (bn, cb, target) => {
+      const b = bones[bn], c = bones[cb];
+      if (!b || !c) return;
+      ch.root.updateMatrixWorld(true);
+      const p = b.getWorldPosition(new THREE.Vector3());
+      const cur = c.getWorldPosition(new THREE.Vector3()).sub(p).normalize();
+      const t = target.clone().normalize();
+      const ax = cur.clone().cross(t);
+      if (ax.length() < 1e-5) return;
+      b.rotateOnWorldAxis(ax.normalize(), cur.angleTo(t));
+    };
+    aim('RightArm', 'RightForeArm', V3(-0.35, 0.55, 0.75));
+    aim('RightForeArm', 'RightHand', V3(-0.15, 0.55, 0.85));
+  }
+  ch.root.updateMatrixWorld(true);
+
+  const box = new THREE.Box3().setFromObject(ch.root);
+  const Ht = box.max.y - box.min.y;
+  const cy = (box.min.y + box.max.y) / 2;
+  if (VIEW === 'front') { camera.position.set(0, cy, 4.6); camera.lookAt(0, cy - 0.02, 0); }
+  else if (VIEW === 'q') { camera.position.set(2.4, cy + 0.08, 3.9); camera.lookAt(0, cy - 0.02, 0); }
+  else if (VIEW === 'face') { camera.position.set(0.10, headY + 0.02, 1.35); camera.lookAt(0, headY - 0.01, 0); }
+  else if (VIEW === 'gesture') { camera.position.set(1.9, cy + 0.55, 2.9); camera.lookAt(0, cy + 0.28, 0); }
+  else if (VIEW === 'waist') { camera.position.set(0.2, cy + 0.35, 2.6); camera.lookAt(0, cy + 0.25, 0); }
+  camera.updateProjectionMatrix();
+  window.__h = { Ht, headY, cy, v: 8, arms: window.__arms, hat: window.__hatTris };
+
+  renderer.render(scene, camera);
+  window.__renderFrame = () => { renderer.render(scene, camera); return true; };
+} catch (e) { window.__errors = [String((e && e.stack) || e)]; }
+window.__ready = true;
+</script></body></html>
