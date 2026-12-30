@@ -19,6 +19,7 @@ srv.listen(0,'127.0.0.1',async()=>{
   const page=await b.newPage();
   await page.setViewport({width:1080,height:1920,deviceScaleFactor:1});
   await page.setCacheEnabled(false);
+  await page.bringToFront();
   const errs=[];
   page.on('pageerror',e=>errs.push(e.message.slice(0,160)));
   const t0=Date.now();
@@ -26,6 +27,8 @@ srv.listen(0,'127.0.0.1',async()=>{
   await page.waitForFunction('window.__ready === true',{timeout:120000});
   const be=await page.evaluate(()=>window.__errors||[]);
   const shot=TL.shots.find(s=>s.n===n);
+  await page.evaluate(t=>window.__renderFrame(t),shot.dur*T);
+  await new Promise(r=>setTimeout(r,250));
   await page.evaluate(t=>window.__renderFrame(t),shot.dur*T);
   const el=await page.$('#c');
   await el.screenshot({path:path.join(ROOT,'out','chk','s'+n+'.jpg'),type:'jpeg',quality:92});

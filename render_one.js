@@ -59,7 +59,7 @@ srv.listen(0, '127.0.0.1', async () => {
   const out = path.join(ROOT, 'out', 'shot-' + SHOT + '.mp4');
   const ff = spawnSync('ffmpeg', ['-y', '-framerate', String(FPS), '-i', path.join(fdir, 'f%04d.jpg'),
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-pix_fmt', 'yuv420p', out], { stdio: 'inherit' });
-  if (ff.status !== 0) { console.log('ffmpeg failed'); process.exit(4); }
+  if (ff.status !== 0) { console.log('ffmpeg failed', ff.status, ff.error && ff.error.message); process.exit(4); }
   fs.writeFileSync(path.join(ROOT, 'out', 'shot-' + SHOT + '.json'),
     JSON.stringify({ shot: SHOT, fps: FPS, frames: total, dur: total / FPS }));
   console.log(`shot ${SHOT} done: ${total} frames -> ${out}`);

@@ -10,40 +10,27 @@ import json, os, subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 os.chdir(HERE)
 OUT = 'out'
-VOICE = '/downloads'
+VOICE = 'audio/voices'
 
-# (file stem, shot, offset inside that shot)
-PLACE = [
-    ('v01_dasan',      4,  0.25),
-    ('v02_babu',       5,  0.70),
-    ('v03_soman',     11,  0.20),
-    ('v04_babu',      11,  1.30),
-    ('v05_assistant', 12,  0.20),
-    ('v06_assistant', 13,  1.70),
-    ('v07_suni',      21,  0.00),
-    ('v08_oldman',    21,  4.75),
-    ('v09_suni',      21,  8.05),
-    ('v10_assistant', 23,  4.10),
-    ('v11_suni',      27,  0.20),
-    ('v12_goonda',    27,  1.40),
-    ('v13_suni',      28,  1.40),
-    ('v14_babu',      30,  0.20),
-    ('v15_oldman',    31,  0.20),
-    ('v16_babu',      34, -0.20),
-]
+# The 40 lines of the rewrite: the timeline already holds each line's absolute start time.
+TL = json.load(open('out/timeline40.json'))
+PLACE = []
+for sh in TL['shots']:
+    for ln in sh['lines']:
+        PLACE.append((f"v{ln['n']:02d}", ln['start']))
 
-# (path, shot, offset, duration, volume)
+# (path, shot, offset, duration, volume) - his cues, short excerpts, one per scene they belong to
 MUSIC = [
-    ('audio/radio-song.mp3',   1, 0.6, 14.8, 0.34),
-    ('audio/john-cue.m4a',    25, 0.0, 18.0, 0.90),
-    ('audio/on-the-hunt.mp3', 29, 0.0,  6.0, 0.55),
+    ('audio/radio-song.mp3',   2, 0.6, 12.0, 0.30),   # the radio inside the shop, dies at shot 5
+    ('audio/on-the-hunt.mp3', 18, 0.0,  6.0, 0.55),   # the jeep arriving
+    ('audio/john-cue.m4a',    22, 0.0, 18.0, 0.90),   # John walks in
 ]
 
 
 def main():
-    tl = json.load(open(f'{OUT}/timeline_rt.json'))
+    tl = json.load(open(f'{OUT}/timeline40.json'))
     total = tl['total']
-    start = {r['shot']: r['start'] for r in tl['shots']}
+    start = {r['n']: r['start'] for r in tl['shots']}
 
     inputs, chains, voice_labels, bed_labels, music_labels, sfx_labels = [], [], [], [], [], []
     idx = 0
@@ -60,14 +47,12 @@ def main():
     bed_labels.append('[bedraw]')
 
     missing = []
-    for k, (stem, shot, off) in enumerate(PLACE):
-        cands = [os.path.join(VOICE, f) for f in os.listdir(VOICE)
-                 if f.startswith(stem) and f.endswith('.wav')]
-        if not cands:
+    for k, (stem, at) in enumerate(PLACE):
+        p = os.path.join(VOICE, stem + '.wav')
+        if not os.path.exists(p):
             missing.append(stem)
             continue
-        at = max(0.0, start[shot] + off)
-        i = add(sorted(cands)[0])
+        i = add(p)
         chains.append(f'[{i}:a]highpass=f=110,acompressor=threshold=0.09:ratio=3:attack=8:release=180,'
                       f'volume=1.9,adelay={int(at*1000)}|{int(at*1000)}[v{k}]')
         voice_labels.append(f'[v{k}]')
