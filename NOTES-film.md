@@ -1098,3 +1098,15 @@ round so the sign shows; (4) then tell main ready-to-push and wait for his cance
 - Bug worth remembering: a python edit dropped a closing brace in shotbase.js; the page died with "SyntaxError:
   Unexpected end of input" and puppeteer reported only "Target closed". Diagnose with diag.js (console + pageerror)
   before assuming a memory problem - it was 40 minutes of chasing ghosts.
+
+## 17:03 L3 faces (in progress)
+- chibi proportions rebuilt: head radius 0.225H (head is ~45% of height), torso wider and shorter,
+  shorter legs, bigger mitten hands with a thumb, head lifted so the chin clears the collar.
+- face: eyes larger, set lower, pupils back on the eye surface (they had sunk inside the sclera),
+  bigger upper-left glint, sclera given a little emissive so it stays white in shade.
+- mouth: three lobes in a shallow curve just under the nose, opens for lip-sync.
+- hair: one high-res cap whose bottom edge is waved into a fringe (a straight cut read as a helmet).
+- palms and lollipop trees split into trunk + crown instanced meshes: trunks were green poles because
+  the merged tree shared one material. Trunks now bark brown.
+- still to do: brows still sit under the fringe in some angles, shot 8 people are still small in frame,
+  and the camera pass (L5) has to bring faces close and flip shots that now look at the back of a head.

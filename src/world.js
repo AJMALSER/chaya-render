@@ -1045,9 +1045,15 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     palmParts.push(f);
   }
   const palmGeo = mergeGeo(palmParts);
+  // a merged tree cannot be one colour: the trunk and the fronds are separate meshes so the trunk
+  // stays bark brown instead of the whole palm reading as a green pole
+  const palmTrunkGeo = mergeGeo([palmParts[0]]);
+  const palmCrownGeo = mergeGeo(palmParts.slice(1));
   const palmMat = new THREE.MeshStandardMaterial({ color: 0x4f9c3a, roughness: 0.85, metalness: 0, side: THREE.DoubleSide, envMapIntensity: 0.4 });
+  const palmTrunkMat = new THREE.MeshStandardMaterial({ color: 0xb08a5e, roughness: 0.92, metalness: 0 });
   const palmN = 240;
-  const palmInst = new THREE.InstancedMesh(palmGeo, palmMat, palmN);
+  const palmTrunkInst = new THREE.InstancedMesh(palmTrunkGeo, palmTrunkMat, palmN);
+  const palmInst = new THREE.InstancedMesh(palmCrownGeo, palmMat, palmN);
   palmInst.castShadow = false;
   for (let i = 0; i < palmN; i++) {
     const z = 70 - r() * 220;
@@ -1059,11 +1065,14 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     dummy.scale.set(s3, s3 * (0.85 + r() * 0.5), s3);
     dummy.updateMatrix();
     palmInst.setMatrixAt(i, dummy.matrix);
+    palmTrunkInst.setMatrixAt(i, dummy.matrix);
     const tint = new THREE.Color().setHSL(0.27 + (r() - 0.5) * 0.05, 0.45 + r() * 0.2, 0.34 + r() * 0.12);
     palmInst.setColorAt(i, tint);
   }
   palmInst.instanceMatrix.needsUpdate = true;
   if (palmInst.instanceColor) palmInst.instanceColor.needsUpdate = true;
+  palmTrunkInst.instanceMatrix.needsUpdate = true;
+  scene.add(palmTrunkInst);
   scene.add(palmInst);
   stats.palms = palmInst;
 
@@ -1073,10 +1082,13 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   lollyParts.push(lt);
   const lc = new THREE.SphereGeometry(1.35, 12, 10); lc.translate(0, 3.7, 0);
   lollyParts.push(lc);
-  const lollyGeo = mergeGeo(lollyParts);
+  const lollyTrunkGeo = mergeGeo([lollyParts[0]]);
+  const lollyCrownGeo = mergeGeo([lollyParts[1]]);
   const lollyMat = new THREE.MeshStandardMaterial({ color: 0x4aa845, roughness: 0.85, metalness: 0 });
+  const lollyTrunkMat = new THREE.MeshStandardMaterial({ color: 0xa87c52, roughness: 0.92, metalness: 0 });
   const lollyN = 160;
-  const lollyInst = new THREE.InstancedMesh(lollyGeo, lollyMat, lollyN);
+  const lollyTrunkInst = new THREE.InstancedMesh(lollyTrunkGeo, lollyTrunkMat, lollyN);
+  const lollyInst = new THREE.InstancedMesh(lollyCrownGeo, lollyMat, lollyN);
   for (let i = 0; i < lollyN; i++) {
     const z = 60 - r() * 200;
     const side = r() > 0.5 ? 1 : -1;
@@ -1087,10 +1099,13 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     dummy.scale.set(s4, s4 * (0.9 + r() * 0.4), s4);
     dummy.updateMatrix();
     lollyInst.setMatrixAt(i, dummy.matrix);
+    lollyTrunkInst.setMatrixAt(i, dummy.matrix);
     lollyInst.setColorAt(i, new THREE.Color().setHSL(0.26 + (r() - 0.5) * 0.06, 0.5 + r() * 0.2, 0.32 + r() * 0.14));
   }
   lollyInst.instanceMatrix.needsUpdate = true;
   if (lollyInst.instanceColor) lollyInst.instanceColor.needsUpdate = true;
+  lollyTrunkInst.instanceMatrix.needsUpdate = true;
+  scene.add(lollyTrunkInst);
   scene.add(lollyInst);
   stats.lollies = lollyInst;
 
