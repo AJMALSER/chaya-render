@@ -940,3 +940,7 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
 - 13:40 DELIVERY LIMIT: agent_message attachments are capped at 20 MB total. A 285 s 1080x1920 film is far bigger.
   So deliver by uploading out/film.mp4 as a hosted File (read /skills/platform/files/SKILL.md for size limits and
   the upload path) and give main the link, plus a small <20 MB preview clip if the link route fails.
+- 13:48 Queue measured again: 6 jobs running account-wide (not 20), 0.2 jobs/min, jobs 20-27 min each, ~100 shot jobs
+  ahead of run 52707438315 -> without intervention the film lands ~21:00+. Reported to main at 13:48 with the two
+  options: he cancels 52696759640 / 52696821436 / 52701283600 / 52703477114 in the Actions UI, or we wait. Waiting on
+  his answer; the code is frozen, nothing else is blocked.
