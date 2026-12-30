@@ -1567,3 +1567,35 @@ frozen).
 reach() solves the upper and lower arm only, so the hand kept its rest twist and the wrist read as broken.
 The act now turns the hand about the forearm's own axis after the reach (palm to the floor, thumb in). Hand
 targets moved forward to P(-1.18, +-0.30, 1.05) so the palms rest on the counter instead of hanging off it.
+
+## 01:05-01:22 pass work: inserts, framing, new bug classes
+- Shot 5 (ripples in the tea glass) SOLVED. The lens was inside the bench, then behind the bench's
+  far edge. Measured: glass at world -6.83, 0.61, -13.60; the working camera is 0.57 m away at
+  [-7.23, 0.86, -13.94] looking at the glass. The glass fills a third of the frame with the tea
+  body reading. /downloads/ins_5.png, /downloads/ins_strip.png.
+- Shot 7 (headlights through the rain) had no car in frame at all: the old camera stood beside the
+  car looking past it at the shop, so the car fell outside a 28-degree lens. Re-aimed from in front
+  of the nose at [-2.90, 1.30, -13.55] looking back at the car.
+- Shot 6 (tyre wall of water) reads as a car in the rain but the body is a dark untextured box and
+  there is no water thrown. Left as is for now; note for the final report.
+- FRAMING: two framers were fighting. `autoframe` (set distance from the cast's Box3) and the
+  `reframe` ray walk (also from the cast's Box3) both ran, and a skinned mesh's Box3 is its
+  bind-pose bounds, metres past the body. Shot 19's lens walked 20 m out, outside the veranda,
+  behind a post, with three people a fifth of the frame high. Fixes in shotbase.js:
+    * the reframe now builds the cast box from their feet (personH 1.85) instead of their meshes;
+    * it anchors distance to the shot's own camera (never more than 1.35x that);
+    * past 7 m it opens the lens instead of backing off;
+    * `autoframe` is skipped when `reframe=1`, so there is one framer.
+  Result: shot 8 is now inside the shop along the counter, both men readable, tins readable,
+  nothing blocking the frame (/downloads/rf7_8.png).
+- NEW BUG CLASS A: alpha-mapped meshes (the price board, the menu) were skipped as blockers
+  because their material has `transparent: true`, so the ray walk happily put the lens behind the
+  board. Now only materials under 0.5 opacity are skipped. Worth knowing for every future ray test
+  in this set.
+- NEW BUG CLASS B: a dark triangular notch appears where the mundu cloth meets the top, at the hip,
+  on both the woman and the men (visible in rf7_8.png at the near man's waist). It is the open top
+  edge of the cloth cylinder showing its inside face against the shirt. Needs a closed top ring or
+  a matching top band.
+- NEW BUG CLASS C: the short-sleeve cut leaves a ragged open edge on the sleeve (right man, left
+  sleeve, rf7_8.png). The cut drops triangles but leaves the sleeve with no thickness and no hem.
+  This is the sleeve job main put first; it wants a proper cloth sleeve surface, not a cut.

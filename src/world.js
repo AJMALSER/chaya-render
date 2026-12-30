@@ -351,9 +351,12 @@ function makeShop(T, seed = 3) {
 
   const shelf = new THREE.Mesh(new THREE.BoxGeometry(W - 1.6, 0.06, 0.28), darkWood);
   shelf.position.set(0, 1.62, -D / 2 + 0.34); shelf.castShadow = true; g.add(shelf);
-  const jarMat = new THREE.MeshStandardMaterial({ color: 0xb9955f, roughness: 0.22, metalness: 0.0, envMapIntensity: 0.9, transparent: true, opacity: 0.58 });
+  const jarMat = new THREE.MeshStandardMaterial({ color: 0xb9955f, roughness: 0.42, metalness: 0.0, envMapIntensity: 0.55, transparent: true, opacity: 0.80 });
   const labelMat = new THREE.MeshStandardMaterial({ color: 0xd8cba8, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.25 });
-  const fillCols = [0x6b4423, 0x3f2a17, 0x8a5c33, 0x2e2013, 0x7a4b28];
+  // the fills were five different browns seen through a transparent jar, and at a few metres the
+  // colour noise aliased into a bright strip of bars along the shelf. One muted tone, and a jar that
+  // is less see-through, so the shelf reads as tins rather than as a rainbow.
+  const fillCols = [0x5b3a20, 0x5b3a20, 0x54351d, 0x5b3a20, 0x54351d];
   for (let row = 0; row < 2; row++) {
     for (let i = 0; i < 7; i++) {
       const hh = 0.17 + ((i + row) % 3) * 0.045;

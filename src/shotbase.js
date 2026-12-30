@@ -663,7 +663,11 @@ export async function initShot() {
 
   // ---- framing: keep the direction the shot asked for, but set the distance so the people in
   // the shot actually fit. Hand-guessed distances cropped heads and cut bodies at the frame edge.
-  if (cast.length && S.autoframe !== false) {
+  // ONE FRAMER, NOT TWO. This block and the reframe pass below both set the distance from the
+  // cast's box, and the box comes from skinned meshes that report bind-pose bounds. Running both
+  // meant the second overwrote the first with a distance measured off a body several metres too
+  // tall. When the reframe pass is on it is the only framer.
+  if (cast.length && S.autoframe !== false && !Q.get('reframe')) {
     const box = new THREE.Box3();
     for (const ch of cast) box.expandByObject(ch.root);
     const c = box.getCenter(new THREE.Vector3());
@@ -729,10 +733,15 @@ export async function initShot() {
   // line to the people the shot is about: candidate directions around them are ray-tested against
   // the set, and the clearest one closest to what the shot asked for wins.
   if (Q.get('reframe') && cast.length) {
-    const box = new THREE.Box3();
-    for (const ch of cast) box.expandByObject(ch.root);
-    const c = box.getCenter(new THREE.Vector3());
-    const size = box.getSize(new THREE.Vector3());
+    // the cast's box is built from their feet, not their meshes: a skinned mesh reports its
+    // bind-pose bounds, which run metres past the body, and every height derived from it (the aim
+    // point, the eye height the clear-line rays are cast from) landed above the shop.
+    const c = new THREE.Vector3();
+    let minRootY = Infinity;
+    for (const ch of cast) { c.add(ch.root.position); minRootY = Math.min(minRootY, ch.root.position.y); }
+    c.divideScalar(cast.length);
+    const size = new THREE.Vector3(1.0, 1.85, 1.0);
+    c.y = minRootY + size.y * 0.5;
     const aimY = c.y + size.y * 0.30;
     const pts = cast.map((ch) => ch.root.position.clone());
     let axis = new THREE.Vector3(1, 0, 0);
@@ -749,12 +758,34 @@ export async function initShot() {
     if (axis.lengthSq() < 1e-4) axis.set(1, 0, 0);
     let halfW = 0.35;
     for (const ch of cast) halfW = Math.max(halfW, Math.abs(ch.root.position.clone().sub(c).dot(axis)) + 0.45);
-    const vfov = THREE.MathUtils.degToRad(camera.fov);
-    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
-    const need = Math.max((size.y / 2) / Math.tan(vfov / 2), halfW / Math.tan(hfov / 2));
+    // A SKINNED MESH HAS NO USABLE BOX. expandByObject on the avatars returns their bind-pose
+    // bounds, which run metres past the body, so size.y came out at several times a person and the
+    // lens walked 20 m back to fit it: shot 19 ended up outside the veranda behind a post with the
+    // three people a fifth of the frame high. A person in this film is 1.85 m, so the height is
+    // taken as that and only the spacing of their feet is measured.
+    const personH = 1.85;
+    const vfov0 = THREE.MathUtils.degToRad(camera.fov);
+    let vfov = vfov0;
+    let hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+    const need = Math.max((personH / 2) / Math.tan(vfov / 2), halfW / Math.tan(hfov / 2));
     // main's note: a man at a counter fills a third of the frame, not a tenth of it
     const fit = S.fit ?? (cast.length === 1 ? 0.92 : 0.82);
-    const dist = Math.max(need / fit, 1.2);
+    // the shot's own camera is the anchor: the pass may move the lens to find a clear line, but it
+    // does not get to invent a new distance. Without this, shot 8 (the best frame of the night) was
+    // re-framed to 7 m and ended up behind the sign board with one head over the counter.
+    const dist0 = Math.max(1.2, Math.hypot(camFrom.x - c.x, camFrom.z - c.z));
+    let dist = Math.min(Math.max(need / fit, 1.2), dist0 * 1.35);
+    // and never so far that the people stop being the subject: past 7 m the lens opens up instead
+    // of backing off, which keeps the camera inside the shop or under the veranda where the shot is
+    const FAR = 7.0;
+    if (dist > FAR) {
+      dist = FAR;
+      const hNeed = 2 * Math.atan((halfW * 1.10) / dist);
+      vfov = Math.min(THREE.MathUtils.degToRad(56), 2 * Math.atan(Math.tan(hNeed / 2) / camera.aspect));
+      camera.fov = THREE.MathUtils.radToDeg(vfov);
+      camera.updateProjectionMatrix();
+      hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+    }
 
     // the people themselves must not block the ray: their own bodies, garments and shadow blobs
     const castSet = new Set();
@@ -811,7 +842,11 @@ export async function initShot() {
       scene.traverse((o) => {
         if (!o.isMesh || !o.visible) return;
         for (let q = o; q; q = q.parent) if (q === subj) return;
-        if (o.material && o.material.transparent) return;
+      // a transparent flag is not permission to see through it. The price board and the menu are
+      // alpha-mapped, so skipping every transparent mesh let the lens settle right behind the
+      // board in shot 8 and frame a quarter of the picture with it. Only genuinely see-through
+      // surfaces (rain, mist, low-opacity glass) are ignored.
+      if (o.material && o.material.transparent && (o.material.opacity ?? 1) < 0.5) return;
         blockers.push(o);
       });
       const rc = new THREE.Raycaster();

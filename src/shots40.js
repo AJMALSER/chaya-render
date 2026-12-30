@@ -86,7 +86,9 @@ export const SHOTS = {
        props: ['sack'] },
 
   5: { light: 'day', fov: 28, dur: 3.5, aperture: 0.0013, maxblur: 0.015,
-       cam: { from: P(2.32, -1.02, 0.92), to: P(2.30, -1.00, 0.915), look: P(1.55, -1.25, 0.65) },
+       // measured: the glass is at world -6.83, 0.61, -13.60 on the bench, and the draft lens stood
+       // inside the bench itself. From a metre back and above the rim, on the veranda side.
+       cam: { from: [-7.23, 0.86, -13.94], to: [-7.23, 0.86, -13.94], look: [-6.83, 0.66, -13.60] },
        propPos: { glass: P(1.55, -1.25, 0.615), steam: P(1.55, -1.25, 0.67) },
        props: ['glass', 'steam', 'bench'] },
 
@@ -96,7 +98,7 @@ export const SHOTS = {
        tick: (t, c) => { const car = c.props.car; if (car) { car.position.set(CAR[0], YARD, CAR[2]); car.rotation.y = 0.04; } } },
 
   7: { light: 'day', fov: 28, dur: 4.5, aperture: 0.0010, maxblur: 0.012, propPos: { car: [CAR[0], YARD, CAR[2]] },
-       cam: { from: [CAR[0] - 0.45, 1.32, CAR[2] + 0.50], to: [CAR[0] - 0.42, 1.31, CAR[2] + 0.36], look: [SHOP.x + 0.4, 1.10, -14.8] },
+       cam: { from: [-2.90, 1.30, -13.55], to: [-2.80, 1.28, -13.50], look: [CAR[0] + 0.10, 0.82, CAR[2] + 0.05] },
        props: ['car'] },
 
   8: { light: 'day', fov: 32, dur: 9.0, pull: 0.7,

@@ -17,6 +17,18 @@ const g=await page.evaluate(()=>{
   out.props=window.__propsDbg||{};
   out.mundus=[];window.__scene.traverse(o=>{if(/mundu/i.test(o.name||'')){const b=new window.__THREE.Box3().setFromObject(o);out.mundus.push({n:o.name,vis:o.visible,min:[+b.min.x.toFixed(2),+b.min.y.toFixed(2),+b.min.z.toFixed(2)],max:[+b.max.x.toFixed(2),+b.max.y.toFixed(2),+b.max.z.toFixed(2)],parent:o.parent&&o.parent.name});}});
   out.near=[];window.__scene.traverse(o=>{if(o.isMesh){const b=new window.__THREE.Box3().setFromObject(o);const c=b.getCenter(new window.__THREE.Vector3());const d=cam.position.distanceTo(c);if(d<14&&b.max.y-b.min.y>0.25&&b.max.y-b.min.y<0.9)out.near.push({n:o.name||o.type,d:+d.toFixed(1),h:+(b.max.y-b.min.y).toFixed(2),y:[+b.min.y.toFixed(2),+b.max.y.toFixed(2)],par:o.parent&&o.parent.name,col:o.material&&o.material.color?'#'+o.material.color.getHexString():null});}});
+  out.blockers=[];
+  try{
+    const pr=window.__propsDbg||{};
+    const key=Object.keys(pr)[0];
+    if(key){
+      const tgt=new window.__THREE.Vector3(pr[key][0],pr[key][1],pr[key][2]);
+      const dir=tgt.clone().sub(cam.position).normalize();
+      cam.updateMatrixWorld(true); const rc=new window.__THREE.Raycaster(cam.position.clone(),dir,0.01,30);
+      const hits=rc.intersectObjects(window.__scene.children,true);
+      for(const h of hits.slice(0,5)) out.blockers.push({d:+h.distance.toFixed(2),n:h.object.name||h.object.type,par:h.object.parent&&h.object.parent.name});
+    }
+  }catch(e){out.blockErr=String(e);}
   const cs=[];window.__scene.traverse(o=>{if(o.isMesh&&/counter/i.test(o.name||'')){const b=new window.__THREE.Box3().setFromObject(o);cs.push({n:o.name,min:[+b.min.x.toFixed(2),+b.min.y.toFixed(2),+b.min.z.toFixed(2)],max:[+b.max.x.toFixed(2),+b.max.y.toFixed(2),+b.max.z.toFixed(2)]});}});
   out.counter=cs.slice(0,4);
   return out;});
