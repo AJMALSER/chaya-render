@@ -177,42 +177,68 @@ export function pose(ch, opts = {}) {
     if (!bone) return;
     bone.rotation.set(R(x), R(y), R(z));
   };
-  // arms down at the sides: rotate about the character's forward axis
-  ch.root.updateMatrixWorld(true);
-  const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(ch.root.quaternion).normalize();
-  const down = (name, sign, deg) => {
-    const bone = get(name);
-    if (!bone) return;
-    bone.rotateOnWorldAxis(fwd, R(sign * deg));
-  };
-  if (!ch.__armsAlreadyDown) {
-    down('UpperArm.L', 1, opts.armL ?? 80);
-    down('UpperArm.R', -1, opts.armR ?? 80);
+  // --- character axes, taken from the skeleton -------------------------------
+  // (1,0,0) rotated by root.quaternion is NOT the character's right: the RPM model carries a
+  // Z-up -> Y-up conversion above the hips, so every "world axis" rotation below came out 90
+  // degrees off. That is why a hand meant to reach forward swung out sideways instead, and why
+  // the two arms never matched. Derive the axes from bone positions instead.
+  const bpos = (n) => { const o = get(n); return o ? o.getWorldPosition(new THREE.Vector3()) : null; };
+  const _hips = bpos('Hips'), _head = bpos('Head'), _la = bpos('UpperArm.L'), _ra = bpos('UpperArm.R');
+  let upAx, sideAx, fwdAx;
+  if (_hips && _head && _la && _ra) {
+    upAx = _head.clone().sub(_hips).normalize();
+    sideAx = _la.clone().sub(_ra).normalize();                       // right -> left
+    fwdAx = new THREE.Vector3().crossVectors(upAx, sideAx).normalize(); // the way the chest faces
+  } else {
+    upAx = new THREE.Vector3(0, 1, 0);
+    sideAx = new THREE.Vector3(1, 0, 0);
+    fwdAx = new THREE.Vector3(0, 0, 1);
   }
-  down('LowerArm.L', 1, opts.elbowL ?? 6);
-  down('LowerArm.R', -1, opts.elbowR ?? 6);
-  // the elbow bends about the character's RIGHT axis, not its forward axis: rotating the
-  // forearm about forward only swings it out sideways, which is why the hands never came
-  // forward. Negative angles bring the hand toward the front of the body.
-  const side = new THREE.Vector3(1, 0, 0).applyQuaternion(ch.root.quaternion).normalize();
-  const bend = (name, deg) => {
-    const bone = get(name);
-    if (bone && deg) bone.rotateOnWorldAxis(side, R(deg));
+  // three.js rotateOnWorldAxis premultiplies, which only rotates about a world axis when the
+  // parent is unrotated. Convert the axis into the parent's frame and premultiply by hand.
+  const _pq = new THREE.Quaternion(), _q = new THREE.Quaternion();
+  const rotW = (bone, axis, deg) => {
+    if (!bone || !deg || !bone.parent) return;
+    bone.parent.getWorldQuaternion(_pq).invert();
+    const a = axis.clone().applyQuaternion(_pq).normalize();
+    bone.quaternion.premultiply(_q.setFromAxisAngle(a, THREE.MathUtils.degToRad(deg)));
+    bone.updateMatrixWorld(true);
   };
-  // the two arms are mirror images, so a forward bend needs opposite signs: with the same
-  // sign both hands ended up on the same side of the body, one arm crossing in front of the other
-  bend('UpperArm.L', opts.shoulderFwdL ?? opts.shoulderFwd ?? 0);
-  bend('UpperArm.R', -(opts.shoulderFwdR ?? opts.shoulderFwd ?? 0));
-  bend('LowerArm.L', opts.elbowFwdL ?? opts.elbowFwd ?? 0);
-  bend('LowerArm.R', -(opts.elbowFwdR ?? opts.elbowFwd ?? 0));
-  // wrist: the palm turns in toward the thigh, so the hand rotates about the arm's own down axis
-  const downAxis = new THREE.Vector3(0, -1, 0).applyQuaternion(ch.root.quaternion).normalize();
-  const wrist = (name, deg) => {
-    const bone = get(name);
-    if (bone && deg) bone.rotateOnWorldAxis(downAxis, R(deg));
-  };
-  wrist('Hand.L', opts.wristL ?? 0);
-  wrist('Hand.R', opts.wristR ?? 0);
+  ch.root.updateMatrixWorld(true);
+
+  // pose() runs every frame, and every rotation below is relative, so without restoring the rest
+  // pose first the arms wind further round each frame - by the middle of a shot the hands are at
+  // the character's face. Capture the rig's own rest quaternions once, then rebuild from them.
+  const ARM_BONES = ['UpperArm.L', 'UpperArm.R', 'LowerArm.L', 'LowerArm.R', 'Hand.L', 'Hand.R'];
+  if (!ch.__restQ) {
+    ch.__restQ = {};
+    for (const n of ARM_BONES) { const bb = get(n); if (bb) ch.__restQ[n] = bb.quaternion.clone(); }
+  }
+  for (const n of ARM_BONES) { const bb = get(n); if (bb && ch.__restQ[n]) bb.quaternion.copy(ch.__restQ[n]); }
+  ch.root.updateMatrixWorld(true);
+
+  // arms down at the sides: the left arm points +X, so it swings down about the forward axis
+  // with a NEGATIVE angle; the right arm points -X and needs the positive one.
+  rotW(get('UpperArm.L'), fwdAx, +(opts.armL ?? 80));
+  rotW(get('UpperArm.R'), fwdAx, -(opts.armR ?? 80));
+  rotW(get('LowerArm.L'), fwdAx, +(opts.elbowL ?? 6));
+  rotW(get('LowerArm.R'), fwdAx, -(opts.elbowR ?? 6));
+
+  // forward bend about the character's side axis: both arms use the SAME sign (a mirrored sign
+  // sent one hand forward and the other one back). Negative brings the hand to the front.
+  const bend = (name, deg) => rotW(get(name), sideAx, (deg));
+  // The angles in the shot data were hand-tuned against the broken axis, so they over-bend now
+  // that the axis is right: a plain reach reads as folded arms across the chest. Scale them down
+  // to keep each shot's relative intent while the hands sit where a person's hands would.
+  const SF = 0.55, EF = 0.30;
+  bend('UpperArm.L', SF * (opts.shoulderFwdL ?? opts.shoulderFwd ?? 0));
+  bend('UpperArm.R', SF * (opts.shoulderFwdR ?? opts.shoulderFwd ?? 0));
+  bend('LowerArm.L', EF * (opts.elbowFwdL ?? opts.elbowFwd ?? 0));
+  bend('LowerArm.R', EF * (opts.elbowFwdR ?? opts.elbowFwd ?? 0));
+
+  // wrist: the palm turns in toward the thigh, so the hand rotates about the down axis
+  rotW(get('Hand.L'), upAx.clone().negate(), opts.wristL ?? 0);
+  rotW(get('Hand.R'), upAx.clone().negate(), opts.wristR ?? 0);
   ch.root.updateMatrixWorld(true);
   // slight weight shift and head attitude
   // NOTE: set() already converts degrees, so pass degrees here. Passing R(x) converted twice
