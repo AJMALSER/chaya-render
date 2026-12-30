@@ -108,16 +108,20 @@ function rollSleeves(mesh, bones, keep = 0.45) {
   return idx.length - out.length;
 }
 
-const LOOK = { hairIslands: [0,1], crownScale: [0.94,0.86,0.94], crownOffset: [0,-0.002,-0.008], crownFlatten: 0.012, hairCropY: 1.443, hairTint: '#2a1a12', suitShirt: false, rebind: false, skin: '#ffffff', armSkin: '#b98a63', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true};
+const LOOK = { hairIslands: [0,1], crownScale: [0.94,0.86,0.94], crownOffset: [0,-0.002,-0.008], crownFlatten: 0.012, hairCropY: 1.443, hairTint: '#2a1a12', suitShirt: false, hideTop: true, rebind: false, skin: '#ffffff', armSkin: '#8f4a2e', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true};
 
 try {
-  const ch = await loadCharacter('/models/readyplayer.me.glb');
+  const qs=new URLSearchParams(location.search);
+  const ch = await loadCharacter(qs.get('model')||'/models/readyplayer.me.glb');
   scene.add(ch.root);
   const bones = {};
   ch.root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
   const meshes = {};
   ch.root.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) meshes[o.name] = o; });
   window.__bones = Object.keys(bones).length;
+  for (const n of ['Wolf3D_Outfit_Bottom','Wolf3D_Outfit_Footwear','Wolf3D_Glasses','Wolf3D_Outfit_Top']) {
+    if (meshes[n]) meshes[n].visible = false;
+  }
 
   const head = bones.Head || bones.Neck;
   const headY = head ? head.getWorldPosition(new THREE.Vector3()).y : 1.55;
@@ -276,5 +280,5 @@ try {
     }
   }
 } catch (e) { window.__errors = (window.__errors || []).concat([String(e)]); }
-window.__ready = true;
+window.__scene = scene; window.__ready = true;
 </script></body></html>

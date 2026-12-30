@@ -181,7 +181,7 @@ export function buildBody(root, meshes, look = {}) {
 
   const top = meshes['Wolf3D_Outfit_Top'];
   let hands = top ? keepHands(top, skin) : 0;
-  if (top && !hands && !look.ownShirt) top.visible = false;
+  if (top && (look.hideTop || (!hands && !look.ownShirt))) top.visible = false;
   // keep the avatar's own shirt: drop the sleeve triangles (they are bound to the wrong bones)
   // and leave the torso, collar and neck opening that came with the model
   if (top && look.suitShirt) {
@@ -248,21 +248,21 @@ export function buildBody(root, meshes, look = {}) {
     palm.castShadow = true; parent.add(palm);
     rig.push({ side, arm, fore, hand, palm, fingers,
       sleeve: limb(cloth, 18), upper: limb(skin, 16), lower: limb(skin, 16),
-      elbow: ball(skin, 0.036), shoulder: ball(cloth, 0.053), lip, hideSleeve: !!look.suitShirt });
+      elbow: ball(skin, 0.036), shoulder: ball(cloth, 0.045), lip, hideSleeve: !!look.suitShirt });
   }
   function fitArms() {
     for (const r of rig) {
       const s = W(r.arm), e = W(r.fore), w = W(r.hand);
       const up = e.clone().sub(s); const L = up.length(); const dir = up.clone().normalize();
       const cuff = s.clone().addScaledVector(dir, L * 0.56);
-      place(r.sleeve, s, cuff, 0.054);
+      place(r.sleeve, s, cuff, 0.050);
       r.sleeve.visible = !r.hideSleeve; r.shoulder.visible = !r.hideSleeve; r.lip.visible = !r.hideSleeve;
       place(r.upper, cuff, e, 0.043);
       place(r.lower, e, w, 0.034);
       r.elbow.position.copy(e);
       r.lip.position.copy(cuff);
       r.lip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
-      r.shoulder.position.copy(s);
+      r.shoulder.position.copy(s); r.shoulder.scale.set(1.15, 0.82, 1.05);
       r.lip.scale.setScalar(0.052);
       // palm from the wrist to the knuckles
       const knuck = W(bones[r.side + 'HandMiddle1'] || r.hand);
@@ -277,15 +277,32 @@ export function buildBody(root, meshes, look = {}) {
       }
     }
   }
+  // relaxed curl: the finger bones rest splayed, so bend them into a soft fist
+  {
+    const CURL = [0.42, 0.34, 0.26, 0.18];
+    for (const side of ['Left', 'Right']) {
+      for (const f of ['Index', 'Middle', 'Ring', 'Pinky']) {
+        for (let i = 1; i <= 4; i++) {
+          const bb = bones[side + 'Hand' + f + i];
+          if (bb) bb.rotation.x += CURL[i - 1];
+        }
+      }
+      for (let i = 1; i <= 4; i++) {
+        const tb = bones[side + 'HandThumb' + i];
+        if (tb) tb.rotation.x += 0.16;
+      }
+    }
+    root.updateMatrixWorld(true);
+  }
   fitArms();
   window.__fitArms = fitArms;
 
   // the shirt: one clean shell over the torso, waist to collar
   const rings = [
-    { y: 0.985, rx: 0.140, rz: 0.100 },
-    { y: 1.055, rx: 0.145, rz: 0.103 },
+    { y: 0.985, rx: 0.132, rz: 0.096 },
+    { y: 1.055, rx: 0.138, rz: 0.100 },
     { y: 1.140, rx: 0.158, rz: 0.108 },
-    { y: 1.230, rx: 0.172, rz: 0.112 },
+    { y: 1.230, rx: 0.176, rz: 0.114 },
     { y: 1.310, rx: 0.178, rz: 0.112 },
     { y: 1.375, rx: 0.176, rz: 0.106 },
     { y: 1.418, rx: 0.140, rz: 0.090 },
