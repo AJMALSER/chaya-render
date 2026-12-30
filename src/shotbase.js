@@ -15,6 +15,7 @@ import { SHOTS } from './shots40.js';
 import { PROP } from './props40.js';
 
 export const W = 1080, H = 1920;
+const _tmpV = new THREE.Vector3();
 
 const GRADE = {
   uniforms: {
@@ -77,6 +78,9 @@ export async function initShot() {
   const n = parseInt(Q.get('n') || '1', 10);
   const S = SHOTS[n];
   if (!S) throw new Error('no shot ' + n);
+  // framing overrides for a one-off portrait frame
+  if (Q.get('fit')) S.fit = +Q.get('fit');
+  if (Q.get('eye')) S.eye = +Q.get('eye');
   const errors = [];
   window.__errors = errors;
 
@@ -259,6 +263,31 @@ export async function initShot() {
       ch.__actData = { qa, qb, over: A.over ?? 1.5, delay: A.delay ?? 0.3,
                        from: A.from || null, to: A.to || null, yawFrom: A.yawFrom, yawTo: A.yawTo };
     } catch (e) { errors.push('act ' + ch.name + ': ' + e.message); }
+  }
+
+  // ---- nothing may stand between the lens and the people: a bush or a palm inside a couple of
+  // metres of the camera fills the frame with leaves. Clear a small circle around the camera.
+  {
+    const mtx = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const qt = new THREE.Quaternion();
+    let cleared = 0;
+    scene.traverse((o) => {
+      if (o.isInstancedMesh) {
+        if (!o.material || !o.material.alphaTest) return;
+        for (let i = 0; i < o.count; i++) {
+          o.getMatrixAt(i, mtx);
+          mtx.decompose(pos, qt, sc);
+          if (pos.distanceTo(camFrom) < 4.0) { mtx.makeScale(0, 0, 0); o.setMatrixAt(i, mtx); cleared++; }
+        }
+        o.instanceMatrix.needsUpdate = true;
+      } else if (o.isMesh && o.material && o.material.alphaTest) {
+        o.getWorldPosition(pos);
+        if (pos.distanceTo(camFrom) < 3.0) { o.visible = false; cleared++; }
+      }
+    });
+    if (cleared) console.log('cleared ' + cleared + ' foliage in front of the lens');
   }
 
   // ---- post: bloom for the lamps, bokeh for the shallow depth, then the grade

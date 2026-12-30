@@ -27,8 +27,9 @@ const P2 = (st, side = 0) => P(st[0], st[1] + side, st[2]);
 export const SHOTS = {
   // ------------------------------------------------------------ scene 1: rain and tea
   1: { light: 'night', fov: 28, dur: 4.5, aperture: 0.0011, maxblur: 0.014,
-       cam: { from: P(2.35, -1.3, 0.60), to: P(2.15, -1.22, 0.58), look: P(1.55, -1.25, 0.46) },
-       props: ['bench', 'glass'] },
+       cam: { from: P(3.35, -2.35, 0.86), to: P(3.15, -2.25, 0.83), look: P(1.5, -1.15, 0.52) },
+       props: ['bench', 'glass'],
+       autoframe: false, fit: 0.9 },
 
   2: { light: 'day', fov: 30, dur: 6.0, aperture: 0.0007, maxblur: 0.009,
        cam: { from: P(2.6, -0.7, 1.62), to: P(2.3, -0.5, 1.55), look: P(-1.2, -0.1, 1.15) },
@@ -60,12 +61,12 @@ export const SHOTS = {
        cam: { from: P(2.0, -1.15, 0.70), to: P(1.9, -1.1, 0.68), look: P(1.55, -1.25, 0.50) },
        props: ['glass'] },
 
-  6: { light: 'day', fov: 34, dur: 4.0,
+  6: { light: 'day', fov: 34, dur: 4.0, propPos: { car: [CAR[0], YARD, CAR[2]] },
        cam: { from: [ROADX(-7.0) - 2.6, 1.15, -7.0], to: [ROADX(-7.4) - 2.9, 1.1, -7.5], look: [ROADX(-13) + 0.8, 0.95, -13] },
        props: ['car'],
        tick: (t, c) => { const car = c.props.car; if (car) { car.position.set(CAR[0], YARD, CAR[2]); car.rotation.y = 0.04; } } },
 
-  7: { light: 'day', fov: 24, dur: 4.5, aperture: 0.0010, maxblur: 0.012,
+  7: { light: 'day', fov: 24, dur: 4.5, aperture: 0.0010, maxblur: 0.012, propPos: { car: [CAR[0], YARD, CAR[2]], rainGlass: [CAR[0] - 0.10, 1.34, CAR[2] + 1.22] },
        cam: { from: [CAR[0] - 0.30, 1.34, CAR[2] + 1.15], to: [CAR[0] - 0.20, 1.32, CAR[2] + 1.05], look: [CAR[0] + 0.10, 1.28, CAR[2] + 2.0] },
        props: ['rainGlass'] },
 
@@ -78,7 +79,7 @@ export const SHOTS = {
        ] },
 
   // ------------------------------------------------------------ scene 3: Philip
-  9: { light: 'day', fov: 26, dur: 5.0, aperture: 0.0010, maxblur: 0.012,
+  9: { light: 'day', fov: 26, dur: 5.0, aperture: 0.0010, maxblur: 0.012, propPos: { car: [CAR[0], YARD, CAR[2]] },
        cam: { from: [CAR[0] + 1.35, 0.55, CAR[2] + 2.15], to: [CAR[0] + 1.5, 0.68, CAR[2] + 2.0], look: [CAR[0] + 1.15, 1.15, CAR[2] + 1.75] },
        cast: [{ who: 'philip', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN - 6, look: 1 }],
        props: ['umbrella'] },
@@ -108,7 +109,7 @@ export const SHOTS = {
                  act: { poseTo: { shoulderFwd: 56, elbowFwd: 46, chest: 5 }, over: 1.6, delay: 0.4 } }],
         props: ['glass'] },
 
-  13: { light: 'day', fov: 22, dur: 6.0, aperture: 0.0012, maxblur: 0.014,
+  13: { light: 'day', fov: 22, dur: 6.0, aperture: 0.0012, maxblur: 0.014, propPos: { car: [CAR[0], YARD, CAR[2]], rainGlass: [CAR[0] - 0.05, 1.34, CAR[2] + 1.22] },
         cam: { from: [CAR[0] - 0.08, 1.36, CAR[2] + 1.30], to: [CAR[0] - 0.02, 1.34, CAR[2] + 1.22], look: [CAR[0] + 0.06, 1.30, CAR[2] + 2.05] },
         props: ['rainGlass'] },
 
@@ -131,12 +132,12 @@ export const SHOTS = {
           { who: 'kunhappu', at: P(1.9, 1.55, YARD), yaw: FACE_OUT + 32, talk: 1, look: 1 },
         ] },
 
-  17: { light: 'day', fov: 20, dur: 4.5, aperture: 0.0011, maxblur: 0.013,
+  17: { light: 'day', fov: 20, dur: 4.5, aperture: 0.0011, maxblur: 0.013, propPos: { car: [CAR[0], YARD, CAR[2]], rainGlass: [CAR[0] - 0.02, 1.35, CAR[2] + 1.20] },
         cam: { from: [CAR[0] - 0.02, 1.35, CAR[2] + 1.28], to: [CAR[0] + 0.05, 1.34, CAR[2] + 1.20], look: [CAR[0] + 0.12, 1.31, CAR[2] + 2.1] },
         props: ['rainGlass'] },
 
   // ------------------------------------------------------------ scene 6: the jeep
-  18: { light: 'day', fov: 34, dur: 5.0,
+  18: { light: 'day', fov: 34, dur: 5.0, propPos: { jeep: [ROADX(-19) - 2.0, YARD, -19.3] },
         cam: { from: [ROADX(-24) - 3.0, 1.05, -24], to: [ROADX(-24) - 2.7, 1.0, -23.4], look: [ROADX(-19) + 0.3, 0.85, -19] },
         cast: [
           { who: 'suni', at: [ROADX(-19) - 0.5, YARD, -19], yaw: 176, look: 1 },
@@ -163,7 +164,7 @@ export const SHOTS = {
         ] },
 
   // ------------------------------------------------------------ scene 7: John
-  21: { light: 'late', fov: 25, dur: 11.5, aperture: 0.0010, maxblur: 0.012,
+  21: { light: 'late', fov: 25, dur: 11.5, aperture: 0.0010, maxblur: 0.012, propPos: { car: [CAR[0], YARD, CAR[2]] },
         cam: { from: [CAR[0] + 1.55, 1.38, CAR[2] + 2.0], to: [CAR[0] + 1.65, 1.35, CAR[2] + 1.9], look: [CAR[0] + 1.15, 1.20, CAR[2] + 1.75] },
         cast: [{ who: 'philip', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 6, talk: 1, look: 1, act: { poseTo: { shoulderFwdL: 58, elbowFwdL: 78, chest: 3, headPitch: 8 }, over: 2.2, delay: 1.0 } }],
         props: ['phone'] },
@@ -256,14 +257,14 @@ export const SHOTS = {
         ],
         props: ['ledger'] },
 
-  34: { light: 'late', fov: 28, dur: 11.5,
+  34: { light: 'late', fov: 28, dur: 11.5, propPos: { car: [CAR[0], YARD, CAR[2]] },
         cam: { from: [CAR[0] + 2.1, 1.5, CAR[2] + 2.5], to: [CAR[0] + 1.9, 1.45, CAR[2] + 2.3], look: [CAR[0] + 1.15, 1.25, CAR[2] + 1.6] },
         cast: [
           { who: 'john', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 148, look: 1, act: { poseTo: { shoulderFwdL: 64, elbowFwdL: 24, chest: -3 }, over: 2.0, delay: 0.8 } },
           { who: 'kunhappu', at: [CAR[0] + 2.3, YARD, CAR[2] + 2.7], yaw: FACE_OUT - 38, talk: 1, look: 1 },
         ] },
 
-  35: { light: 'late', fov: 20, dur: 6.0, aperture: 0.0010, maxblur: 0.012,
+  35: { light: 'late', fov: 20, dur: 6.0, aperture: 0.0010, maxblur: 0.012, propPos: { car: [CAR[0], YARD, CAR[2]] },
         cam: { from: [CAR[0] + 1.5, 1.52, CAR[2] + 2.1], to: [CAR[0] + 1.45, 1.5, CAR[2] + 2.05], look: [CAR[0] + 1.15, 1.42, CAR[2] + 1.7] },
         cast: [{ who: 'john', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 172, look: 1,
                  act: { yawFrom: FACE_IN + 172, yawTo: FACE_IN + 92, over: 3.2, delay: 1.2 } }] },
