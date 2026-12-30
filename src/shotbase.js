@@ -252,6 +252,18 @@ export async function initShot() {
     } catch (e) { errors.push('prop ' + key + ': ' + e.message); }
   }
 
+  // ---- framing direction: carry the film on wide and medium shots. The cast reads as figures in
+  // light and rain, not as faces, so no shot sits closer than S.minDist to the people in it; a
+  // close-up of these models is the weakest thing in the film and it is not what the story needs.
+  if (cast.length) {
+    const MIN_D = S.minDist ?? 2.6;
+    const push = (p, look) => {
+      const vv = p.clone().sub(look); const d = vv.length();
+      if (d > 0.001 && d < MIN_D) p.copy(look.clone().add(vv.setLength(MIN_D)));
+    };
+    push(camFrom, lookFrom); push(camTo, lookTo);
+  }
+
   // ---- action: a shot is alive because someone is doing something in it. Each staged action
   // names a hand target on a prop, or a move across the frame; the pose is baked at both ends and
   // the shot plays the movement over its first seconds instead of holding a statue.

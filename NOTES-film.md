@@ -1004,3 +1004,17 @@ before pushing a render trigger. Commit 8ba... (this one) is NOT shippable.
   Actions job duration on the first shot before trusting the 2 h estimate; the longest shot (19, 588 frames) is the
   one to watch against the 120-minute job timeout.
 NEXT: re-verify framing on all 35 shots with the new rig (./verify_all.sh), then push one render trigger.
+
+## 14:11 — new framing direction from main (the decision, not a suggestion)
+Carry the film on wide and medium shots; the cast reads as figures in light and rain, not faces. Light them for
+silhouette and rim (warm from the shop behind, cool rain light on the shoulders, faces in shadow or turned away).
+No close-up faces except where the script hides the face on purpose (John stays a silhouette, a hand, a jaw, a
+shoulder in the dark). Break the frame with foreground rain, steam, the glass, the umbrella, the doorway. Keep the
+Idle clips running on everyone.
+- Started: shotbase now enforces a minimum camera-to-cast distance (S.minDist, default 2.6 m) after the framing
+  block, so no shot with people in it can sit at close-up range. Verified on shots 2 and 27 (out/fr_2, out/fr_27):
+  both read as medium shots now.
+- Still to do for the pass: (a) run ./verify_all.sh over all 35 shots and look at the sheet for clipping, people
+  standing inside the bench, and any shot that is still a face close-up; (b) turn the faces away / into shadow on
+  the shots that still show them front-on, and lift the rim light (world.js fill is 0.62, rainRim 0.85 - the fill is
+  the one to drop); (c) push one render trigger only after main cancels the stale run 52710786774.
