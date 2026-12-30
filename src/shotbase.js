@@ -90,7 +90,7 @@ export const LIGHT = {
   day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 1.55,
            grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
            sun: { pos: [24.7, 18, 6.0], color: '#ffe6c8', intensity: 4.6 },
-           lampIntensity: 0.10, lampLight: 0.12, exposure: 1.12 },
+           lampIntensity: 0.10, lampLight: 0.12, exposure: 1.00 },
   late:  { fog: { color: '#a39aa0', density: 0.0125 }, hemi: 0.9,
            grassColor: 0xa8873f, groundColor: 0x8a6f4a,
            sun: { pos: [-78, 13, -22], color: '#ffb877', intensity: 2.5 },
@@ -111,6 +111,19 @@ export const LIGHT = {
            fill: 0.30, rainRim: 1.75,
            lampIntensity: 8.5, lampLight: 8.0, exposure: 1.38 },
 };
+
+// The shop's floor lines, in world space. The shop sits at (-7.42, -15.5) turned 0.98 rad; its local
+// +z runs out of the shop toward the road. Inside the slab ends at out 3.15, the veranda runs from
+// there to 4.90, and past that it is the yard.
+const SHOP_X = -7.42, SHOP_Z = -15.5, SHOP_YAW = 0.98;
+const IN_Y = 0.14, VERANDA_Y = 0.06, YARD_Y = -0.04;
+function floorAt(x, z) {
+  const fx = Math.sin(SHOP_YAW), fz = Math.cos(SHOP_YAW);
+  const out = (x - SHOP_X) * fx + (z - SHOP_Z) * fz;
+  if (out <= 3.15) return IN_Y;          // on the slab, inside the shop
+  if (out <= 4.90) return VERANDA_Y;     // on the veranda
+  return YARD_Y;                         // out in the yard or on the road
+}
 
 export async function initShot() {
   const Q = new URLSearchParams(location.search);
@@ -189,7 +202,7 @@ export async function initShot() {
     {
       const sp = world.shop.position, yaw = world.shop.rotation.y;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
-      const key = new THREE.SpotLight(0xfff3de, 85, 20, 0.72, 0.35, 1.4);
+      const key = new THREE.SpotLight(0xfff3de, 42, 20, 0.72, 0.35, 1.4);
       key.position.set(sp.x + fx * 5.2, 2.30, sp.z + fz * 5.2);
       key.target.position.set(sp.x - fx * 0.2, 0.05, sp.z - fz * 0.2);
       key.castShadow = true;
@@ -328,7 +341,12 @@ export async function initShot() {
   for (const c of (S.cast || [])) {
     try {
       const ch = await getChar(c.who);
-      ch.root.position.set(c.at[0], c.at[1] ?? 0, c.at[2]);
+      // GROUND SNAP. The set has three floor lines - the inside slab at 0.14, the veranda at 0.06 and
+      // the yard at -0.04 - and each shot used to place its people at whatever height it felt like,
+      // which is why men floated and sank from shot to shot. The height now comes from the floor the
+      // man is standing on, worked out from where he stands.
+      const groundY = floorAt(c.at[0], c.at[2]);
+      ch.root.position.set(c.at[0], groundY, c.at[2]);
       ch.root.rotation.y = THREE.MathUtils.degToRad(faceCam(c.yaw ?? 0, ch.root.position));
       scene.add(ch.root);
       ch.root.userData.castRoot = true;

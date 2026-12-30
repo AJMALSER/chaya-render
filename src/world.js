@@ -468,7 +468,7 @@ function makeShop(T, seed = 3) {
   // six packets, each a real little foil bag with thickness, hanging at their own heights. Sixteen
   // flat double-sided planes in seven bright colours read as sticky notes on the wall, which is
   // exactly what they looked like in every wide frame.
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 0; i++) {   // the row is out: on the wall they read as coloured cards, not as bags
     const col = new THREE.Color(packetCols[i % packetCols.length]).multiplyScalar(0.72);
     const pk = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.145, 0.028),
       new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.08, envMapIntensity: 0.7 }));
