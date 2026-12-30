@@ -410,6 +410,16 @@ export async function initShot() {
       (window.__castDbg = window.__castDbg || []).push({ who: c.who, yaw: +THREE.MathUtils.radToDeg(ch.root.rotation.y).toFixed(1), wrapped: !!ch.inner, innerYaw: ch.inner ? +THREE.MathUtils.radToDeg(ch.inner.rotation.y).toFixed(1) : null, noFace: !!S.noFace, h: +(ch.height || 0).toFixed(2), head: (() => { const b = ch.bones && (ch.bones.Head || ch.bones.head); if (!b) return null; const v = b.getWorldPosition(new THREE.Vector3()); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })(), faceDot: (() => { const b = ch.bones && ch.bones.Head; if (!b) return null; const q = new THREE.Quaternion(); b.getWorldQuaternion(q); const f = new THREE.Vector3(0,0,1).applyQuaternion(q).normalize(); const p2 = b.getWorldPosition(new THREE.Vector3()); const to = new THREE.Vector3().subVectors(camMid, p2).normalize(); return { dot: +f.dot(to).toFixed(2), fwd: [+f.x.toFixed(2), +f.y.toFixed(2), +f.z.toFixed(2)], to: [+to.x.toFixed(2), +to.y.toFixed(2), +to.z.toFixed(2)] }; })(), dbgRot: (() => { const q = new THREE.Quaternion(); ch.root.getWorldQuaternion(q); const e = new THREE.Euler().setFromQuaternion(q); const arm = ch.root.getObjectByName('Armature'); const qa = new THREE.Quaternion(); if (arm) arm.getWorldQuaternion(qa); const ea = new THREE.Euler().setFromQuaternion(qa); const hips = ch.bones && ch.bones.Hips; const qh = new THREE.Quaternion(); if (hips) hips.getWorldQuaternion(qh); const eh = new THREE.Euler().setFromQuaternion(qh); return { rootY: +(e.y * 180 / Math.PI).toFixed(1), armY: +(ea.y * 180 / Math.PI).toFixed(1), hipsY: +(eh.y * 180 / Math.PI).toFixed(1), parent: ch.root.parent ? (ch.root.parent.name || ch.root.parent.type) : null, auto: ch.root.matrixAutoUpdate }; })(), parentOfMeshes: (() => { let p = null; ch.root.traverse((o) => { if (!p && o.isSkinnedMesh) { const chain = []; let q = o; while (q && q !== ch.root) { chain.push(q.name || q.type); q = q.parent; } p = chain.join('<'); } }); return p; })() });
     } catch (e) { errors.push('cast ' + c.who + ': ' + e.message); }
   }
+  // FEET ON THE FLOOR. floorAt gives the height of the ground at the spot, but the model's origin is
+  // not at its soles, so a man could stand on the right floor and still hover above it. Measured
+  // against the floor he is actually on, then dropped onto it.
+  for (const ch of cast) {
+    ch.root.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(ch.root);
+    const g = floorAt(ch.root.position.x, ch.root.position.z);
+    const dy = g - b.min.y;
+    if (Math.abs(dy) > 0.004) { ch.root.position.y += dy; ch.root.updateMatrixWorld(true); }
+  }
   window.__cast = cast;   // probe hook: lets a check measure where the people actually are
   // where each man's feet actually are, so grounding is a number and not an impression
   window.__feet = cast.map((ch) => {
@@ -517,7 +527,7 @@ export async function initShot() {
     // one arm across the body: it reads as a man leaning over a sick bed, not a man behind a counter.
     // The film cast is posed by the act system (pose + per-shot poseTo + look), which is what the
     // approved frames were made with, so the pack's clip is not bound here at all.
-    if (Q.get('noclip') || window.__rpm) throw new Error('clips skipped: the film cast is posed by the act system');
+    if (Q.get('noclip')) throw new Error('clips skipped (noclip)');
     const C = await loadClips();
     const pick = (name) => C.clips.find((c) => c.name === name) || C.clips[0];
     let seed = n * 7.13;
@@ -530,6 +540,27 @@ export async function initShot() {
       const off = (seed = seed * 1.618 + 3.7) % Math.max(0.001, clip.duration);
       bindClip(ch, clip, { offset: off, timeScale: walks ? 0.92 : 0.85 + 0.1 * ((n % 3) / 2) });
       ch.__actBones = false;   // clips own the skeleton now
+      // the retargeted clip carries its own body yaw on the hips, so a man the shot turned to face
+      // the lens ended up in profile. Measured off the chest once, at the clip's first frame, and
+      // the root turned by the difference so the shot's yaw still means what it says.
+      {
+        ch.__mixer.update(0.001);
+        ch.root.updateMatrixWorld(true);
+        const cb = ch.bones.Chest || ch.bones.Hips;
+        if (cb) {
+          const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(cb.getWorldQuaternion(new THREE.Quaternion()));
+          fwd.y = 0;
+          if (fwd.lengthSq() > 1e-6) {
+            fwd.normalize();
+            const want = new THREE.Vector3(Math.sin(ch.root.rotation.y), 0, Math.cos(ch.root.rotation.y));
+            const ang = Math.atan2(want.x, want.z) - Math.atan2(fwd.x, fwd.z);
+            ch.root.rotation.y += ang;
+            ch.root.updateMatrixWorld(true);
+            window.__clipYaw = window.__clipYaw || [];
+            window.__clipYaw.push({ who: ch.name, deg: +(ang * 180 / Math.PI).toFixed(1) });
+          }
+        }
+      }
     }
   } catch (e) { errors.push('clips: ' + e.message); }
 

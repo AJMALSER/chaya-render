@@ -70,11 +70,14 @@ export function filmDress(ch, name) {
   // and the glasses are hidden because nobody in this cast wears them.
   ch.root.traverse((o) => {
     if (o.name === 'Wolf3D_Outfit_Top') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#c9bd9e'), roughness: 0.97, metalness: 0 });
-    // the pack's shoes are a pair of thick dark boots. Checked in the frame: with them on, the boot
-    // and its knurled sole is the dark blob at the hem of the mundu, and with them off it is gone.
-    // The cast goes barefoot, which is what a tea shop in Kerala looks like anyway. This is the one
-    // place the film departs from the approved line-up.
-    if (o.name === 'Wolf3D_Outfit_Footwear') o.visible = false;
+    // CHEPPAL, NOT BARE FEET. Hiding this mesh removed the feet with it, because the foot geometry
+    // lives inside the footwear mesh, and giving it the body's skin material turned it into a pink
+    // slipper. A man in a mundu at a village tea shop wears leather cheppal, so the mesh stays and
+    // is recoloured to dark brown leather. Recoloured in place: a replacement material compiles a
+    // new shader and stalls the frame.
+    if (o.name === 'Wolf3D_Outfit_Footwear') {
+      if (o.material && o.material.color) { o.material.color.set('#4a2f1c'); o.material.roughness = 0.62; o.material.metalness = 0.02; }
+    }
     if (/^(Wolf3D_Outfit_Bottom|Wolf3D_Glasses)$/.test(o.name || '')) o.visible = false;
     // the helper has no moustache, and his hair is a shade off the owner's so the two men read as
     // two men rather than as one man twice

@@ -58,6 +58,10 @@ export const SHOTS = {
        // 62 degrees from 2 m back it takes the bottom half of the frame whatever the height. Left as
        // it was until it can be worked properly; the next pass should try the staff side of the
        // counter or a longer lens from further out.
+       // the lens stood 1.6 m off the shop's axis, so the near man sat on the left edge and the far
+       // man on the right third and the counter ran away from the camera. On the axis at 1.4 m, a
+       // 40-degree lens, aimed between the two of them: both men inside the frame, the counter a
+       // band across the lower third, the shelf and the pendant above them.
        cam: { from: P(5.5, 1.62, 1.40), to: P(5.4, 1.61, 1.38), look: P(-1.15, -0.55, 1.50) },
        hidePackets: 1,
        cast: [

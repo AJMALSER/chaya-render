@@ -59,10 +59,11 @@ export function retargetFor(ch, srcClip, C) {
   const hipTrack = clip.tracks.find((t) => HIPS_Q.test(t.name));
   if (hipTrack && hipTrack.values.length >= 4) {
     const v = hipTrack.values;
+    // Quaternion has no multiplyScalar - this line threw on every retarget and is why the clip path
+    // never ran on the film cast. Normalise the swing-twist part by hand.
     const tw = (x, y, z, w) => {
-      const t = new THREE.Quaternion(0, y, 0, w);
-      const n = Math.hypot(t.x, t.y, t.z, t.w);
-      return n > 1e-6 ? t.multiplyScalar(1 / n) : new THREE.Quaternion();
+      const n = Math.hypot(y, w);
+      return n > 1e-6 ? new THREE.Quaternion(0, y / n, 0, w / n) : new THREE.Quaternion();
     };
     const t0 = tw(v[0], v[1], v[2], v[3]).invert();
     for (let i = 0; i < v.length; i += 4) {
