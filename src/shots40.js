@@ -46,7 +46,7 @@ export const SHOTS = {
        // the lens stood 5.3 m outside the shop front, so it looked in past the eaves and the roof
        // took the top of the frame. Inside, just behind the opening at a person's height, it looks
        // along the counter with the counter edge in the foreground and both men beyond it.
-       cam: { from: P(0.80, 1.05, 1.66), to: P(0.70, 1.00, 1.63), look: P(-1.55, -0.30, 1.10) },
+       cam: { from: P(0.50, 0.75, 1.78), to: P(0.44, 0.72, 1.76), look: P(-1.50, -0.30, 1.00) },
        cast: [
          { who: 'soman', at: P2(CTR, -0.85), yaw: FACE_IN + 10, talk: 1, look: 1,
            act: { poseTo: { shoulderFwd: 34, elbowFwd: 62, chest: 2 }, over: 1.2, delay: 0.6 } },
