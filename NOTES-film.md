@@ -1474,3 +1474,15 @@ lampIntensity 2.4; environment 0.06; vig 0.58, grain 0.045.
 - No cool tone anywhere yet; the whole frame is one warm family.
 - The steam off the tea glass is a faint wisp, not steam.
 - The rain window is a thin white line at the right edge.
+
+## Main's frame notes, worked (21:23)
+- Shirt torn: the tear was the short-sleeve cut (triangles weighted to the forearm dropped), leaving an
+  open hole at the bicep. Sleeves are whole again (shortSleeve: false for babu/babu_young). Pose is now
+  near-rest (armL/armR 84, elbows 5, shoulderFwd 0, elbowFwd 4), hands low at the counter.
+- Bulb: radius 0.06 -> 0.021 with a brass fitting and a short green enamel shade; it reads as a fixture.
+- Steam: one plume of ten small overlapping sprites at 0.085 opacity, no more row of dots.
+- Rain window: moved out of shot 2's frame (-2.95); a cool doorway rim (0x8fb4d8, 5.0) now gives the
+  cold side the frame was missing. fill raised to 0.34 so the face reads.
+- Hair: roughness 1.0 / metalness 0 on the painted hair.
+- Moustache: there is none to restore. The film cast returns from the __rpm branch of cast40 before
+  addFace() runs, and rpm_m6.glb has no moustache or beard mesh at all (grepped the glb).

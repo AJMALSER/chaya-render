@@ -12,8 +12,8 @@ export const FILM_MODEL = {
 };
 
 const ROLE = {
-  babu: { shortSleeve: true, hair: 'rpm_m6.glb' },
-  babu_young: { shortSleeve: true, hair: 'rpm_m6.glb' },
+  babu: { shortSleeve: false, hair: 'rpm_m6.glb', moustache: true }, // the sleeve cut left a hole at the bicep: a whole shirt reads better than a torn one
+  babu_young: { shortSleeve: false, hair: 'rpm_m6.glb' },
   suni: { woman: true },
 };
 

@@ -517,12 +517,12 @@ function makeShop(T, seed = 3) {
   g.add(teaLiquid);
   const steamG = new THREE.Group();
   steamG.name = 'steamPuffs';
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 10; i++) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({
       map: T.blob, color: 0xfff3e2, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.NormalBlending, fog: true
     }));
-    const y0 = 1.10 + i * 0.055;
-    sp.userData.y0 = y0; sp.userData.s0 = 0.045 + i * 0.011; sp.userData.ph = i / 6;
+    const y0 = 1.09 + i * 0.028;
+    sp.userData.y0 = y0; sp.userData.s0 = 0.05 + i * 0.012; sp.userData.ph = i / 10;
     sp.position.set(0.42 + (r() - 0.5) * 0.03, y0, -D / 2 + 1.28 + (r() - 0.5) * 0.02);
     sp.scale.setScalar(sp.userData.s0);
     steamG.add(sp);
@@ -564,7 +564,7 @@ function makeShop(T, seed = 3) {
     }
     const sill = new THREE.Mesh(new THREE.BoxGeometry(1.20, 0.05, 0.12), fr);
     sill.position.set(0, -0.345, 0.05); wg.add(sill);
-    wg.position.set(-1.5, 2.02, -D / 2 + 0.014);
+    wg.position.set(-2.95, 2.02, -D / 2 + 0.014);
     wg.scale.setScalar(1.12);
     g.add(wg);
   }
@@ -587,10 +587,16 @@ function makeShop(T, seed = 3) {
     pk.castShadow = true; g.add(pk);
   }
 
-  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffdcae }));
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.021, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe6c4 }));
   bulb.position.set(-0.55, H - 1.08, -D / 2 + 1.35);
   g.add(bulb);
   const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.4, 4), darkWood);
+  const fitting = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.030, 0.045, 12),
+    new THREE.MeshStandardMaterial({ color: 0x8a6a3a, roughness: 0.42, metalness: 0.85, envMapIntensity: 1.0 }));
+  fitting.position.set(bulb.position.x, bulb.position.y + 0.048, bulb.position.z); g.add(fitting);
+  const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.095, 0.075, 16, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x2f4a3a, roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide, envMapIntensity: 0.6 }));
+  shade.position.set(bulb.position.x, bulb.position.y + 0.088, bulb.position.z); g.add(shade);
   cord.geometry.dispose(); cord.geometry = new THREE.CylinderGeometry(0.006, 0.006, 1.08, 4);
   cord.position.set(-0.55, H - 0.54, -D / 2 + 1.35); g.add(cord);
 
@@ -642,7 +648,10 @@ function makeShop(T, seed = 3) {
   if (_q.get('noinner') === '1') innerMat.emissiveIntensity = 0;
   if (_q.get('nowinfill') === '1') windowFill.intensity = 0;
   if (_q.get('noinnerlight') === '1') innerLight.intensity = 0;
-  g.userData = { bulb, lampLight, innerLight, glow, steam: steamG, windowFill };
+  const doorwayRim = new THREE.PointLight(0x8fb4d8, 5.0, 7.0, 2.0);
+  doorwayRim.position.set(1.5, 1.85, D / 2 - 0.5);
+  g.add(doorwayRim);
+  g.userData = { bulb, lampLight, innerLight, glow, steam: steamG, windowFill, doorwayRim };
   return g;
 }
 
@@ -1351,7 +1360,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
         const sp = st.children[i];
         const u = ((t * 0.42 + sp.userData.ph) % 1);
         sp.position.y = sp.userData.y0 + u * 0.30;
-        sp.material.opacity = 0.13 * Math.sin(Math.PI * Math.min(1, u * 1.15));
+        sp.material.opacity = 0.085 * Math.sin(Math.PI * Math.min(1, u * 1.15));
         sp.scale.setScalar(sp.userData.s0 * (0.85 + u * 1.9));
       }
     }

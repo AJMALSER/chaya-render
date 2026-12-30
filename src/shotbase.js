@@ -97,7 +97,7 @@ export const LIGHT = {
   shopdusk: { fog: { color: '#3c4650', density: 0.013 }, hemi: 0.10,
            grassColor: 0x4a4434, groundColor: 0x38332b,
            sun: { pos: [-58, 24, -22], color: '#9db3cc', intensity: 0.50 },
-           fill: 0.20, rainRim: 2.10,
+           fill: 0.34, rainRim: 2.10,
            lampIntensity: 2.4, lampLight: 9.0, exposure: 0.94 },
   // night: the film's register is a figure rimmed against the rain, not a lit face. The frontal fill
   // goes down, the cool edge goes up, and the warm lamps behind carry the silhouette.

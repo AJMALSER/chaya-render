@@ -141,7 +141,7 @@ export function dress(ch, look) {
   for (const o of meshes) {
     const nm = o.material.name || '';
     // the packs' eyes are dark bars and their brows float: addFace() builds both properly
-    if (/^hair|^eyebrow|^moustache|^eye/i.test(nm)) { o.visible = false; continue; }
+    if (/^hair|^eyebrow|^eye/i.test(nm)) { o.visible = false; continue; }   // the moustache stays: addFace() does not build one
     if (/^skin|^earring|^visor/i.test(nm)) continue;
     box.setFromObject(o);
     const cy = (box.min.y + box.max.y) / 2;
@@ -149,7 +149,11 @@ export function dress(ch, look) {
     // anything above the jaw that is not skin, eye, brow or mouth is hair or headwear: paint it
     // as hair, never as cloth. The Farmer's hair is a colour-named material, so the chest rule
     // was painting it the shirt colour and it read as a white cap.
-    if (box.min.y > 1.45 && !/^skin|^eye|^eyebrow|^moustache|^red/i.test(nm)) { setCol(o.material, look.hair); continue; }
+    if (box.min.y > 1.45 && !/^skin|^eye|^eyebrow|^moustache|^red/i.test(nm)) {
+      setCol(o.material, look.hair);
+      if (o.material.isMeshStandardMaterial) { o.material.roughness = 1.0; o.material.metalness = 0.0; o.material.envMapIntensity = 0.05; }
+      continue;
+    }
     // a hat sits entirely above the jaw line and is not one of the face materials
     if (box.min.y > 1.52 && !/^skin|^eye|^eyebrow|^hair|^moustache|^red/i.test(nm)) { o.visible = false; continue; }
     if (look.shoe && top < 0.22) setCol(o.material, look.shoe);
@@ -275,6 +279,8 @@ export async function getChar(name, base = 'models/') {
     pose(ch, spec.base);
     filmFlip(ch);
     ch.__base = { ...spec.base };
+    // NOTE: this branch returns before addFace() runs, so the film cast wears the avatar's own face.
+    // rpm_m6 has no moustache/beard mesh (checked the glb), so there is none to restore.
     cache.set('rpm:' + name, ch);
     return ch;
   }

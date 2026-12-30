@@ -429,13 +429,29 @@ export function addFace(ch, opts = {}) {
   lowerLip.position.set(0, -0.008, 0.002);
   mouthG.add(lowerLip);
 
+  // the moustache: rpm_m6 has no facial-hair mesh at all (checked the glb), so a tea-shop owner in
+  // this film gets one built the same way the brows and the lips are, on the measured face frame
+  let moustache = null;
+  if (opts.moustache) {
+    const mMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(opts.moustacheCol || '#241a12'), roughness: 1.0, metalness: 0.0, envMapIntensity: 0.05 });
+    mMat.name = 'moustache';
+    moustache = new THREE.Group();
+    for (const sgn of [-1, 1]) {
+      const half = new THREE.Mesh(new THREE.BoxGeometry(mouthW * 0.92, 0.0075, 0.009), mMat);
+      half.position.set(sgn * mouthW * 0.42, 0.0135 - Math.abs(0) , 0.004);
+      half.rotation.z = sgn * 0.16;
+      moustache.add(half);
+    }
+    mouthG.add(moustache);
+  }
+
   group.traverse((m) => { if (m.isMesh) m.castShadow = false; });
   ch.root.updateMatrixWorld(true);
   head.attach(group);          // world transform preserved; the group now rides the head
   ch.root.updateMatrixWorld(true);
 
   ch.face = {
-    group, eyes, brows, nose, noseG, mouthG, cavity, upperLip, lowerLip,
+    group, eyes, brows, nose, noseG, mouthG, cavity, upperLip, lowerLip, moustache,
     dbg: Object.assign(meas, { used: sane ? 'measured' : 'bone', hh, depth, hw: +hw.toFixed(4), C: [+C.x.toFixed(3), +C.y.toFixed(3), +C.z.toFixed(3)] }),
     blink(v2) {
       const a = Math.max(0, Math.min(1, v2));
