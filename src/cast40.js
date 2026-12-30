@@ -79,10 +79,10 @@ export function dress(ch, look) {
       hairMesh.material.map = null;
       hairMesh.material.needsUpdate = true;
       headMesh.parent.add(hairMesh);
-      window.__hairDbg = { found: !!headMesh, tris: g.index ? g.index.count / 3 : -1,
+      (window.__hairDbg = window.__hairDbg || []).push({ who: ch.name, found: !!headMesh, tris: g.index ? g.index.count / 3 : -1,
         color: hairMat.color.getHexString(), map: !!hairMat.map, visible: hairMesh.visible,
         parent: hairMesh.parent && hairMesh.parent.name, pos: hairMesh.position.toArray(),
-        isSkinned: !!hairMesh.isSkinnedMesh, side: hairMesh.material.side, inScene: !!hairMesh.parent };
+        isSkinned: !!hairMesh.isSkinnedMesh, side: hairMesh.material.side, inScene: !!hairMesh.parent });
     }
   }
   const box = new THREE.Box3();

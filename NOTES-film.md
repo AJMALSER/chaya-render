@@ -831,3 +831,17 @@ cream seen. Next run: make the hook an array keyed by character name (window.__h
 push {name, color, tris, ...}), re-render, and read it. If Babu's entry is 241a12 and the cap is
 still cream, the mesh in frame belongs to another character standing in his place - check who
 shot 2 actually places and where.
+
+## 12:34 hair colour mystery: state for the next run
+Per-character debug (array now): only ONE figure in shot 2 - babu, shell 282 tris, colour 241a12,
+map false, visible, DoubleSide, in scene, parent Armature. And the frame still shows a cream cap,
+while nohair=1 gives a bald head. So the dark material renders cream on this one mesh.
+Checked and ruled out: scene.overrideMaterial (none), the foliage-clearing traverse (only touches
+alphaTest materials). Not yet checked: whether the geometry has groups and the SkinnedMesh ends up
+drawing with the head's material array; whether bindMatrix/bindMatrixInverse is right for a
+SkinnedMesh built by hand; and whether the cap we see is the shell's INSIDE (DoubleSide) lit by
+the bulb through the skull.
+Fastest next test: give hairMat emissive '#241a12' and color '#241a12' - if the cap turns dark
+it was lighting/normals, if it stays cream the material is not the one drawing. Then
+hairMesh.geometry.computeVertexNormals() and hairMesh.bind(headMesh.skeleton) without the bind
+matrix argument.
