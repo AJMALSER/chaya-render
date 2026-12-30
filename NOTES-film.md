@@ -1089,3 +1089,12 @@ round so the sign shows; (4) then tell main ready-to-push and wait for his cance
   - Verified: /downloads/chibi_cast4.png (cast), /downloads/t40f.png (shot 4 in the new style).
 - Still to do: palm/road/shop detail restyle (fronds still washed), framing pass across 35 shots (close,
   character-driven), lip check on a dialogue frame, then render 35 + assemble + deliver.
+- 16:37 Level plan from main (6 levels, verify each on a real frame at phone size, send a frame after L1+2 and
+  after L3+4, then render). L1 world, L2 light, L3 faces, L4 motion, L5 camera, L6 atmosphere.
+- 16:40..16:52 L1 first pass: lane dashes added to the road, ground switched to mud (was green lawn), PBR maps KEPT
+  (my earlier map-stripping was wrong - main wants colour/roughness/normal maps), tinted per surface instead:
+  planks #e0a86a, corrugated #c2603f, bark #c79a68, fronds #3f9c3a, ground/mud #a2825c, road #8fa6bd. Sky dome
+  hidden in favour of a flat daylight blue; interior lamps dimmed so the shop is not blown out.
+- Bug worth remembering: a python edit dropped a closing brace in shotbase.js; the page died with "SyntaxError:
+  Unexpected end of input" and puppeteer reported only "Target closed". Diagnose with diag.js (console + pageerror)
+  before assuming a memory problem - it was 40 minutes of chasing ghosts.

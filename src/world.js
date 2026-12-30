@@ -778,11 +778,22 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   const roadMat = new THREE.MeshStandardMaterial({
     map: roadMap, roughnessMap: roadRough, normalMap: T.groundNormal,
     normalScale: new THREE.Vector2(0.30, 0.30),
-    color: 0x8f8268, roughness: 1.0, metalness: 0.06, envMapIntensity: 1.2
+    color: 0x8f8268, roughness: 1.0, metalness: 0.06, envMapIntensity: 1.2, userData: { road: true }
   });
   const road = new THREE.Mesh(roadGeo, roadMat);
   road.receiveShadow = false;
   scene.add(road);
+
+  // ---- lane dashes: in the cartoon register the road reads as flat blue-grey with white dashes
+  const dashMat = new THREE.MeshStandardMaterial({ color: 0xf2f5f2, roughness: 0.8, metalness: 0, emissive: 0x222222, emissiveIntensity: 0.05, userData: { keepMap: true } });
+  const dashes = [];
+  for (let z = -70; window.__dashes !== false && z <= 70; z += 7) {
+    const d = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 2.6), dashMat);
+    d.rotation.x = -Math.PI / 2;
+    d.position.set(ROAD.x(z), terrainHeight(ROAD.x(z), z) + 0.02, z);
+    scene.add(d);
+    dashes.push(d);
+  }
 
   // ---- puddles (mirror the sky)
   const puddleMat = makePuddleMaterial();

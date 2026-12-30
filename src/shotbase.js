@@ -78,9 +78,9 @@ class GradePass extends Pass {
 export const LIGHT = {
   // The cartoon register: bright saturated daylight, soft shadows, clean surfaces. The noir night
   // preset stays in the file for the old look but no shot uses it while the cartoon cast is on.
-  toon:  { fog: { color: '#cfeaf7', density: 0.0009 }, hemi: 1.0,
-           grassColor: 0x6cb247, groundColor: 0x79bf4d,
-           sun: { pos: [-46, 72, 30], color: '#fff6e2', intensity: 2.05 },
+  toon:  { fog: { color: '#cfeaf7', density: 0.0009 }, hemi: 0.85,
+           grassColor: 0x9a8f5a, groundColor: 0xa2825c,
+           sun: { pos: [-46, 72, 30], color: '#fff6e2', intensity: 1.65 },
            fill: 0.30, rainRim: 0.10,
            lampIntensity: 0.28, lampLight: 0.25, exposure: 0.86 },
   day:   { fog: { color: '#a6b3b6', density: 0.0105 }, hemi: 1.05,
@@ -110,7 +110,7 @@ export async function initShot() {
   if (Q.get('eye')) S.eye = +Q.get('eye');
   // cast=pack brings the old realistic rig back for comparison; the film's cast is the cartoon one
   window.__rpm = Q.get('cast') === 'pack';
-  window.__toon = !window.__rpm;   // cartoon cast brings the cartoon light
+  window.__toon = !window.__rpm && Q.get('toon') !== '0';   // cartoon cast brings the cartoon light
   if (Q.get('armblend')) window.__armBlend = +Q.get('armblend');
   if (Q.get('armin')) window.__armIn = +Q.get('armin');
   if (Q.get('nohair')) window.__noHair = true;
@@ -184,29 +184,39 @@ export async function initShot() {
     if (scene.background && scene.background.isTexture) scene.background = new THREE.Color('#bfe4f5');
   }
   if (window.__toon) {
-    const PAINT = new Map([
-      [T.plankColor, '#cf8f52'], [T.corrugated, '#b04a34'], [T.roofColor, '#a8432f'],
-      [T.barkColor, '#b98a5e'], [T.frondColor, '#3f9c3a'], [T.frondAlpha, '#3f9c3a'],
-      [T.canopy, '#37953c'], [T.treeSil, '#37953c'], [T.grassAlpha, '#5fae3c'],
-      [T.groundColor, '#6fbf45'], [T.groundRough, '#8ec95c'], [T.groundNormal, '#8ec95c'],
-      [T.barkNormal, '#b98a5e'], [T.plankNormal, '#e8c69c'], [T.plankRough, '#e8c69c'],
-      [T.corrugatedNormal, '#c65c42'], [T.corrugatedRough, '#c65c42'],
+    // PBR surfaces, not flat paint: keep every colour, roughness and normal map, and only tune the
+    // grade of the colour so the set reads saturated and clean rather than grey and washed out.
+    const TINT = new Map([
+      [T.plankColor, { color: '#e0a86a', rough: 0.78 }],
+      [T.corrugated, { color: '#c2603f', rough: 0.55, metal: 0.25 }],
+      [T.roofColor, { color: '#b0523a', rough: 0.6 }],
+      [T.barkColor, { color: '#c79a68', rough: 0.9 }],
+      [T.frondColor, { color: '#3f9c3a', rough: 0.8 }],
+      [T.frondAlpha, { color: '#3f9c3a', rough: 0.8 }],
+      [T.canopy, { color: '#37953c', rough: 0.85 }],
+      [T.treeSil, { color: '#37953c', rough: 0.9 }],
+      [T.grassAlpha, { color: '#8a9a4a', rough: 0.9 }],
+      [T.groundColor, { color: '#a2825c', rough: 0.95 }],
+      [T.groundRough, { color: '#a2825c', rough: 0.95 }],
+      [T.groundNormal, { color: '#a2825c', rough: 0.95 }],
     ]);
     scene.traverse((o) => {
-      if (!o.isMesh) return;
+      if (!o.isMesh && !o.isInstancedMesh) return;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
       for (const m of mats) {
         if (!m || !m.isMeshStandardMaterial) continue;
         if (m.userData && m.userData.keepMap) continue;
-        if (m.map === T.rainVeil || m.map === T.blob || m.map === T.mist) continue;   // these animate their offsets
-        const paint = m.map && PAINT.get(m.map);
-        m.map = null; m.normalMap = null; m.roughnessMap = null; m.metalness = 0;
-        m.roughness = 0.95; m.emissiveIntensity = Math.min(0.05, m.emissiveIntensity || 0);
-        if (paint) m.color.set(paint);
-        else {
-          const hsl = {}; m.color.getHSL(hsl);
-          m.color.setHSL(hsl.h, Math.min(1, hsl.s * 1.25 + 0.06), Math.min(0.9, hsl.l * 1.35 + 0.10));
+        if (m.map === T.rainVeil || m.map === T.blob || m.map === T.mist) continue;
+        if (m.userData && m.userData.road) { m.color.set('#8fa6bd'); m.roughness = 0.55; m.metalness = 0.12; m.needsUpdate = true; continue; }
+        const tint = m.map && TINT.get(m.map);
+        if (tint) {
+          m.color.set(tint.color);
+          if (tint.rough != null) m.roughness = tint.rough;
+          m.metalness = tint.metal != null ? tint.metal : 0;
+        } else {
+          continue;   // untinted surfaces keep their own PBR setup (fewer shader rebuilds, less memory)
         }
+        if (m.emissive && m.emissiveIntensity > 0.6) m.emissiveIntensity = 0.6;
         m.needsUpdate = true;
       }
     });

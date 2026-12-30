@@ -1,27 +1,13 @@
-const http=require('http'),fs=require('fs'),path=require('path');
-const puppeteer=require('puppeteer-core');
-const ROOT=__dirname;
-const MIME={'.html':'text/html','.js':'text/javascript','.png':'image/png'};
-(async()=>{
- const srv=http.createServer((req,res)=>{const u=req.url.split('?')[0];const p=path.join(ROOT,u==='/'?'index.html':u);
-  if(!fs.existsSync(p)){res.writeHead(404);res.end();return;} res.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res);});
- await new Promise(r=>srv.listen(0,'127.0.0.1',r)); const port=srv.address().port;
- const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
- const page=await b.newPage(); await page.setViewport({width:1080,height:1920,deviceScaleFactor:1});
- page.on('pageerror',e=>console.log('ERR',e.message));
- await page.goto(`http://127.0.0.1:${port}/index.html`,{waitUntil:'load'});
- await page.waitForFunction('window.__ready===true||(window.__errors&&window.__errors.length)',{timeout:240000});
- console.log('errors',JSON.stringify(await page.evaluate(()=>window.__errors||[])).slice(0,600));
- const el=await page.$('#c');
- const variants=process.argv.slice(2);
- for(const v of variants){
-   await page.evaluate((vv)=>{ const d=window.__dbg; const all={veils:d.veils,mists:d.mists,rainNear:[d.rainNear],rainMid:[d.rainMid],splashes:[d.splashes],bushes:[d.bushes],ground:[d.ground],road:[d.road],sky:[d.sky]};
-     for(const k in all) all[k].forEach(o=>o.visible=true);
-     if(vv!=='none') vv.split(',').forEach(k=>{ (all[k]||[]).forEach(o=>o.visible=false); });
-   }, v);
-   await page.evaluate(()=>window.__renderFrame(3.9));
-   await el.screenshot({path:`/workspace/chaya/out/diag_${v.replace(/,/g,'_')}.png`});
-   console.log('shot',v);
- }
- await b.close(); srv.close();
-})().catch(e=>{console.error(e);process.exit(1)});
+const http=require('http'),fs=require('fs'),path=require('path');const puppeteer=require('puppeteer-core');
+const ROOT=__dirname;const MIME={'.html':'text/html','.js':'text/javascript','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png','.ttf':'font/ttf','.wav':'audio/wav'};
+const srv=http.createServer((req,res)=>{const u=decodeURIComponent(req.url.split('?')[0]);const p=path.join(ROOT,u==='/'?'index.html':u);if(!p.startsWith(ROOT)||!fs.existsSync(p)||fs.statSync(p).isDirectory()){res.writeHead(404);res.end('no');return;}res.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(res);});
+srv.listen(0,'127.0.0.1',async()=>{const port=srv.address().port;
+const browser=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage();
+page.on('console',m=>console.log('[console]',m.type(),m.text().slice(0,300)));
+page.on('pageerror',e=>console.log('[pageerror]',String(e).slice(0,300)));
+page.on('error',e=>console.log('[crash]',String(e).slice(0,200)));
+await page.goto(`http://127.0.0.1:${port}/shot.html?n=4`,{waitUntil:'load'});
+for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,3000));
+  try{const st=await page.evaluate(()=>({ready:window.__ready,errs:(window.__errors||[]).slice(0,2)}));console.log('poll',i,JSON.stringify(st));if(st.ready)break;}catch(e){console.log('eval fail',e.message.slice(0,120));break;}}
+await browser.close().catch(()=>{});srv.close();});
