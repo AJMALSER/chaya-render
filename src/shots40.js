@@ -166,7 +166,7 @@ export const SHOTS = {
         tick: (t, c) => { const j = c.props.jeep; if (j) { j.position.set(ROADX(-19) - 2.0, YARD, -19.3); j.rotation.y = 0.04; } } },
 
   19: { light: 'day', fov: 32, dur: 24.5, pull: 0.7,
-        cam: { from: P(5.4, 2.1, 1.60), to: P(5.0, 1.95, 1.56), look: P(0.4, 0.7, 1.25) },
+        cam: { from: P(5.4, 2.1, 1.60), to: P(5.0, 1.95, 1.56), look: P(1.55, 0.7, 1.25) },
         cast: [
           { who: 'suni', at: P(3.1, 1.95, YARD), yaw: FACE_IN - 12, talk: 1, look: 1, act: { from: [P(3.1, 1.95)[0], P(3.1, 1.95)[2]], to: [P(2.35, 1.7)[0], P(2.35, 1.7)[2]], over: 3.4, delay: 1.0 } },
           { who: 'mani', at: P(2.9, 2.6, YARD), yaw: FACE_IN - 8, look: 1 },

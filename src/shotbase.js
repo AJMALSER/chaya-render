@@ -89,7 +89,7 @@ export const LIGHT = {
   // off into its own shadow. The bulb is off in daylight.
   // a face needs a lit side and a dark side. The hemisphere at 0.85 was filling both, which is why the
   // people on the veranda read as white columns: it is down to 0.40 so the shape of the light survives.
-  day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 0.40,
+  day:   { fog: { color: '#b3c0c4', density: 0.0085 }, hemi: 0.24,
            grassColor: 0x9d8a4a, groundColor: 0x6d6047,
            sun: { pos: [24.7, 18, 6.0], color: '#ffe6c8', intensity: 1.7 },
            lampIntensity: 0.10, lampLight: 0.12, exposure: 0.96 },
@@ -206,8 +206,10 @@ export async function initShot() {
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       // the key is the street side, so it is cool: a cold sky light on the face, and the warmth on
       // the cast comes from the shop behind them (below).
-      const key = new THREE.SpotLight(0xd9e8f8, 22, 20, 0.72, 0.40, 1.4);
-      key.position.set(sp.x + fx * 5.2, 2.30, sp.z + fz * 5.2);
+      // narrow, and off to one side, so it lays a lit side and a dark side on a face instead of a wash
+      const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      const key = new THREE.SpotLight(0xcfdcee, 6.5, 20, 0.46, 0.30, 1.4);
+      key.position.set(sp.x + fx * 4.0 + rx * 4.2, 2.55, sp.z + fz * 4.0 + rz * 4.2);
       key.target.position.set(sp.x - fx * 0.2, 0.05, sp.z - fz * 0.2);
       key.castShadow = true;
       key.shadow.mapSize.set(1024, 1024);
@@ -219,12 +221,12 @@ export async function initShot() {
       // the warm side: the shop's own interior light standing behind the counter and spilling out
       // under the eave, so a man on the veranda gets a warm edge down his back and his face keeps a
       // cool lit side and a warm dark side instead of one flat white
-      const warm = new THREE.PointLight(0xffb070, 9.0, 9.0, 1.8);
-      warm.position.set(sp.x - fx * 1.1, 2.05, sp.z - fz * 1.1);
+      const warm = new THREE.PointLight(0xffb070, 7.0, 9.0, 1.8);
+      warm.position.set(sp.x - fx * 1.3, 2.30, sp.z - fz * 1.3);
       scene.add(warm);
       window.__dayWarm = warm;
       // and a low bounce off the wet yard, warm, so the underside of a face is not dead
-      const bounce = new THREE.PointLight(0xffc99a, 2.6, 7.0, 2.0);
+      const bounce = new THREE.PointLight(0xffc99a, 1.2, 7.0, 2.0);
       bounce.position.set(sp.x + fx * 1.6, 0.35, sp.z + fz * 1.6);
       scene.add(bounce);
       window.__dayBounce = bounce;
@@ -846,6 +848,43 @@ export async function initShot() {
   window.__ready = true;
   // diagnostic: which meshes sit between the lens and the subject. Used to find the panel that was
   // filling the lower right of shot 3 without guessing at geometry.
+  // everything standing within rad of a point on the ground, whatever it belongs to. Used to name an
+  // unknown object in a frame instead of guessing at it.
+  // what is at this pixel, named all the way up to the scene. A blob in a frame gets identified by
+  // pointing at it instead of by guessing at props.
+  window.__pick = (nx, ny) => {
+    const rc = new THREE.Raycaster();
+    rc.setFromCamera(new THREE.Vector2(nx, ny), camera);
+    const hits = rc.intersectObjects(scene.children, true).filter((h) => h.object.visible);
+    return hits.slice(0, 4).map((h) => {
+      const chain = []; let p = h.object;
+      while (p && p !== scene) { chain.unshift((p.name || p.type) + (p.isMesh ? '[' + (p.geometry && p.geometry.type) + ']' : '')); p = p.parent; }
+      return { dist: +h.distance.toFixed(2), chain: chain.join(' > '),
+        mat: h.object.material ? ('#' + (h.object.material.color ? h.object.material.color.getHexString() : '?')) : null,
+        point: h.point.toArray().map((v) => +v.toFixed(2)) };
+    });
+  };
+
+  window.__feetNear = (ax, az, rad) => {
+    const out = [];
+    scene.traverse((o) => {
+      if (!(o.isMesh || o.isSprite) || !o.visible) return;
+      const v = new THREE.Vector3(); o.getWorldPosition(v);
+      const d = Math.hypot(v.x - ax, v.z - az);
+      if (d > rad || v.y > 1.30) return;
+      const chain = []; let p = o;
+      while (p && p !== scene) { chain.unshift(p.name || p.type); p = p.parent; }
+      const m = o.material;
+      out.push({ name: o.name || o.type, type: o.type, y: +v.y.toFixed(2), d: +d.toFixed(2),
+        geo: o.geometry && o.geometry.type,
+        scale: [+o.scale.x.toFixed(2), +o.scale.y.toFixed(2), +o.scale.z.toFixed(2)],
+        color: m && m.color ? '#' + m.color.getHexString() : null,
+        opacity: m ? m.opacity : null, chain: chain.join('>') });
+    });
+    out.sort((a, b) => a.d - b.d);
+    return out.slice(0, 30);
+  };
+
   window.__near = () => {
     const out = [];
     const c = camera.position.clone();

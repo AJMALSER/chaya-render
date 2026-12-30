@@ -489,7 +489,9 @@ function makeShop(T, seed = 3) {
   const boardBack = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.85, 0.035),
     new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x5b4632, roughness: 0.85 }));
   boardG.add(boardBack);
-  boardG.position.set(-W / 2 + 2.45, eaveY - 1.14, frontRun - 0.50);
+  // the board hung far enough left that the frame cut it in half: a blackboard sliced by the edge
+  // reads as a mistake. It is inboard by 0.6 m so it sits whole in the frame.
+  boardG.position.set(-W / 2 + 3.05, eaveY - 1.14, frontRun - 0.50);
   boardG.rotation.y = 0.32;
   boardG.rotation.x = -0.06;
   boardG.traverse(o => { o.castShadow = true; });
@@ -555,8 +557,11 @@ function makeShop(T, seed = 3) {
 
   const bench = new THREE.Mesh(new THREE.BoxGeometry(W - 2.0, 0.09, 0.55), woodMat);
   bench.position.set(0, 0.60, D / 2 - 0.8); bench.castShadow = true; bench.receiveShadow = true; g.add(bench);
-  for (const x of [-1.7, 1.7]) {
-    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.60, 0.45), darkWood);
+  // the legs were 0.45 m deep and stood at +-1.7, which put one of them directly behind a person's
+  // hem: in the frame it read as a dark blob at their feet, not as a bench leg. Slimmer, and out at
+  // the ends of the bench where a leg belongs.
+  for (const x of [-1.95, 1.95]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.60, 0.28), darkWood);
     leg.position.set(x, 0.30, D / 2 - 0.8); g.add(leg);
   }
 
