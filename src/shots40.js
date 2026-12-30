@@ -72,8 +72,8 @@ export const SHOTS = {
   8: { light: 'day', fov: 32, dur: 9.0,
        cam: { from: P(3.5, -0.2, 1.60), to: P(3.2, -0.35, 1.56), look: P(-1.0, -0.4, 1.20) },
        cast: [
-         { who: 'soman', at: P2(CTR, -0.9), yaw: FACE_OUT + 4, talk: 1, look: 1 },
-         { who: 'dasan', at: P2(CTR, 0.85), yaw: FACE_OUT - 4, talk: 1, look: 1 },
+         { who: 'soman', at: P2(CTR, -0.9), yaw: FACE_OUT + 4, talk: 1, look: 1, act: { yawFrom: FACE_OUT + 4, yawTo: FACE_OUT + 42, over: 2.6, delay: 0.6 } },
+         { who: 'dasan', at: P2(CTR, 0.85), yaw: FACE_OUT - 4, talk: 1, look: 1, act: { yawFrom: FACE_OUT - 4, yawTo: FACE_OUT + 38, over: 2.4, delay: 1.0 } },
          { who: 'babu', at: P2(BABU, 0.4), yaw: FACE_OUT, look: 1 },
        ] },
 
@@ -97,8 +97,8 @@ export const SHOTS = {
         cam: { from: P(2.9, -0.55, 1.50), to: P(2.7, -0.45, 1.48), look: P(-1.0, -0.25, 1.20) },
         cast: [
           { who: 'philip', at: P2(CTR, 0.15), yaw: FACE_IN, talk: 1, look: 1 },
-          { who: 'babu', at: P2(BABU), yaw: FACE_OUT - 4, talk: 1, look: 1 },
-          { who: 'soman', at: P2(CTR, -0.95), yaw: FACE_IN + 14, talk: 1, look: 1 },
+          { who: 'babu', at: P2(BABU), yaw: FACE_OUT - 4, talk: 1, look: 1, act: { poseTo: { shoulderFwd: 40, elbowFwd: 46, chest: 4 }, over: 2.0, delay: 1.4 } },
+          { who: 'soman', at: P2(CTR, -0.95), yaw: FACE_IN + 14, talk: 1, look: 1, act: { yawFrom: FACE_IN + 14, yawTo: FACE_IN - 22, over: 3.0, delay: 2.0 } },
         ] },
 
   // ------------------------------------------------------------ scene 4: the sip
@@ -148,7 +148,7 @@ export const SHOTS = {
   19: { light: 'day', fov: 32, dur: 24.5,
         cam: { from: P(5.4, 2.1, 1.60), to: P(5.0, 1.95, 1.56), look: P(0.4, 0.7, 1.25) },
         cast: [
-          { who: 'suni', at: P(2.4, 1.75, YARD), yaw: FACE_IN - 12, talk: 1, look: 1 },
+          { who: 'suni', at: P(3.1, 1.95, YARD), yaw: FACE_IN - 12, talk: 1, look: 1, act: { from: [P(3.1, 1.95)[0], P(3.1, 1.95)[2]], to: [P(2.35, 1.7)[0], P(2.35, 1.7)[2]], over: 3.4, delay: 1.0 } },
           { who: 'mani', at: P(2.9, 2.6, YARD), yaw: FACE_IN - 8, look: 1 },
           { who: 'kunhappu', at: P(1.7, 1.4, YARD), yaw: FACE_OUT + 28, talk: 1, look: 1 },
           { who: 'babu', at: P(1.1, 0.45, YARD), yaw: FACE_IN - 32, talk: 1, look: 1 },
@@ -158,14 +158,14 @@ export const SHOTS = {
   20: { light: 'day', fov: 30, dur: 8.0,
         cam: { from: P(3.4, 0.85, 1.52), to: P(3.2, 0.75, 1.48), look: P(0.6, 0.35, 1.22) },
         cast: [
-          { who: 'babu', at: P(1.2, 0.8, YARD), yaw: FACE_IN - 18, talk: 1, look: 1 },
+          { who: 'babu', at: P(0.85, 0.55, YARD), yaw: FACE_IN - 18, talk: 1, look: 1, act: { from: [P(0.85, 0.55)[0], P(0.85, 0.55)[2]], to: [P(1.45, 0.95)[0], P(1.45, 0.95)[2]], over: 2.2, delay: 0.5 } },
           { who: 'suni', at: P(2.3, 1.55, YARD), yaw: FACE_OUT + 12, talk: 1, look: 1 },
         ] },
 
   // ------------------------------------------------------------ scene 7: John
   21: { light: 'late', fov: 25, dur: 11.5, aperture: 0.0010, maxblur: 0.012,
         cam: { from: [CAR[0] + 1.55, 1.38, CAR[2] + 2.0], to: [CAR[0] + 1.65, 1.35, CAR[2] + 1.9], look: [CAR[0] + 1.15, 1.20, CAR[2] + 1.75] },
-        cast: [{ who: 'philip', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 6, talk: 1, look: 1 }],
+        cast: [{ who: 'philip', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 6, talk: 1, look: 1, act: { poseTo: { shoulderFwdL: 58, elbowFwdL: 78, chest: 3, headPitch: 8 }, over: 2.2, delay: 1.0 } }],
         props: ['phone'] },
 
   22: { light: 'late', fov: 32, dur: 5.0,
@@ -177,7 +177,7 @@ export const SHOTS = {
   23: { light: 'late', fov: 31, dur: 12.0,
         cam: { from: P(4.8, 2.3, 1.52), to: P(4.5, 2.1, 1.48), look: P(1.0, 0.8, 1.25) },
         cast: [
-          { who: 'mani', at: P(2.7, 2.0, YARD), yaw: FACE_OUT + 38, talk: 1, look: 1 },
+          { who: 'mani', at: P(2.7, 2.0, YARD), yaw: FACE_OUT + 38, talk: 1, look: 1, act: { yawFrom: FACE_OUT + 38, yawTo: FACE_OUT - 26, over: 2.4, delay: 0.8 } },
           { who: 'suni', at: P(2.9, 1.25, YARD), yaw: FACE_OUT + 52, talk: 1, look: 1 },
           { who: 'john', at: P(2.2, 0.25, YARD), yaw: FACE_IN, look: 1 },
         ] },
@@ -195,7 +195,7 @@ export const SHOTS = {
   25: { light: 'late', fov: 27, dur: 14.0,
         cam: { from: P(3.5, 1.95, 1.45), to: P(3.3, 1.8, 1.42), look: P(1.5, 1.15, 1.25) },
         cast: [
-          { who: 'suni', at: P(2.5, 1.7, YARD), yaw: FACE_OUT + 18, look: 1 },
+          { who: 'suni', at: P(2.5, 1.7, YARD), yaw: FACE_OUT + 18, look: 1, act: { poseTo: { shoulderFwdR: 62, elbowFwdR: 70, chest: 2 }, over: 1.8, delay: 1.2 } },
           { who: 'mani', at: P(2.8, 2.5, YARD), yaw: FACE_OUT + 4, talk: 1, look: 1 },
         ],
         props: ['phone'] },
@@ -203,7 +203,7 @@ export const SHOTS = {
   26: { light: 'late', fov: 25, dur: 4.0, aperture: 0.0010, maxblur: 0.012,
         cam: { from: P(2.8, 1.5, 1.25), to: P(2.7, 1.4, 1.22), look: P(1.6, 1.0, 1.05) },
         cast: [
-          { who: 'suni', at: P(2.4, 1.65, YARD), yaw: FACE_OUT + 22, talk: 1, look: 1 },
+          { who: 'suni', at: P(2.4, 1.65, YARD), yaw: FACE_OUT + 22, talk: 1, look: 1, act: { poseTo: { shoulderFwd: 50, elbowFwd: 40 }, over: 1.4, delay: 0.3 } },
           { who: 'john', at: P(2.1, 0.9, YARD), yaw: FACE_IN - 18, look: 1 },
         ] },
 
@@ -226,8 +226,8 @@ export const SHOTS = {
   29: { light: 'day', fov: 31, dur: 16.5,
         cam: { from: P(3.6, 0.3, 1.48), to: P(3.3, 0.2, 1.44), look: P(0.2, -0.2, 1.2) },
         cast: [
-          { who: 'kunhappu', at: P(1.4, 1.0, IN), yaw: FACE_IN + 22, talk: 1, look: 1 },
-          { who: 'babu_young', at: P(-1.4, 0.15, IN), yaw: FACE_OUT, look: 1 },
+          { who: 'kunhappu', at: P(1.4, 1.0, IN), yaw: FACE_IN + 22, talk: 1, look: 1, act: { poseTo: { shoulderFwd: 48, elbowFwd: 36, chest: 8 }, over: 2.6, delay: 2.0 } },
+          { who: 'babu_young', at: P(-1.4, 0.15, IN), yaw: FACE_OUT, look: 1, act: { poseTo: { shoulderFwd: 44, elbowFwd: 40, chest: 10, hipsPitch: 6 }, over: 2.4, delay: 3.2 } },
         ] },
 
   30: { light: 'day', fov: 25, dur: 7.0, aperture: 0.0010, maxblur: 0.012,
@@ -251,7 +251,7 @@ export const SHOTS = {
   33: { light: 'late', fov: 26, dur: 9.5,
         cam: { from: P(2.9, 0.4, 1.35), to: P(2.75, 0.35, 1.32), look: P(1.2, 0.35, 1.1) },
         cast: [
-          { who: 'babu', at: P(1.0, 0.3, YARD), yaw: FACE_OUT + 8, talk: 1, look: 1 },
+          { who: 'babu', at: P(1.0, 0.3, YARD), yaw: FACE_OUT + 8, talk: 1, look: 1, act: { poseTo: { shoulderFwd: 46, elbowFwd: 52, chest: 8, headPitch: 12 }, over: 2.0, delay: 1.0 } },
           { who: 'john', at: P(1.9, 0.95, YARD), yaw: FACE_IN - 14, look: 1 },
         ],
         props: ['ledger'] },
@@ -259,7 +259,7 @@ export const SHOTS = {
   34: { light: 'late', fov: 28, dur: 11.5,
         cam: { from: [CAR[0] + 2.1, 1.5, CAR[2] + 2.5], to: [CAR[0] + 1.9, 1.45, CAR[2] + 2.3], look: [CAR[0] + 1.15, 1.25, CAR[2] + 1.6] },
         cast: [
-          { who: 'john', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 148, look: 1 },
+          { who: 'john', at: [CAR[0] + 1.15, YARD, CAR[2] + 1.75], yaw: FACE_IN + 148, look: 1, act: { poseTo: { shoulderFwdL: 64, elbowFwdL: 24, chest: -3 }, over: 2.0, delay: 0.8 } },
           { who: 'kunhappu', at: [CAR[0] + 2.3, YARD, CAR[2] + 2.7], yaw: FACE_OUT - 38, talk: 1, look: 1 },
         ] },
 
