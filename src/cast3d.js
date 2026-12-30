@@ -122,6 +122,13 @@ export async function loadCharacter(url) {
       }
     }
   });
+  // Ready Player Me / Mixamo rigs name the same joints differently. Alias them so pose()
+  // and reach() work on either rig without a second code path.
+  const alias = { LeftArm: 'UpperArm.L', RightArm: 'UpperArm.R', LeftForeArm: 'LowerArm.L', RightForeArm: 'LowerArm.R',
+    LeftHand: 'Hand.L', RightHand: 'Hand.R', LeftShoulder: 'Shoulder.L', RightShoulder: 'Shoulder.R',
+    LeftUpLeg: 'UpperLeg.L', RightUpLeg: 'UpperLeg.R', LeftLeg: 'LowerLeg.L', RightLeg: 'LowerLeg.R',
+    LeftFoot: 'Foot.L', RightFoot: 'Foot.R', LeftToeBase: 'Toe.L', RightToeBase: 'Toe.R' };
+  for (const [a, b] of Object.entries(alias)) if (bones[a] && !bones[b]) bones[b] = bones[a];
   // GLTFLoader sanitises names (UpperArm.L -> UpperArmL); index both forms
   for (const [k, v] of Object.entries(bones)) {
     const norm = k.replace(/[^A-Za-z0-9]/g, '');

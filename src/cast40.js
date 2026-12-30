@@ -10,6 +10,17 @@ import * as THREE from 'three';
 // the one at the ankles is the shoe. Skin, hair and brows are named, so they are direct.
 export function dress(ch, look) {
   ch.root.updateMatrixWorld(true);
+  if (look.keepTextures) {
+    // a textured human: keep its face, hair and clothes, only matte the cloth so the bulb
+    // does not blow it out, and show or hide the beard and headwear this role wants
+    for (const [nm, m] of Object.entries(ch.materials || {})) {
+      if (!m) continue;
+      if (/beard|headwear/i.test(nm)) { m.visible = look[nm.toLowerCase().includes('beard') ? 'beard' : 'hat'] !== false; }
+      if (m.isMeshStandardMaterial) { m.roughness = Math.max(0.7, m.roughness ?? 0.8); m.metalness = 0; m.envMapIntensity = 0.3; }
+    }
+    ch.root.traverse((o) => { if (o.isMesh && /beard/i.test(o.name)) o.visible = look.beard !== false; if (o.isMesh && /headwear/i.test(o.name)) o.visible = look.hat === true; });
+    return;
+  }
   const box = new THREE.Box3();
   const setCol = (m, c) => { if (m && c && m.color) m.color.set(c); };
   for (const name of Object.keys(ch.materials)) {
@@ -104,10 +115,22 @@ export const CHAR40 = {
 
 const cache = new Map();
 
+const RPM = { file: 'readyplayer.me', keepTextures: true, scale: 1.0,
+  base: { armL: 78, armR: 78, elbowL: 12, elbowR: 12, chest: 1, headScale: 1.0 } };
+
 export async function getChar(name, base = 'models/') {
+  if (window.__rpm) {
+    const spec = Object.assign({}, RPM, CHAR40[name] || {});
+    const ch = await loadCharacter(base + 'readyplayer.me.glb');
+    ch.name = name; ch.spec = spec;
+    ch.root.scale.multiplyScalar(spec.scale || 1);
+    dress(ch, spec);
+    ch.__base = { ...spec.base };
+    return ch;
+  }
   const spec = CHAR40[name];
   if (!spec) throw new Error('no such character: ' + name);
-  if (cache.has(name)) return cache.get(name);
+  if (!window.__rpm && cache.has(name)) return cache.get(name);
   const ch = await loadCharacter(base + FILE[spec.file]);
   ch.name = name;
   ch.spec = spec;

@@ -81,6 +81,7 @@ export async function initShot() {
   // framing overrides for a one-off portrait frame
   if (Q.get('fit')) S.fit = +Q.get('fit');
   if (Q.get('eye')) S.eye = +Q.get('eye');
+  if (Q.get('cast') === 'rpm') window.__rpm = true;
   const errors = [];
   window.__errors = errors;
 

@@ -1,20 +1,23 @@
 <!doctype html><html><head><meta charset="utf-8">
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
-</head><body><canvas id="c" width="1080" height="1920"></canvas>
-<script type="module">
-import { initShot } from '/src/shotbase.js';
-await initShot();
-const s = window.__shot;
-const THREE = await import('three');
-for (const ch of s.cast) {
-  let n=0, vis=0, names=[];
-  ch.root.traverse(o => { if (o.isMesh||o.isSkinnedMesh) { n++; if(o.visible) vis++; names.push((o.material.name||'x')+(o.visible?'':'#')); } });
-  const wb = new THREE.Box3().setFromObject(ch.root);
-  const sz = wb.getSize(new THREE.Vector3());
-  const d = s.camera.position.distanceTo(wb.getCenter(new THREE.Vector3()));
-  console.log('P1 ' + ch.name + ' meshes=' + n + ' vis=' + vis + ' h=' + sz.y.toFixed(2) + ' w=' + sz.x.toFixed(2) + ' dist=' + d.toFixed(2) + ' cam=' + s.camera.position.toArray().map(v=>v.toFixed(1)).join(','));
-  const up=[]; ch.root.traverse(o=>{ if((o.isMesh||o.isSkinnedMesh)&&o.visible){ const b=new THREE.Box3().setFromObject(o); if(b.max.y>1.45) up.push((o.material.name||'x')+'@'+b.min.y.toFixed(2)+'-'+b.max.y.toFixed(2)); } });
-  console.log('P3 head-high meshes: ' + up.join(' '));
+</head><body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const out = [];
+const loader = new GLTFLoader();
+for (const f of ['models/Soldier.glb','models/Michelle.glb','models/readyplayer.me.glb']) {
+  try {
+    const g = await loader.loadAsync(f);
+    const root = g.scene; root.updateMatrixWorld(true);
+    const bones = []; const meshes = []; const tex = new Set();
+    root.traverse(o => { if (o.isBone) bones.push(o.name); if (o.isMesh) { meshes.push(o.name); const m = o.material; for (const k of ['map','normalMap','roughnessMap']) if (m && m[k]) tex.add(k + ':' + m[k].name); } });
+    const box = new THREE.Box3().setFromObject(root);
+    const size = box.getSize(new THREE.Vector3());
+    out.push({ file: f, bones: bones.length, boneNames: bones.slice(0, 8), meshes: meshes.length, meshNames: meshes.slice(0, 6),
+      textures: [...tex], clips: g.animations.map(a => a.name + '(' + a.duration.toFixed(1) + 's)'),
+      height: +size.y.toFixed(3), width: +size.x.toFixed(3), depth: +size.z.toFixed(3),
+      skinned: meshes.length > 0, hasMorph: root.getObjectByProperty('type','Mesh') ? undefined : undefined });
+  } catch (e) { out.push({ file: f, error: String(e && e.message || e) }); }
 }
-window.__errors=[]; window.__ready=true; window.__renderFrame=()=>true;
+window.__probe = out; window.__ready = true;
 </script></body></html>

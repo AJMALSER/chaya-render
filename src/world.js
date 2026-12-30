@@ -719,6 +719,14 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   const rim = new THREE.DirectionalLight(0x9fb6c4, 0.5);
   rim.position.set(34, 20, 46);
   scene.add(rim);
+  // a bulb alone flattens a face. A cool fill from the doorway side and a rain-coloured rim
+  // from the open front give the head a second edge without touching the warm key.
+  const fill = new THREE.DirectionalLight(0xa8c2d8, opts.fill ?? 0.62);
+  fill.position.set(-26, 12, 34);
+  scene.add(fill);
+  const rainRim = new THREE.DirectionalLight(0xcfdae2, opts.rainRim ?? 0.85);
+  rainRim.position.set(12, 9, 44);
+  scene.add(rainRim);
 
   // ---- ground
   const gSize = 560, gSeg = 150;
@@ -949,6 +957,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
   }
   grass.instanceMatrix.needsUpdate = true;
   scene.add(grass);
+  stats.grass = grass;
 
 
   // ---- roadside bushes
@@ -957,6 +966,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     color: 0x33421f, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.5
   });
   const bushGeo = new THREE.PlaneGeometry(2.2, 1.5);
+  stats.bushMat = bushMat;
   const bushCount = 420;
   const bushes = new THREE.InstancedMesh(bushGeo, bushMat, bushCount);
   for (let i = 0; i < bushCount; i++) {
