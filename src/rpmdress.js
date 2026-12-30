@@ -106,21 +106,21 @@ export function addMundu(root, look = {}) {
 
   const cloth = flat(look.cloth || '#f2ecdb', 0.9);
   const border = flat(look.border || '#c19a3c', 0.7);
-  const top = hipY + H * 0.052;
-  const hem = box.min.y + H * 0.052;               // the feet and the lower shin stay visible
+  const top = hipY + H * 0.020;
+  const hem = box.min.y + H * 0.030;               // the feet and the lower shin stay visible
   const len = Math.max(0.2, top - hem);
   const g = new THREE.Group();
   g.name = 'mundu';
 
   // the wrap: wider at the hem than at the waist, flattened front to back
-  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.072, H * 0.100, len, 40, 1, true), cloth);
+  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.098, H * 0.103, len, 40, 1, true), cloth);
   wrap.scale.set(1, 1, 0.78);
   wrap.position.y = -len / 2;
   wrap.castShadow = true;
   g.add(wrap);
 
   // the kasavu border at the hem
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.1045, H * 0.1055, H * 0.030, 40, 1, true), border);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.1035, H * 0.1040, H * 0.026, 40, 1, true), border);
   band.scale.set(1, 1, 0.78);
   band.position.y = -len + H * 0.015;
   g.add(band);
@@ -135,14 +135,14 @@ export function addMundu(root, look = {}) {
     return m;
   };
   const FRONT = Math.PI / 2;
-  seg(H * 0.072, H * 0.100, FRONT - 0.36, 0.72, 0.011);
+  seg(H * 0.098, H * 0.103, FRONT - 0.36, 0.72, 0.008);
   for (let i = 0; i < 4; i++) {
     const off = -0.20 + i * 0.135;
-    seg(H * 0.072, H * 0.100, FRONT + off, 0.070, 0.017);
+    seg(H * 0.098, H * 0.103, FRONT + off, 0.070, 0.013);
   }
 
   // the tuck at the waist
-  const tuck = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.066, H * 0.070, H * 0.028, 40), cloth);
+  const tuck = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.094, H * 0.098, H * 0.026, 40), cloth);
   tuck.scale.set(1, 1, 0.80);
   tuck.position.y = -H * 0.010;
   g.add(tuck);

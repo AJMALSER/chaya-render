@@ -1267,3 +1267,16 @@ hem band closes the shell, sandals on the Foot bones, mundu waistband narrower t
 Runner: node rpm_views.js /downloads/char front,q,face,gesture with
 EXTRA="&model=/models/rpm_m6.glb&hide=Wolf3D_Outfit_Top,Wolf3D_Outfit_Bottom,Wolf3D_Outfit_Footwear,Wolf3D_Body" TAG=_v8
 Other candidates in /tmp/cand (m1..m5, asian) and the same repo's male-avatar1..5 if a second face is needed.
+
+## 19:26 - keepGarment: the recoloured sweatshirt is RIGHT in the clean viewer, stretched in the film harness
+- charview.html now takes &cream=1 and recolours Wolf3D_Outfit_Top to cream: the result
+  (/downloads/char/cv_front_cream.png) is a clean cream crew-neck with its own shoulders, sleeve
+  heads, drape and cuffs. That is the shirt, no shell needed. Main's call was right.
+- In the film harness (rpm_babu.html, LOOK.keepGarment=true) the SAME mesh comes out stretched into a
+  column (/downloads/char/babu_front_v11.png, v12). Ruled out: the arm pose (armx=0 same),
+  rollSleeves (now skipped when keepGarment), keepHands (now skipped when keepGarment),
+  any scale in the page (none). Suspect the remaining legacy surgery or the Spine2 attach path.
+- NEXT: drop the legacy garment surgery from the film harness and drive the film character from the
+  proven clean-viewer path (charview) + addMundu + sandals + pose, instead of patching rpm_babu.html.
+- Mundu rebuilt straight (hip width, near vertical, hem just above the floor); sneakers kept and
+  recoloured dark (#3a2a1e) per main.

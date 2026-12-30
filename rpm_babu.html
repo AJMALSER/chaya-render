@@ -108,7 +108,7 @@ function rollSleeves(mesh, bones, keep = 0.45) {
   return idx.length - out.length;
 }
 
-const LOOK = { hairIslands: [0,1], crownScale: [0.94,0.86,0.94], crownOffset: [0,-0.002,-0.008], crownFlatten: 0.012, hairCropY: 1.443, hairTint: '#2a1a12', suitShirt: false, hideTop: true, rebind: false, skin: '#ffffff', armSkin: '#8f4a2e', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true};
+const LOOK = { hairIslands: [0,1], crownScale: [0.94,0.86,0.94], crownOffset: [0,-0.002,-0.008], crownFlatten: 0.012, hairCropY: 1.443, hairTint: '#2a1a12', suitShirt: false, hideTop: false, keepGarment: true, rebind: false, skin: '#ffffff', armSkin: '#8f4a2e', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true};
 
 try {
   const qs=new URLSearchParams(location.search);
@@ -119,9 +119,10 @@ try {
   const meshes = {};
   ch.root.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) meshes[o.name] = o; });
   window.__bones = Object.keys(bones).length;
-  for (const n of ['Wolf3D_Outfit_Bottom','Wolf3D_Outfit_Footwear','Wolf3D_Glasses','Wolf3D_Outfit_Top']) {
+  for (const n of ['Wolf3D_Outfit_Bottom','Wolf3D_Glasses']) {
     if (meshes[n]) meshes[n].visible = false;
   }
+  if (meshes['Wolf3D_Outfit_Footwear']) { meshes['Wolf3D_Outfit_Footwear'].visible = true; meshes['Wolf3D_Outfit_Footwear'].material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#3a2a1e'), roughness: 0.9, metalness: 0 }); }
 
   const head = bones.Head || bones.Neck;
   const headY = head ? head.getWorldPosition(new THREE.Vector3()).y : 1.55;
@@ -198,7 +199,7 @@ try {
     window.__hands = ['LeftHand', 'RightHand'].map((n) => { const b = bones[n]; return b ? b.getWorldPosition(new THREE.Vector3()).toArray().map((x) => +x.toFixed(2)) : null; });
   }
   dressRpm(ch.root, LOOK, { noStrip: Q.get('nostrip') === '1', noCut: Q.get('nocut') === '1', newBody: Q.get('newbody') !== '0', ownHair: Q.get('hair') !== 'cap' });
-  if (meshes['Wolf3D_Outfit_Top'] && !RAW) window.__sleeveTris = rollSleeves(meshes['Wolf3D_Outfit_Top'], bones, 0.42);
+  if (meshes['Wolf3D_Outfit_Top'] && !RAW && !LOOK.keepGarment) window.__sleeveTris = rollSleeves(meshes['Wolf3D_Outfit_Top'], bones, 0.42);
   addMundu(ch.root, LOOK);
 
   // the avatar arrives with its arms already at its sides; leave the rest pose alone

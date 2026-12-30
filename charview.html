@@ -35,6 +35,9 @@ try {
   const root = gltf.scene;
   scene.add(root);
   root.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  if (Q.get('cream') === '1') {
+    root.traverse((o) => { if (o.name === 'Wolf3D_Outfit_Top') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#efe4cd'), roughness: 0.9 }); });
+  }
   const HIDE=(Q.get('hide')||'').split(',').filter(Boolean);
   root.traverse((o) => { if (HIDE.includes(o.name)) o.visible = false; });
   root.updateMatrixWorld(true);
