@@ -5,7 +5,7 @@
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { addMundu, addSetMundu, stripSmallIslands } from '/src/rpmdress.js';
+import { addMundu, addSetMundu, addShawl, stripSmallIslands } from '/src/rpmdress.js';
 
 const Q = new URLSearchParams(location.search);
 const VIEW = Q.get('view') || 'front';
@@ -80,45 +80,21 @@ try {
     }
   }
 
-  // short sleeves cut with a plane at the elbow, so the hem comes out straight and nothing hangs past it
+  // short sleeves: drop the garment's forearm and hand triangles, leave the upper sleeve
   if (Q.get('shortsleeve') === '1') {
     root.traverse((o) => {
       if (o.name !== 'Wolf3D_Outfit_Top') return;
       const g = o.geometry, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight || g.attributes.skinWeights;
       if (!g.index || !sk) return;
-      const bIdx = {}; o.skeleton.bones.forEach((bn, i) => { bIdx[bn.name] = i; });
-      const armB = new Set(['LeftForeArm','RightForeArm','LeftHand','RightHand','LeftHandIndex1','RightHandIndex1'].map((n) => bIdx[n]).filter((v) => v !== undefined));
-      const upB = new Set(['LeftArm','RightArm','LeftShoulder','RightShoulder'].map((n) => bIdx[n]).filter((v) => v !== undefined));
-      const bb = new THREE.Box3().setFromObject(root); const HH = bb.max.y - bb.min.y;
-      const segs = [];
-      for (const sd of ['Left', 'Right']) {
-        const a = o.skeleton.bones.find((b) => b.name === sd + 'Arm'), f = o.skeleton.bones.find((b) => b.name === sd + 'ForeArm');
-        if (a && f) {
-          const ap = a.getWorldPosition(new THREE.Vector3()), fp = f.getWorldPosition(new THREE.Vector3());
-          segs.push({ ap, dir: fp.clone().sub(ap).normalize(), len: ap.distanceTo(fp) });
-        }
-      }
-      const m = o.matrixWorld, pos = g.attributes.position;
-      const wv = (v, out) => out.set(pos.getX(v), pos.getY(v), pos.getZ(v)).applyMatrix4(m);
+      const cutBones = new Set();
+      o.skeleton.bones.forEach((bn, i) => { if (/^(Left|Right)(ForeArm|Hand|HandIndex1)$/.test(bn.name || '')) cutBones.add(i); });
       const idx = g.index.array, keep = [];
-      const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3();
       for (let i = 0; i < idx.length; i += 3) {
-        let drop = false, up = false;
+        let drop = false;
         for (let k = 0; k < 3; k++) {
           const v = idx[i + k]; let best = -1, bw = 0;
           for (let j = 0; j < 4; j++) { const w = sw.getComponent(v, j); if (w > bw) { bw = w; best = sk.getComponent(v, j); } }
-          if (armB.has(best)) drop = true;
-          if (upB.has(best)) up = true;
-        }
-        if (!drop && up && segs.length) {
-          wv(idx[i], A); wv(idx[i + 1], B); wv(idx[i + 2], C);
-          const cen = A.clone().add(B).add(C).multiplyScalar(1 / 3);
-          for (const sg of segs) {
-            const d = cen.clone().sub(sg.ap);
-            const t = d.dot(sg.dir);
-            const rad = d.sub(sg.dir.clone().multiplyScalar(t)).length();
-            if (t > sg.len * 0.95 || rad > HH * 0.11) drop = true;
-          }
+          if (cutBones.has(best)) { drop = true; break; }
         }
         if (!drop) keep.push(idx[i], idx[i + 1], idx[i + 2]);
       }
@@ -127,24 +103,23 @@ try {
       window.__sleeveCut = idx.length - keep.length;
     });
   }
-  // a gold band round each sleeve hem, the way a set mundu's top is finished
-  if (Q.get('sleevering') === '1') {
-    const bb = new THREE.Box3().setFromObject(root); const HH = bb.max.y - bb.min.y;
-    const bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
-    const gold = new THREE.MeshStandardMaterial({ color: new THREE.Color('#c19a3c'), roughness: 0.6, metalness: 0.05 });
-    const up = new THREE.Vector3(0, 1, 0);
-    for (const sd of ['Left', 'Right']) {
-      const a = bones[sd + 'Arm'], f = bones[sd + 'ForeArm'];
-      if (!a || !f) continue;
-      const ap = a.getWorldPosition(new THREE.Vector3()), fp = f.getWorldPosition(new THREE.Vector3());
-      const dir = fp.clone().sub(ap).normalize(), len = ap.distanceTo(fp);
-      const ring = new THREE.Mesh(new THREE.CylinderGeometry(HH * 0.052, HH * 0.052, HH * 0.016, 18, 1, true), gold);
-      ring.position.copy(ap).addScaledVector(dir, len * 0.80);
-      ring.quaternion.setFromUnitVectors(up, dir);
-      ring.castShadow = true;
-      root.add(ring);
+  // a garment that carries its own skirt (a dress) is cut at the waist so the mundu can take over
+  if (Q.get('croptop') === '1') {
+    const t = root.getObjectByName('Wolf3D_Outfit_Top');
+    let hips = null; root.traverse((o) => { if (!hips && /^Hips$/i.test(o.name || '')) hips = o; });
+    if (t && t.geometry.index && hips) {
+      const bb = new THREE.Box3().setFromObject(root); const HH = bb.max.y - bb.min.y;
+      const cutY = hips.getWorldPosition(new THREE.Vector3()).y + HH * 0.045;
+      const g = t.geometry, pos = g.attributes.position, m = t.matrixWorld, idx = g.index.array, keep = [];
+      const wy = (v) => m.elements[1]*pos.getX(v) + m.elements[5]*pos.getY(v) + m.elements[9]*pos.getZ(v) + m.elements[13];
+      for (let i = 0; i < idx.length; i += 3) {
+        const y = (wy(idx[i]) + wy(idx[i+1]) + wy(idx[i+2])) / 3;
+        if (y < cutY) continue;
+        keep.push(idx[i], idx[i+1], idx[i+2]);
+      }
+      g.setIndex(new THREE.Uint32BufferAttribute(keep, 1)); g.computeVertexNormals();
+      window.__cropTop = idx.length - keep.length;
     }
-    window.__sleeveRing = 1;
   }
   // borrow another avatar's hair mesh (same RPM skeleton, so it binds straight on)
   if (Q.get('hairfrom')) {
@@ -174,7 +149,7 @@ try {
     for (let v = 0; v < p.count; v++) mx = Math.max(mx, m.elements[1]*p.getX(v) + m.elements[5]*p.getY(v) + m.elements[9]*p.getZ(v) + m.elements[13]);
     if (mx > shoeTop) shoeTop = mx;
   });
-  window.__hemY = shoeTop + H0 * 0.006;
+  window.__hemY = (Q.get('hemfixed') === '1') ? box0.min.y + H0 * 0.045 : shoeTop + H0 * 0.006;
   if (Q.get('nohood') === '1') {
     const t = root.getObjectByName('Wolf3D_Outfit_Top');
     const b0 = new THREE.Box3().setFromObject(root); const H0b = b0.max.y - b0.min.y;
@@ -195,8 +170,9 @@ try {
     }
   }
   if (Q.get('cleantop') === '1') { const t = root.getObjectByName('Wolf3D_Outfit_Top'); if (t) stripSmallIslands(t, 0.18); }
-  const LOOK = { cloth: '#f6f1e2', border: '#c19a3c', mundu: Q.get('nomundu') !== '1', shoe: '#3a2a1e', pallu: Q.get('nopallu') !== '1' };
+  const LOOK = { cloth: '#f6f1e2', border: '#c19a3c', mundu: Q.get('nomundu') !== '1', shoe: '#3a2a1e', pallu: Q.get('nopallu') !== '1', fit: Q.get('fitmundu') === '1' };
   if (Q.get('setmundu') === '1') addSetMundu(root, LOOK);
+  if (Q.get('shawl') === '1') addShawl(root, { shawl: Q.get('shawlcol') || '#ded6c2' });
   else if (LOOK.mundu) addMundu(root, LOOK);
   root.updateMatrixWorld(true);
   const HIDE=(Q.get('hide')||'').split(',').filter(Boolean);

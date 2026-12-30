@@ -104,6 +104,42 @@ export function addMundu(root, look = {}) {
   const parent = hips || root;
   const hipY = hips ? hips.getWorldPosition(new THREE.Vector3()).y : box.min.y + H * 0.52;
 
+  // fit mode: one straight piece of cloth from the waist to the hem, its width taken from the
+  // body it is on, tucked up under the top so no waistband shows. No flare, no front panel.
+  if (look.fit) {
+    const cloth0 = flat(look.cloth || '#f2ecdb', 0.9);
+    const border0 = flat(look.border || '#c19a3c', 0.7);
+    let rmax = 0;
+    const v = new THREE.Vector3();
+    root.traverse((o) => {
+      if (!o.geometry || !o.geometry.attributes || !o.geometry.attributes.position) return;
+      if (!/Wolf3D_(Body|Outfit_Bottom)$/i.test(o.name || '')) return;
+      const pos = o.geometry.attributes.position, m = o.matrixWorld, n = pos.count;
+      for (let k = 0; k < n; k += 2) {
+        v.set(pos.getX(k), pos.getY(k), pos.getZ(k)).applyMatrix4(m);
+        if (Math.abs(v.x) > H * 0.05) continue;
+        if (v.y > hipY + H * 0.06) continue;
+        const rr = Math.hypot(v.x, v.z);
+        if (rr > rmax) rmax = rr;
+      }
+    });
+    const r = Math.min(H * 0.125, Math.max(H * 0.055, rmax)) + H * 0.004;
+    const topY = hipY + H * 0.030;
+    const hemY = (typeof window !== 'undefined' && window.__hemY) ? window.__hemY : box.min.y + H * 0.030;
+    const bandH = Math.min(H * 0.05, (topY - hemY) * 0.22);
+    const wrap = new THREE.Mesh(new THREE.CylinderGeometry(r, r, topY - hemY - bandH, 40, 1, true), cloth0);
+    wrap.scale.set(1, 1, 0.88);
+    wrap.position.y = topY - (topY - hemY - bandH) / 2;
+    wrap.castShadow = true; wrap.receiveShadow = true;
+    wrap.name = 'mundu';
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.002, r * 1.002, bandH, 40, 1, true), border0);
+    band.scale.set(1, 1, 0.88);
+    band.position.y = hemY + bandH / 2;
+    band.castShadow = true;
+    band.name = 'munduKasavu';
+    root.add(wrap); root.add(band);
+    return { skirt: wrap, band };
+  }
   const cloth = flat(look.cloth || '#f2ecdb', 0.9);
   const border = flat(look.border || '#c19a3c', 0.7);
   const top = hipY + H * 0.020;
@@ -427,4 +463,73 @@ export function addSetMundu(root, look = {}) {
 
   root.add(g);
   return { skirt, pallu: g };
+}
+
+// A cotton shawl over both shoulders, hanging down the front and lying on the body. Built as a
+// lathe whose radius is measured off the garment at each height, so it sits on the cloth instead
+// of floating. phi 0 is +z (the way the characters face), so the opening is at the front centre.
+export function addShawl(root, look = {}) {
+  const box = new THREE.Box3().setFromObject(root);
+  const H = box.max.y - box.min.y;
+  let chest = null, hips = null, top = null;
+  root.traverse((o) => {
+    if (!chest && /^(Spine2|Chest|UpperChest)$/i.test(o.name || '')) chest = o;
+    if (!hips && /^Hips$/i.test(o.name || '')) hips = o;
+    if (!top && /Wolf3D_Outfit_Top|Wolf3D_Body/.test(o.name || '')) top = o;
+  });
+  const hipY = hips ? hips.getWorldPosition(new THREE.Vector3()).y : box.min.y + H * 0.52;
+  const chestY = chest ? chest.getWorldPosition(new THREE.Vector3()).y : box.min.y + H * 0.72;
+  const shoulderY = chestY + H * 0.085;
+
+  // measure the body radius at each height from the garment's own vertices
+  const samples = [];
+  if (top && top.geometry && top.geometry.attributes.position) {
+    const pos = top.geometry.attributes.position, m = top.matrixWorld, n = pos.count;
+    const v = new THREE.Vector3();
+    for (let y = box.min.y + H * 0.35; y <= shoulderY + H * 0.03; y += H * 0.02) {
+      let mx = 0;
+      for (let i = 0; i < n; i += 2) {
+        v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).applyMatrix4(m);
+        if (Math.abs(v.y - y) > H * 0.016) continue;
+        if (Math.abs(v.x) > H * 0.085) continue;
+        const rr = Math.hypot(v.x, v.z);
+        if (rr > mx) mx = rr;
+      }
+      if (mx > 0) samples.push([y, mx]);
+    }
+  }
+  const radAt = (y) => {
+    if (!samples.length) return H * 0.105;
+    if (y <= samples[0][0]) return samples[0][1];
+    for (let i = 1; i < samples.length; i++) {
+      if (y <= samples[i][0]) {
+        const a = samples[i - 1], b = samples[i];
+        return a[1] + (b[1] - a[1]) * ((y - a[0]) / Math.max(1e-6, b[0] - a[0]));
+      }
+    }
+    return samples[samples.length - 1][1];
+  };
+
+  const pts = [];
+  const topY = shoulderY + H * 0.004;
+  const botY = hipY + H * 0.010;
+  const N = 14;
+  for (let i = 0; i <= N; i++) {
+    const y = topY + (botY - topY) * (i / N);
+    const r = Math.min(H * 0.15, Math.max(H * 0.07, radAt(y))) + H * 0.011;
+    pts.push(new THREE.Vector2(r, y));
+  }
+  const mat = flat(look.shawl || '#ded6c2', 0.95);
+  mat.side = THREE.DoubleSide;
+  const gap = 0.62;                                   // the opening at the front centre
+  const sh = new THREE.Mesh(new THREE.LatheGeometry(pts, 30, gap, Math.PI * 2 - gap * 2), mat);
+  sh.name = 'shawl';
+  sh.castShadow = true; sh.receiveShadow = true;
+  // a dull border along the bottom edge, so the cloth has a finished hem
+  const hemPts = pts.slice(-2).map((p) => new THREE.Vector2(p.x + H * 0.001, p.y));
+  const hem = new THREE.Mesh(new THREE.LatheGeometry(hemPts, 30, gap, Math.PI * 2 - gap * 2), flat(look.shawlHem || '#b9ae95', 0.9));
+  hem.material.side = THREE.DoubleSide;
+  hem.name = 'shawlHem';
+  root.add(sh); root.add(hem);
+  return sh;
 }
