@@ -189,9 +189,9 @@ export async function initShot() {
     {
       const sp = world.shop.position, yaw = world.shop.rotation.y;
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
-      const key = new THREE.SpotLight(0xfff3de, 70, 18, 0.60, 0.30, 1.5);
-      key.position.set(sp.x + fx * 4.6, 2.55, sp.z + fz * 4.6);
-      key.target.position.set(sp.x - fx * 1.2, 0.10, sp.z - fz * 1.2);
+      const key = new THREE.SpotLight(0xfff3de, 85, 20, 0.72, 0.35, 1.4);
+      key.position.set(sp.x + fx * 5.2, 2.30, sp.z + fz * 5.2);
+      key.target.position.set(sp.x - fx * 0.2, 0.05, sp.z - fz * 0.2);
       key.castShadow = true;
       key.shadow.mapSize.set(1024, 1024);
       key.shadow.bias = -0.0016;
@@ -356,6 +356,11 @@ export async function initShot() {
     } catch (e) { errors.push('cast ' + c.who + ': ' + e.message); }
   }
   window.__cast = cast;   // probe hook: lets a check measure where the people actually are
+  // where each man's feet actually are, so grounding is a number and not an impression
+  window.__feet = cast.map((ch) => {
+    const b = new THREE.Box3().setFromObject(ch.root);
+    return { who: ch.name, minY: +b.min.y.toFixed(3), maxY: +b.max.y.toFixed(3) };
+  });
   // ---- the lens does not stand inside the props. A small object within arm's length of the camera
   // fills a third of the frame with a flat slab (a snack packet did exactly that in shot 12), so any
   // small prop that close is switched off for this shot. Large set pieces are left alone.
@@ -814,6 +819,20 @@ export async function initShot() {
       out.push({ name: o.name || o.type, d: +d.toFixed(2), along: +along.toFixed(2), size: b.getSize(new THREE.Vector3()).toArray().map(v => +v.toFixed(2)) });
     });
     return out.sort((a, b) => a.d - b.d).slice(0, 25);
+  };
+  // diagnostic: the flat saturated rectangles that keep appearing in frames. Anything whose material
+  // colour is a strong, bright hue is listed with where it sits.
+  window.__satin = () => {
+    const out = [];
+    scene.traverse((o) => {
+      if (!o.isMesh || !o.material || !o.material.color) return;
+      const c = o.material.color; const hsl = {}; c.getHSL(hsl);
+      if (hsl.s < 0.45 || hsl.l < 0.18 || hsl.l > 0.85) return;
+      const p = o.getWorldPosition(new THREE.Vector3());
+      const b = new THREE.Box3().setFromObject(o); const sz = b.getSize(new THREE.Vector3());
+      out.push({ hex: '#' + c.getHexString(), s: +hsl.s.toFixed(2), l: +hsl.l.toFixed(2), at: p.toArray().map(v => +v.toFixed(2)), size: sz.toArray().map(v => +v.toFixed(2)), vis: o.visible, mat: o.material.type });
+    });
+    return out.slice(0, 30);
   };
   window.__renderFrame = (t) => {
     update(t);

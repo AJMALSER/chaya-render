@@ -239,7 +239,7 @@ export const RPM_CAST = {
                 base: { armL: 81, armR: 81, elbowL: 8, elbowR: 8, chest: 0 } },
   john:       { shirt: '#15171c', trousers: '#101216', shoe: '#0c0d10', hair: '#0e0b08', beard: false, scale: 1.05, build: 1.04,
                 base: { armL: 83, armR: 83, elbowL: 6, elbowR: 6, chest: -1 } },
-  soman:      { shirt: '#b0a894', trousers: '#c2bba8', shoe: '#4a4038', hair: '#cfc9bd', beard: true, scale: 0.96, build: 0.96,
+  soman:      { shirt: '#b0a894', trousers: '#c2bba8', shoe: '#4a4038', hair: '#cfc9bd', beard: true, scale: 1.03, build: 1.0,
                 base: { armL: 82, armR: 82, elbowL: 9, elbowR: 9, chest: -3 } },
   dasan:      { shirt: '#7a6a52', trousers: '#6d6152', shoe: '#332b22', hair: '#241a12', beard: true, scale: 1.01, build: 1.03,
                 base: { armL: 79, armR: 79, elbowL: 12, elbowR: 12, chest: 2 } },

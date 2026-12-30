@@ -42,11 +42,16 @@ export const SHOTS = {
                 // shot wants instead of trusting an arm angle to land there by luck
                 act: { handL: P(-1.18, 0.30, 1.05), handR: P(-1.18, -0.10, 1.05), over: 2.0, delay: 0.2 } }] },
 
-  3: { light: 'day', fov: 52, dur: 11.5, pull: 0.75, fit: 0.5, rise: 0.3,
+  3: { light: 'day', fov: 62, dur: 11.5, pull: 0.75, fit: 0.5, rise: 0.3,
        // the lens stood 5.3 m outside the shop front, so it looked in past the eaves and the roof
        // took the top of the frame. Inside, just behind the opening at a person's height, it looks
        // along the counter with the counter edge in the foreground and both men beyond it.
-       cam: { from: P(0.50, 0.75, 1.78), to: P(0.44, 0.72, 1.76), look: P(-1.50, -0.30, 1.00) },
+       // autoframe off: it sets the distance from the cast's width, and two men a metre and a half
+       // apart pushed the lens 12 m back, out through the front wall. Inside the shop the shot's own
+       // camera has to be the one that is used.
+       autoframe: false,
+       cam: { from: P(2.05, 0.85, 1.66), to: P(2.00, 0.84, 1.65), look: P(-1.75, -0.55, 1.26) },
+       hidePackets: 1,
        cast: [
          { who: 'soman', at: P2(CTR, -0.85), yaw: FACE_IN + 10, talk: 1, look: 1,
            act: { poseTo: { shoulderFwd: 34, elbowFwd: 62, chest: 2 }, over: 1.2, delay: 0.6 } },

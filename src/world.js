@@ -328,6 +328,23 @@ function makeShop(T, seed = 3) {
   });
   const inner = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.3, H - 0.35), innerMat);
   inner.position.set(0, H / 2 - 0.1, -D / 2 + 0.12); g.add(inner);
+  // the shop has a ceiling. Without one the inside of the frame looked up into the underside of the
+  // roof tiles, which read as an open box rather than a room.
+  {
+    const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W, D),
+      new THREE.MeshStandardMaterial({ map: T.plankColor, color: 0x6a5946, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.25, side: THREE.DoubleSide }));
+    ceil.rotation.x = Math.PI / 2;
+    ceil.position.set(0, H - 0.04, 0);
+    ceil.receiveShadow = true;
+    g.add(ceil);
+    // joists under it, so the ceiling is a built thing and not a lid
+    for (let i = 0; i < 5; i++) {
+      const j = new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, 0.09, 0.09), darkWood);
+      j.position.set(0, H - 0.10, -D / 2 + 0.6 + i * ((D - 1.2) / 4));
+      j.castShadow = true; g.add(j);
+    }
+  }
+
   const shelf = new THREE.Mesh(new THREE.BoxGeometry(W - 1.6, 0.06, 0.28), darkWood);
   shelf.position.set(0, 1.62, -D / 2 + 0.34); shelf.castShadow = true; g.add(shelf);
   const jarMat = new THREE.MeshStandardMaterial({ color: 0xb9955f, roughness: 0.22, metalness: 0.0, envMapIntensity: 0.9, transparent: true, opacity: 0.58 });
@@ -448,13 +465,17 @@ function makeShop(T, seed = 3) {
   const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, W - 0.5, 4),
     new THREE.MeshStandardMaterial({ color: 0x2a2723, roughness: 0.9 }));
   wire.rotation.z = Math.PI / 2; wire.position.set(0, eaveY - 0.34, frontRun - 0.55); g.add(wire);
-  for (let i = 0; i < 16; i++) {
-    const pk = new THREE.Mesh(new THREE.PlaneGeometry(0.105, 0.155),
-      new THREE.MeshStandardMaterial({ color: packetCols[i % packetCols.length], roughness: 0.55, metalness: 0.15, envMapIntensity: 1.1, side: THREE.DoubleSide }));
-    const px = -W / 2 + 0.55 + i * ((W - 1.1) / 15);
-    pk.position.set(px, eaveY - 0.34 - 0.10 - (i % 3) * 0.02, frontRun - 0.55 + (r() - 0.5) * 0.06);
-    pk.rotation.y = (r() - 0.5) * 0.7;
-    pk.rotation.z = (r() - 0.5) * 0.12;
+  // six packets, each a real little foil bag with thickness, hanging at their own heights. Sixteen
+  // flat double-sided planes in seven bright colours read as sticky notes on the wall, which is
+  // exactly what they looked like in every wide frame.
+  for (let i = 0; i < 6; i++) {
+    const col = new THREE.Color(packetCols[i % packetCols.length]).multiplyScalar(0.72);
+    const pk = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.145, 0.028),
+      new THREE.MeshStandardMaterial({ color: col, roughness: 0.62, metalness: 0.08, envMapIntensity: 0.7 }));
+    const px = -W / 2 + 1.35 + i * ((W - 2.7) / 5);
+    pk.position.set(px, eaveY - 0.44 - 0.10 - (i % 3) * 0.035, frontRun - 0.55 + (r() - 0.5) * 0.05);
+    pk.rotation.y = (r() - 0.5) * 0.5;
+    pk.rotation.z = (r() - 0.5) * 0.10;
     pk.castShadow = true;
     pk.userData.hangPacket = true;
     g.add(pk);
