@@ -154,7 +154,6 @@ export function addMundu(root, look = {}) {
   const rTop = H * 0.098, rHem = H * 0.126, FLATZ = 0.78;
   const pos = [], col = [], idx = [];
   const cCloth = new THREE.Color(clothHex), cBorder = new THREE.Color(borderHex);
-  cBorder.convertSRGBToLinear(); cCloth.convertSRGBToLinear();
   for (let j = 0; j <= M; j++) {
     const v = j / M, ease = v * v * (3 - 2 * v);
     const r0 = rTop + (rHem - rTop) * ease;
@@ -163,10 +162,10 @@ export function addMundu(root, look = {}) {
       const da = Math.atan2(Math.sin(a), Math.cos(a));          // 0 is the front of the garment
       const inFan = Math.max(0, 1 - Math.abs(da) / 0.55);
       const ridge = 0.5 + 0.5 * Math.cos(da * 11);              // the pleat fan: ridge, groove, ridge
-      const band = v > 0.84 ? H * 0.004 : 0;   // the kasavu stands a little proud of the cloth
+      const band = v > 0.93 ? H * 0.004 : 0;   // the kasavu stands a little proud of the cloth
       const r = r0 + H * 0.026 * inFan * ridge * (0.15 + 0.85 * v) + band;
       pos.push(Math.sin(a) * r, -v * len, Math.cos(a) * r * FLATZ);
-      const c = v > 0.84 ? cBorder : cCloth;
+      const c = v > 0.93 ? cBorder : cCloth;
       col.push(c.r, c.g, c.b);
     }
   }
