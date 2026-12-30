@@ -425,6 +425,24 @@ export async function initShot() {
     const dy = g - b.min.y;
     if (Math.abs(dy) > 0.004) { ch.root.position.y += dy; ch.root.updateMatrixWorld(true); }
   }
+  // NOBODY STANDS INSIDE ANYBODY. The shot data places people by hand and two of them can land on
+  // the same spot - her shoulder through his chest. Only a real overlap is corrected (a hand's width
+  // apart is blocking, not a fault), and only the later-placed person is moved, so the person the
+  // shot was built around keeps the position the shot gave them.
+  for (let i = 0; i < cast.length; i++) {
+    for (let j = i + 1; j < cast.length; j++) {
+      const a = cast[i].root.position, b = cast[j].root.position;
+      let dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
+      const MIN = 0.55;
+      if (d >= MIN) continue;
+      if (d < 1e-3) { dx = 1; dz = 0; d = 1; }
+      const push = MIN - d + 0.02;
+      b.x += (dx / d) * push; b.z += (dz / d) * push;
+      b.y = floorAt(b.x, b.z);
+      cast[j].root.updateMatrixWorld(true);
+      (window.__spread = window.__spread || []).push({ a: cast[i].name, b: cast[j].name, was: +d.toFixed(2), push: +push.toFixed(2) });
+    }
+  }
   // THE GARMENT SITS ON THE FLOOR IT IS ON. The hem offset was computed when the mundu was a
   // different shape, so the cloth hung five centimetres above the boards with a shadow under it.
   // Measured from the garment that is actually there, after everything else is built.
