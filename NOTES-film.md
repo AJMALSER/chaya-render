@@ -1500,3 +1500,16 @@ State: with the swap in, the character no longer sits in shot 2's frame (the sho
 the camera were tuned to the raw avatar's height and origin), so the next pass is to re-place him and
 re-frame, then compare the frame to men8.png on the four things main named: hairline, moustache, sleeve
 length, skin tone.
+
+### Where the built character goes wrong (21:38)
+After the swap the man is in the scene (29 meshes, castDbg head at y 1.60) but renders nothing. Probe with the camera
+2.3 m from his head still shows empty air, so it is not framing. dbg_cast.js (new, prints bones and geometry bounds):
+- every bone's WORLD position equals the root position (Hips y 0.14, Head y 0.14, Root y 0.14): the skeleton has
+  collapsed onto the root, so every skinned vertex lands on one point and the mesh draws nothing
+- the body's geometry.boundingSphere radius is 0 at (0,0,0.01), so frustum culling can also drop it outright
+- 49 bones, none NaN
+- window.__errors has "clips: t.multiplyScalar is not a function" from retargetFor(ch, src, C) at shotbase.js:409, so no
+  clip ever binds on this rig. That may be the thing that leaves the skeleton collapsed, or a second symptom.
+Next: call getChar('babu') with cast=pack in isolation (charview.html) and read the same bone positions. If they are
+correct there, the collapse happens after getChar in shot.html (clips retarget / act / lift) and that is the one thing
+to fix. If they are collapsed there too, the build itself needs the bind pose restored.
