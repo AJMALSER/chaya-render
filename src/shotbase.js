@@ -191,6 +191,9 @@ export async function initShot() {
     });
     scene.background = new THREE.Color('#9fd8f4');
     scene.environmentIntensity = 0.35;
+    // the environment is an even fill that no light switch can touch: for the dusk and night presets it
+    // has to come almost all the way down or the room stays flat however the lamps are set
+    if (S.light && S.light !== 'toon' && S.light !== 'day') scene.environmentIntensity = +(Q.get('envint') ?? 0.06);
     if (scene.background && scene.background.isTexture) scene.background = new THREE.Color('#9fd8f4');
   }
   if (window.__toon) {

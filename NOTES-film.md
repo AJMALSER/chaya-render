@@ -1448,3 +1448,11 @@ Proof: the light dump before render went from hemi 1.55 / sun 2.7 / exposure 1.2
 sun 0.34 / exposure 0.95 (shopdusk).
 The dump (window.__lightDump) also showed: two PointLights at 9.0 from the moved street lamps still
 reach into the shop (distance 9), and scene.environment is live at intensity 0.35 - the even fill.
+
+## Set pass 5 (21:07) - the cut main asked for
+- scene.environmentIntensity 0.06 for every non-toon/night/day preset (it was 0.35 and no lamp switch
+  could touch it).
+- street lamps: point light range 9 -> 4.5 and intensity x0.55, so they no longer light the interior.
+- the pool SpotLight is dead weight (ablation: zero effect on the frame) - set to 0.
+Result: the frame now falls off into warm shadow at the edges and the bulb is the only key. Still not a
+film still: the wall stays broadly lit, there is no cool side, and the pose is stiff.

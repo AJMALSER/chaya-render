@@ -620,7 +620,7 @@ function makeShop(T, seed = 3) {
   core.scale.set(0.26, 0.26, 1);
   g.add(core);
   // the warm pool the bulb throws on the boards behind and around it
-  const pool = new THREE.SpotLight(0xffb877, 2.6, 6.5, 0.72, 0.9, 1.7);
+  const pool = new THREE.SpotLight(0xffb877, 0.0, 6.5, 0.72, 0.9, 1.7);
   pool.position.copy(bulb.position);
   pool.target.position.set(bulb.position.x + 0.15, 1.0, -D / 2 + 1.2);
   g.add(pool); g.add(pool.target);
@@ -999,7 +999,7 @@ export function buildWorld(scene, T, renderer, opts = {}) {
     const addBulb = (x, y, z) => {
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), bulbMat);
       b.position.set(x, y, z); scene.add(b); bulbs.push(b);
-      const pl = new THREE.PointLight(0xffb765, opts.lampLight ?? 6.5, 9, 2.4);
+      const pl = new THREE.PointLight(0xffb765, (opts.lampLight ?? 6.5) * 0.55, 4.5, 2.4);
       pl.position.set(x, y - 0.30, z + 0.35); scene.add(pl);
       return b;
     };
