@@ -1215,3 +1215,14 @@ stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
   and pleats are curved shells on the wrap instead of flat plates.
 - Still wrong: hands read blocky (splayed finger bones), the gesture pose does not refit the arms
   (call window.__fitArms() after any pose), and the hat is still on.
+
+## 18:55 - no network to Ready Player Me, anywhere
+- Cloud browser: no DNS record for readyplayer.me or www.readyplayer.me.
+- Render sandbox: `getent hosts readyplayer.me models.readyplayer.me` fails; google.com and
+  api.github.com resolve fine, so the domain is filtered, not the network.
+- GitHub Actions runner (run 52759268257, workflow .github/workflows/avatar.yml): no DNS for
+  models.readyplayer.me or readyplayer.me, and all three candidate avatar GLBs returned http 000.
+  Log is in that run. So a fresh avatar cannot be downloaded from this environment at all.
+- The avatar's own clothing mesh is a suit: jacket with lapels, waistcoat and bow tie. Cutting the
+  broken sleeves out of it leaves torn jacket fragments and the bow tie, so it cannot serve as the
+  cream shirt. The shirt shell stays until we have an avatar whose own outfit is a plain shirt.
