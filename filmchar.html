@@ -1,0 +1,98 @@
+<!doctype html><html><head><meta charset="utf-8"><title>charview</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}#c{display:block;width:1080px;height:1920px}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { addMundu } from '/src/rpmdress.js';
+
+const Q = new URLSearchParams(location.search);
+const VIEW = Q.get('view') || 'front';
+const MODEL = Q.get('model') || '/models/Soldier.glb';
+const W = 1080, H = 1920;
+window.__errors = [];
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#cfe9f7');
+const camera = new THREE.PerspectiveCamera(26, W / H, 0.05, 60);
+scene.add(new THREE.HemisphereLight(0xdff0ff, 0xb9a98d, 1.5));
+const key = new THREE.DirectionalLight(0xfff3e0, 2.3); key.position.set(2.6, 4.2, 3.4); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.camera.left = -2; key.shadow.camera.right = 2; key.shadow.camera.top = 2.6; key.shadow.camera.bottom = -0.5;
+scene.add(key);
+const fill = new THREE.DirectionalLight(0xcfe4ff, 0.85); fill.position.set(-3.2, 2.0, 1.6); scene.add(fill);
+const rim = new THREE.DirectionalLight(0xffffff, 0.6); rim.position.set(-0.6, 2.4, -3.0); scene.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 48), new THREE.MeshStandardMaterial({ color: '#e8eef2', roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+
+try {
+  const gltf = await new GLTFLoader().loadAsync(MODEL);
+  const root = gltf.scene;
+  scene.add(root);
+  root.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  // the garment he came in becomes the shirt: cream, no print
+  root.traverse((o) => { if (o.name === 'Wolf3D_Outfit_Top') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#efe4cd'), roughness: 0.9, metalness: 0 }); });
+  // the sneakers become dark sandals
+  root.traverse((o) => { if (o.name === 'Wolf3D_Outfit_Footwear') o.material = new THREE.MeshStandardMaterial({ color: new THREE.Color('#3a2a1e'), roughness: 0.85, metalness: 0 }); });
+  // arms down from the A-pose
+  { const bones = {}; root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    if (bones.LeftArm) bones.LeftArm.rotation.x += 0.42;
+    if (bones.RightArm) bones.RightArm.rotation.x += 0.42;
+    if (bones.LeftForeArm) bones.LeftForeArm.rotation.x += 0.16;
+    if (bones.RightForeArm) bones.RightForeArm.rotation.x += 0.16;
+    root.updateMatrixWorld(true);
+  }
+  // the avatar's own body mesh has its bare legs mirrored above the head; drop the leg triangles
+  // and keep the hands, forearms and neck that come with it
+  {
+    const body = [];
+    root.traverse((o) => { if (o.name === 'Wolf3D_Body') body.push(o); });
+    for (const b of body) {
+      const g = b.geometry, sk = g.attributes.skinIndex, sw = g.attributes.skinWeight || g.attributes.skinWeights;
+      if (!g.index || !sk) continue;
+      const legBones = new Set();
+      b.skeleton.bones.forEach((bn, i) => { if (/^(Left|Right)(UpLeg|Leg|Foot|ToeBase|Toe)$/.test(bn.name || '')) legBones.add(i); });
+      const idx = g.index.array, keep = [];
+      for (let i = 0; i < idx.length; i += 3) {
+        let drop = false;
+        for (let k = 0; k < 3; k++) {
+          const v = idx[i + k]; let best = -1, bw = 0;
+          for (let j = 0; j < 4; j++) { const w = sw.getComponent(v, j); if (w > bw) { bw = w; best = sk.getComponent(v, j); } }
+          if (legBones.has(best)) { drop = true; break; }
+        }
+        if (!drop) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+      }
+      g.setIndex(new THREE.Uint32BufferAttribute(keep, 1));
+      window.__legCut = idx.length - keep.length;
+    }
+  }
+  const LOOK = { cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#3a2a1e' };
+  addMundu(root, LOOK);
+  root.updateMatrixWorld(true);
+  const HIDE=(Q.get('hide')||'').split(',').filter(Boolean);
+  root.traverse((o) => { if (HIDE.includes(o.name)) o.visible = false; });
+  root.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(root);
+  const Ht = box.max.y - box.min.y;
+  const cy = (box.min.y + box.max.y) / 2;
+  let headY = cy + Ht * 0.42;
+  root.traverse((o) => { if (/^(Head|mixamorigHead)$/i.test(o.name || '')) headY = o.getWorldPosition(new THREE.Vector3()).y; });
+  if (VIEW === 'front') { camera.position.set(0, cy, 4.6); camera.lookAt(0, cy - 0.02, 0); }
+  else if (VIEW === 'q') { camera.position.set(2.4, cy + 0.08, 3.9); camera.lookAt(0, cy - 0.02, 0); }
+  else if (VIEW === 'gesture') { camera.position.set(1.9, cy + 0.55, 2.9); camera.lookAt(0, cy + 0.28, 0); }
+  else if (VIEW === 'face') { camera.position.set(0.10, headY + 0.02, 1.35); camera.lookAt(0, headY - 0.01, 0); }
+  camera.updateProjectionMatrix();
+  const names = [];
+  root.traverse((o) => { if (o.isMesh || o.isSkinnedMesh) names.push({ n: o.name, v: o.geometry.attributes.position.count }); });
+  window.__h = { Ht, headY, cy, names };
+} catch (e) { window.__errors = [String((e && e.stack) || e)]; }
+renderer.render(scene, camera);
+window.__renderFrame = () => { renderer.render(scene, camera); return true; };
+window.__ready = true;
+</script></body></html>

@@ -1280,3 +1280,13 @@ Other candidates in /tmp/cand (m1..m5, asian) and the same repo's male-avatar1..
   proven clean-viewer path (charview) + addMundu + sandals + pose, instead of patching rpm_babu.html.
 - Mundu rebuilt straight (hip width, near vertical, hem just above the floor); sneakers kept and
   recoloured dark (#3a2a1e) per main.
+
+## 19:28 - CLEAN PATH WORKS: filmchar.html (this is the film character from now on)
+filmchar.html + film_views.js: loads the avatar, recolours Wolf3D_Outfit_Top to cream, recolours
+Wolf3D_Outfit_Footwear dark, arms down from the A-pose, addMundu() straight at hip width, and clips
+the leg triangles out of Wolf3D_Body by skin weight (its legs are mirrored above the head in the asset)
+so the hands, forearms and neck survive. No shell, no sleeves, no surgery.
+Run: EXTRA="&model=/models/rpm_m6.glb&hide=Wolf3D_Outfit_Bottom" TAG=_f3 node film_views.js /downloads/char front,q,face,gesture
+Result: cv_*_f3.png. Reads right in all four views.
+Remaining: the garment's ribbed cuffs show as a thin band at the wrist (visible at close-up, not at
+film distance); mundu could use a touch of taper at the hem; hands are his own and hang naturally.
