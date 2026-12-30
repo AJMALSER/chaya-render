@@ -425,6 +425,20 @@ export async function initShot() {
     const dy = g - b.min.y;
     if (Math.abs(dy) > 0.004) { ch.root.position.y += dy; ch.root.updateMatrixWorld(true); }
   }
+  // THE GARMENT SITS ON THE FLOOR IT IS ON. The hem offset was computed when the mundu was a
+  // different shape, so the cloth hung five centimetres above the boards with a shadow under it.
+  // Measured from the garment that is actually there, after everything else is built.
+  for (const ch of cast) {
+    let cloth = null;
+    ch.root.traverse((o) => { if (!cloth && o.name === 'munduCloth') cloth = o; });
+    if (!cloth) continue;
+    ch.root.updateMatrixWorld(true);
+    const b = new THREE.Box3().setFromObject(cloth);
+    const g = floorAt(ch.root.position.x, ch.root.position.z);
+    const dy = g - b.min.y;
+    if (Math.abs(dy) > 0.003) { cloth.position.y += dy; ch.root.updateMatrixWorld(true); }
+    (window.__hemFix = window.__hemFix || []).push({ who: ch.name, dy: +dy.toFixed(3) });
+  }
   window.__cast = cast;   // probe hook: lets a check measure where the people actually are
   // where each man's feet actually are, so grounding is a number and not an impression
   window.__feet = cast.map((ch) => {
