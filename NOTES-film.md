@@ -790,3 +790,13 @@ Next run, in this order:
 3. Then: ten variants (scale, beard on/off, moustache, hair colour, skin tint, posture), the
    fill and rim lights (already added to world.js, not yet verified), vertex-colour AO, and a
    fit pass on all 35 shots because the RPM head is bigger than the pack's.
+
+## 12:31 hair shell: built, material not applied
+Built hair as a clone of Wolf3D_Head pushed 11 mm along the skull normals, triangles below a
+hairline dropped (front 0.78 of head height, lower at temples and nape). The shape is right
+(it follows the skull and the hairline reads), but it renders CREAM, i.e. the head's skin
+material, not the dark hair material - so the material assignment on the clone is not taking.
+Next run: check whether headMesh.material is an array (I map it, but the clone may be rebuilt
+on the next skin update), set map = null and needsUpdate, and if that fails add the shell as a
+plain Mesh with skinIndex/skinWeight copied and material passed in the constructor.
+Frames: out/rpm4 (shell too low, covers eyes), out/rpm5 (hairline good, cream).

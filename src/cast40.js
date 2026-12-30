@@ -27,7 +27,47 @@ export function dress(ch, look) {
       else if (/outfit_top|outfit_bottom|outfit_footwear/i.test(nm)) { m.map = null; m.color.set('#8a7f6c'); m.needsUpdate = true; }
     }
     ch.root.traverse((o) => { if (o.isMesh && /beard/i.test(o.name)) o.visible = look.beard !== false; if (o.isMesh && /headwear/i.test(o.name)) o.visible = look.hat === true; });
-    return;
+  }
+
+  // ---- hair: the RPM head is bald without its cowboy hat, so the hair is built from the head
+  // mesh itself: a clone pushed out along the skull normals, with the triangles below the
+  // hairline dropped. Because it is the head's own topology it follows the temples and the nape.
+  if (look.hairShell) {
+    let headMesh = null;
+    ch.root.traverse((o) => { if (!headMesh && /wolf3d_head$/i.test(o.name || '')) headMesh = o; });
+    if (headMesh && headMesh.geometry) {
+      const g = headMesh.geometry.clone();
+      const pos = g.attributes.position, nor = g.attributes.normal;
+      if (nor) for (let i = 0; i < pos.count; i++) {
+        pos.setXYZ(i, pos.getX(i) + nor.getX(i) * 0.011, pos.getY(i) + nor.getY(i) * 0.011, pos.getZ(i) + nor.getZ(i) * 0.011);
+      }
+      g.computeBoundingBox();
+      const bb = g.boundingBox, h = bb.max.y - bb.min.y;
+      const idx = g.index ? Array.from(g.index.array) : null;
+      if (idx) {
+        const keep = [];
+        for (let t = 0; t < idx.length; t += 3) {
+          const a = idx[t], b = idx[t + 1], c = idx[t + 2];
+          const cy = (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3;
+          const cz = (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3;
+          const cx = (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3;
+          const yn = (cy - bb.min.y) / h;
+          // hairline: high across the forehead, lower at the temples and the nape
+          const front = Math.max(0, cz) / Math.max(1e-4, bb.max.z);
+          const side = Math.min(1, Math.abs(cx) / Math.max(1e-4, Math.max(Math.abs(bb.max.x), Math.abs(bb.min.x))));
+          const line = 0.78 + 0.04 * front - 0.16 * side - 0.30 * Math.max(0, -cz) / Math.max(1e-4, -bb.min.z);
+          if (yn > line) keep.push(a, b, c);
+        }
+        g.setIndex(keep);
+      }
+      const hairMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#241a12'), roughness: 1.0, metalness: 0, envMapIntensity: 0, side: THREE.DoubleSide });
+      const hairMesh = headMesh.clone();
+      hairMesh.geometry = g;
+      hairMesh.material = Array.isArray(headMesh.material) ? headMesh.material.map(() => hairMat) : hairMat;
+      hairMesh.material.needsUpdate = true;
+      hairMesh.castShadow = false;
+      headMesh.parent.add(hairMesh);
+    }
   }
   const box = new THREE.Box3();
   const setCol = (m, c) => { if (m && c && m.color) m.color.set(c); };
@@ -123,7 +163,7 @@ export const CHAR40 = {
 
 const cache = new Map();
 
-const RPM = { file: 'readyplayer.me', keepTextures: true, scale: 1.0,
+const RPM = { file: 'readyplayer.me', keepTextures: true, hairShell: true, scale: 1.0,
   base: { armL: 78, armR: 78, elbowL: 12, elbowR: 12, chest: 1, headScale: 1.0 } };
 
 export async function getChar(name, base = 'models/') {
