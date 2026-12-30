@@ -1365,3 +1365,9 @@ steam off the tea, wet floor with the bulb reflected, dust in the light).
 Framing: stop showing the whole shop. Shot 2 = medium from just outside the counter, him in the near
 third, shelves falling into shadow, shallow DOF. Wides only at night in rain, mostly silhouette.
 Do not send main another frame until it looks like a film still.
+
+## 20:33 - FACING FIXED
+The avatars' root carries the Z-up->Y-up conversion, so adding to root.rotation.y does not turn them
+about the world vertical. filmFlip() in src/filmcast.js now wraps the rig in a plain group with
+rotation.y = PI, and shotbase's yaw goes on that group. Verified numerically on shot 2:
+head forward . toCamera = 0.98 (was -1.00). castDbg in shotbase reports faceDot for any shot.

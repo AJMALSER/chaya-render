@@ -277,7 +277,7 @@ export async function initShot() {
     try {
       const ch = await getChar(c.who);
       ch.root.position.set(c.at[0], c.at[1] ?? 0, c.at[2]);
-      ch.root.rotation.y = THREE.MathUtils.degToRad(faceCam(c.yaw ?? 0, ch.root.position)) + (window.__rpm ? Math.PI : 0);
+      ch.root.rotation.y = THREE.MathUtils.degToRad(faceCam(c.yaw ?? 0, ch.root.position));
       scene.add(ch.root);
       ch.root.userData.castRoot = true;
       ch.__who = c.who;
@@ -290,7 +290,7 @@ export async function initShot() {
         pose(ch, { ...ch.__base, ...c.pose });
       }
       cast.push(ch);
-      (window.__castDbg = window.__castDbg || []).push({ who: c.who, yaw: +THREE.MathUtils.radToDeg(ch.root.rotation.y).toFixed(1), wrapped: !!ch.inner, innerYaw: ch.inner ? +THREE.MathUtils.radToDeg(ch.inner.rotation.y).toFixed(1) : null, noFace: !!S.noFace, h: +(ch.height || 0).toFixed(2) });
+      (window.__castDbg = window.__castDbg || []).push({ who: c.who, yaw: +THREE.MathUtils.radToDeg(ch.root.rotation.y).toFixed(1), wrapped: !!ch.inner, innerYaw: ch.inner ? +THREE.MathUtils.radToDeg(ch.inner.rotation.y).toFixed(1) : null, noFace: !!S.noFace, h: +(ch.height || 0).toFixed(2), head: (() => { const b = ch.bones && (ch.bones.Head || ch.bones.head); if (!b) return null; const v = b.getWorldPosition(new THREE.Vector3()); return [+v.x.toFixed(2), +v.y.toFixed(2), +v.z.toFixed(2)]; })(), faceDot: (() => { const b = ch.bones && ch.bones.Head; if (!b) return null; const q = new THREE.Quaternion(); b.getWorldQuaternion(q); const f = new THREE.Vector3(0,0,1).applyQuaternion(q).normalize(); const p2 = b.getWorldPosition(new THREE.Vector3()); const to = new THREE.Vector3().subVectors(camMid, p2).normalize(); return { dot: +f.dot(to).toFixed(2), fwd: [+f.x.toFixed(2), +f.y.toFixed(2), +f.z.toFixed(2)], to: [+to.x.toFixed(2), +to.y.toFixed(2), +to.z.toFixed(2)] }; })(), dbgRot: (() => { const q = new THREE.Quaternion(); ch.root.getWorldQuaternion(q); const e = new THREE.Euler().setFromQuaternion(q); const arm = ch.root.getObjectByName('Armature'); const qa = new THREE.Quaternion(); if (arm) arm.getWorldQuaternion(qa); const ea = new THREE.Euler().setFromQuaternion(qa); const hips = ch.bones && ch.bones.Hips; const qh = new THREE.Quaternion(); if (hips) hips.getWorldQuaternion(qh); const eh = new THREE.Euler().setFromQuaternion(qh); return { rootY: +(e.y * 180 / Math.PI).toFixed(1), armY: +(ea.y * 180 / Math.PI).toFixed(1), hipsY: +(eh.y * 180 / Math.PI).toFixed(1), parent: ch.root.parent ? (ch.root.parent.name || ch.root.parent.type) : null, auto: ch.root.matrixAutoUpdate }; })(), parentOfMeshes: (() => { let p = null; ch.root.traverse((o) => { if (!p && o.isSkinnedMesh) { const chain = []; let q = o; while (q && q !== ch.root) { chain.push(q.name || q.type); q = q.parent; } p = chain.join('<'); } }); return p; })() });
     } catch (e) { errors.push('cast ' + c.who + ': ' + e.message); }
   }
   // ---- the lens does not stand inside the props. A small object within arm's length of the camera
@@ -611,7 +611,7 @@ export async function initShot() {
           const uu = Math.max(0, Math.min(1, (t - A.delay) / Math.max(0.01, A.over)));
           const ee = uu * uu * (3 - 2 * uu);
           const y0 = faceCam(A.yawFrom, ch.root.position), y1 = faceCam(A.yawTo, ch.root.position);
-          ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * ee) + (window.__rpm ? Math.PI : 0);
+          ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * ee);
         }
         continue;
       }
@@ -625,7 +625,7 @@ export async function initShot() {
       }
       if (A.yawFrom != null && A.yawTo != null) {
         const y0 = faceCam(A.yawFrom, ch.root.position), y1 = faceCam(A.yawTo, ch.root.position);
-        ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * e) + (window.__rpm ? Math.PI : 0);
+        ch.root.rotation.y = THREE.MathUtils.degToRad(y0 + (y1 - y0) * e);
       }
     }
     for (const ch of cast) {

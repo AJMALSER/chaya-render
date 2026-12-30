@@ -106,7 +106,18 @@ export function filmDress(ch, name) {
 // the avatars are modelled facing -z and the film's staging turns people by yaw assuming +z.
 // pose() rewrites the rig, so the turn has to be applied after it, not before.
 export function filmFlip(ch) {
-  // measured on a real frame: the avatars already face +z, the same as the shot data assumes.
-  // Turning them put the back of the head to the lens (yaw 42 + 180), so no turn is applied.
+  if (window.__filmNoFlip) return ch;
+  // The avatar's own root carries the Z-up -> Y-up conversion, so adding to rotation.y does not
+  // turn him about the world's vertical. A plain group with a clean rotation.y = PI does, and the
+  // shot's yaw then goes on the group, which is the character's own space.
+  const inner = ch.root;
+  const wrap = new THREE.Group();
+  wrap.name = 'filmChar';
+  wrap.rotation.y = Math.PI;
+  wrap.add(inner);
+  ch.root = wrap;
+  ch.inner = inner;
+  wrap.updateMatrixWorld(true);
+  window.__filmDbg.wrapped = true;
   return ch;
 }
