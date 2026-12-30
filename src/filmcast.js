@@ -207,7 +207,7 @@ export function filmDress(ch, name) {
 
   ch.root.updateMatrixWorld(true);
   const m = measure(ch);
-  window.__hemY = m.minY + m.H * 0.012;   // to the floor: the cast has no footwear to stand on
+  window.__hemY = m.minY + m.H * 0.004;   // to the floor: the cast has no footwear to stand on
   window.__filmDbg.hemY = +window.__hemY.toFixed(3);
   window.__filmDbg.H = +m.H.toFixed(3);
   // the cloth has a tone of its own: at #f6f1e2 a white mundu in daylight clipped to paper with no folds

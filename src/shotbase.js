@@ -538,7 +538,7 @@ export async function initShot() {
     let seed = n * 7.13;
     for (const ch of cast) {
       if (ch.__chibi) continue;   // a chibi animates from its own pivots
-      const walks = !!(ch.__act && ch.__act.from && ch.__act.to);
+      const walks = Q.get('walk') ? true : !!(ch.__act && ch.__act.from && ch.__act.to);
       const src = walks ? pick('Walk') : pick('Idle');
       const clip = retargetFor(ch, src, C);
       if (!clip) throw new Error('retarget failed for ' + ch.name);
@@ -970,6 +970,9 @@ export async function initShot() {
   };
   window.__renderFrame = (t) => {
     update(t);
+    // the mundu is cloth, deformed from the hips and thighs once the clips have written the
+    // skeleton for this frame; without this it is a rigid tube standing off the floor
+    if (window.__cloth) { for (const f of window.__cloth) { try { f(); } catch (e) { errors.push('cloth: ' + e.message); } } }
     if (Q.get('noenv') === '1') { scene.environment = null; }
     if (Q.get('expo')) renderer.toneMappingExposure = +Q.get('expo');
     // head lift LAST, after every clip and pose pass has written the skeleton this frame

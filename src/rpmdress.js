@@ -140,56 +140,115 @@ export function addMundu(root, look = {}) {
     root.add(wrap); root.add(band);
     return { skirt: wrap, band };
   }
-  const cloth = flat(look.cloth || '#f2ecdb', 0.9);
-  const border = flat(look.border || '#c19a3c', 0.7);
-  const top = hipY + H * 0.020;
-  const hem = (typeof window !== 'undefined' && window.__hemY) ? window.__hemY : box.min.y + H * 0.030;               // the feet and the lower shin stay visible
-  const len = Math.max(0.2, top - hem);
-  const g = new THREE.Group();
-  g.name = 'mundu';
-
-  // the wrap: wider at the hem than at the waist, flattened front to back
-  const wrap = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.098, H * 0.103, len, 40, 1, true), cloth);
-  wrap.scale.set(1, 1, 0.78);
-  wrap.position.y = -len / 2;
-  wrap.castShadow = true;
-  g.add(wrap);
-
-  // the kasavu border at the hem
-  const band = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.1035, H * 0.1040, H * 0.046, 40, 1, true), border);
-  band.scale.set(1, 1, 0.78);
-  band.position.y = -len + H * 0.025;
-  g.add(band);
-
-  // the fold: the front panel and its pleats are curved shells on the wrap, not flat plates
-  const seg = (rTop, rBot, th0, thLen, lift) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(rTop + lift, rBot + lift, len * 0.80, 8, 1, true, th0, thLen), cloth);
-    m.scale.set(1, 1, 0.78);
-    m.position.y = -len * 0.42;
-    m.castShadow = true;
-    g.add(m);
-    return m;
-  };
-  const FRONT = 0;   // three's cylinder theta starts at +x; the film's front is +z
-  seg(H * 0.098, H * 0.103, FRONT - 0.36, 0.72, 0.016);
-  for (let i = 0; i < 4; i++) {
-    const off = -0.20 + i * 0.135;
-    seg(H * 0.098, H * 0.103, FRONT + off, 0.075, 0.024);
+  // A MUNDU IS CLOTH, NOT A TUBE. What was here was four single-segment cylinders stacked on the
+  // hips: a perfect circle with a flat gold band standing off the floor like a bucket, and it could
+  // not bend because it had no height segments at all. This is one surface, fourteen rows down it,
+  // wider at the hem than at the waist, with a fan of pleats at the front that closes at the waist
+  // and opens toward the hem, deformed every frame from the hips and the two thigh bones.
+  const clothHex = look.cloth || '#c3b795';
+  const borderHex = look.border || '#a8842e';
+  const topY = hipY + H * 0.020;
+  const hem = (typeof window !== 'undefined' && window.__hemY) ? window.__hemY : box.min.y + H * 0.030;
+  const len = Math.max(0.2, topY - hem);
+  const N = 48, M = 14;
+  const rTop = H * 0.098, rHem = H * 0.126, FLATZ = 0.78;
+  const pos = [], col = [], idx = [];
+  const cCloth = new THREE.Color(clothHex), cBorder = new THREE.Color(borderHex);
+  cBorder.convertSRGBToLinear(); cCloth.convertSRGBToLinear();
+  for (let j = 0; j <= M; j++) {
+    const v = j / M, ease = v * v * (3 - 2 * v);
+    const r0 = rTop + (rHem - rTop) * ease;
+    for (let i = 0; i < N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const da = Math.atan2(Math.sin(a), Math.cos(a));          // 0 is the front of the garment
+      const inFan = Math.max(0, 1 - Math.abs(da) / 0.55);
+      const ridge = 0.5 + 0.5 * Math.cos(da * 11);              // the pleat fan: ridge, groove, ridge
+      const band = v > 0.84 ? H * 0.004 : 0;   // the kasavu stands a little proud of the cloth
+      const r = r0 + H * 0.026 * inFan * ridge * (0.15 + 0.85 * v) + band;
+      pos.push(Math.sin(a) * r, -v * len, Math.cos(a) * r * FLATZ);
+      const c = v > 0.84 ? cBorder : cCloth;
+      col.push(c.r, c.g, c.b);
+    }
   }
+  for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) {
+    const a0 = j * N + i, b0 = j * N + ((i + 1) % N), a1 = (j + 1) * N + i, b1 = (j + 1) * N + ((i + 1) % N);
+    idx.push(a0, a1, b0, b0, a1, b1);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const clothMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+  const garment = new THREE.Mesh(geo, clothMat);
+  garment.name = 'mundu';
+  garment.castShadow = true; garment.receiveShadow = true;
 
-  // the tuck at the waist
-  const tuck = new THREE.Mesh(new THREE.CylinderGeometry(H * 0.094, H * 0.098, H * 0.026, 40), cloth);
-  tuck.scale.set(1, 1, 0.80);
-  tuck.position.y = -H * 0.010;
-  g.add(tuck);
-
+  const g = new THREE.Group();
+  g.name = 'munduCloth';
+  g.add(garment);
   const holder = new THREE.Group();
   holder.position.copy(hips ? hips.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3(0, hipY, 0));
-  // the group is placed in world space, so undo the root transform
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
   holder.position.applyMatrix4(inv);
   holder.add(g);
+  root.add(holder);
+  root.updateMatrixWorld(true);
+
+  // ---- the deform. Rest state is captured once, with the character still at the origin, and each
+  // frame the hips and the two thighs carry the cloth: the waist rigid, the hem free, a soft falloff
+  // between them, and the left and right halves of the hem following their own thigh.
+  {
+    const bones = {};
+    root.traverse((o) => { if (o.isBone) bones[o.name] = o; });
+    const hipB = bones.Hips;
+    const thL = bones['UpperLeg.L'] || bones.UpperLegL;
+    const thR = bones['UpperLeg.R'] || bones.UpperLegR;
+    if (hipB && thL && thR) {
+      const chain = [hipB, thL, thR];
+      const restInv = chain.map((b) => b.matrixWorld.clone().invert());
+      const hp = hipB.getWorldPosition(new THREE.Vector3());
+      const lp = thL.getWorldPosition(new THREE.Vector3());
+      const leftSign = (lp.x - hp.x) >= 0 ? 1 : -1;   // measured, not assumed
+      const restV = [];
+      const hv = new THREE.Vector3();
+      for (let i = 0; i < pos.length; i += 3) {
+        hv.set(pos[i], pos[i + 1], pos[i + 2]).applyMatrix4(holder.matrixWorld);
+        restV.push(hv.clone());
+      }
+      const tmp = new THREE.Vector3(), acc = new THREE.Vector3();
+      const mH = new THREE.Matrix4(), mL = new THREE.Matrix4(), mR = new THREE.Matrix4();
+      const update = () => {
+        root.updateMatrixWorld(true);
+        mH.multiplyMatrices(hipB.matrixWorld, restInv[0]);
+        mL.multiplyMatrices(thL.matrixWorld, restInv[1]);
+        mR.multiplyMatrices(thR.matrixWorld, restInv[2]);
+        const invHolder = new THREE.Matrix4().copy(holder.matrixWorld).invert();
+        const arr = garment.geometry.attributes.position.array;
+        for (let k = 0, o3 = 0; k < restV.length; k++, o3 += 3) {
+          const rv = restV[k];
+          const t = Math.min(1, Math.max(0, (topY - rv.y) / len));
+          const swing = t * t * (3 - 2 * t);
+          // which thigh owns this column: 1 fully left, 0 fully right, blended across the middle
+          const sSide = Math.min(1, Math.max(0, 0.5 + (rv.x * leftSign) / 0.24));
+          acc.set(0, 0, 0);
+          tmp.copy(rv).applyMatrix4(mH); acc.addScaledVector(tmp, 1 - swing);
+          if (swing > 0) {
+            tmp.copy(rv).applyMatrix4(mL); acc.addScaledVector(tmp, swing * sSide);
+            tmp.copy(rv).applyMatrix4(mR); acc.addScaledVector(tmp, swing * (1 - sSide));
+          }
+          acc.applyMatrix4(invHolder);
+          arr[o3] = acc.x; arr[o3 + 1] = acc.y; arr[o3 + 2] = acc.z;
+        }
+        garment.geometry.attributes.position.needsUpdate = true;
+        garment.geometry.computeVertexNormals();
+      };
+      window.__cloth = window.__cloth || [];
+      window.__cloth.push(update);
+      garment.userData.clothVerts = restV.length;
+    }
+  }
   root.add(holder);
   return g;
 }
