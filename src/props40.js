@@ -19,7 +19,7 @@ export function teaGlass(scale = 1) {
   return g;
 }
 
-export function steam(count = 9, spread = 0.035, height = 0.34) {
+export function steam(count = 18, spread = 0.030, height = 0.42) {
   const g = new THREE.Group();
   const tex = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -33,15 +33,18 @@ export function steam(count = 9, spread = 0.035, height = 0.34) {
   for (let i = 0; i < count; i++) {
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.0, depthWrite: false, color: 0xf2f6f7 }));
     s.scale.setScalar(0.07 + Math.random() * 0.05);
-    s.userData = { ph: Math.random(), dx: (Math.random() - 0.5) * spread, sp: 0.35 + Math.random() * 0.3 };
+    // a plume, not a bead necklace: every puff is spread evenly along the column and each one is
+    // wider than the gap to the next, so the sprites overlap into one soft ribbon that thins as it
+    // rises. The old spacing left air between them and the column read as separate white dots.
+    s.userData = { ph: i / count, dx: (Math.random() - 0.5) * spread, sp: 0.34 };
     g.add(s); parts.push(s);
   }
   g.userData.tick = (t) => {
     for (const s of parts) {
       const u = ((t * s.userData.sp + s.userData.ph) % 1);
       s.position.set(s.userData.dx * u * 2.2, u * height, s.userData.dx * u);
-      s.scale.setScalar(0.05 + u * 0.13);
-      s.material.opacity = 0.30 * Math.sin(Math.PI * Math.min(1, u * 1.15)) * (1 - u * 0.35);
+      s.scale.setScalar(0.075 + u * 0.16);
+      s.material.opacity = 0.17 * Math.sin(Math.PI * Math.min(1, u * 1.05)) * (1 - u * 0.55);
     }
   };
   return g;

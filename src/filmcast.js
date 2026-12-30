@@ -110,6 +110,8 @@ export function filmDress(ch, name) {
       g.computeVertexNormals();
       window.__filmDbg.cut = idx.length - keep.length;
     }
+    // (a hem ring was tried here: on this rig it reads as a hoop standing off the sleeve, so the
+    // sleeve keeps its cut edge and the fix belongs in the cut itself, not in a ring laid on top)
   }
 
   {

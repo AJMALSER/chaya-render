@@ -1534,3 +1534,18 @@ Still open on this frame: the arms sit out to the sides instead of down on the c
 not reach the arm bones on this rig - the arm override probe changed nothing), the shirt reads as a loose bag,
 and the four set notes are untouched (tins need boards under them, stray steel pot and brass bar, steam dots,
 the thin white vertical line at the right).
+
+## 21:54 - pose, shelves, rain, steam
+- Shot 2 now poses the owner with hand targets on the counter (act.handL/handR) instead of an arm angle:
+  the IK reach puts his hands on the counter edge and the tee reads fitted, which is what main saw in men8.
+- The tins of the upper row sat 6 cm above their board (jy 1.71 against a board top of 1.65). They sit on it now.
+- Each shelf board gets a lit front edge strip: in the dusk light the board and the wall behind it were the same
+  value, which is why the tins read as floating.
+- Steam is a plume now: 18 puffs spread evenly along the column, each wider than the gap, so they overlap into one
+  ribbon that thins as it rises. It was 9 puffs with air between them, which read as a bead necklace.
+- The thin white vertical line main saw twice was RAIN: the rain follows the camera, so it was falling inside the
+  shop. makeRain now takes a dry cylinder (the shop's interior) and fades rain out inside it. Line gone.
+- The lens on shot 2 sits 12 cm higher so the counter stops eating the bottom third.
+- Tried and rejected: a hem ring at the sleeve cut (reads as a hoop standing off the arm). The sleeve keeps a
+  slightly ragged cut edge; the real fix is a cleaner cut, next.
+Open: the ragged sleeve edge, the stray brass kettle / steel pot at the right of frame, the moustache is thick.

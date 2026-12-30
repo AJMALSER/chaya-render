@@ -98,6 +98,34 @@ try {
       out.tops.push({ n: o.name, tris: idx.length / 3, bins });
     });
   } catch (e) { out.sleeveErr = String(e).slice(0, 200); }
+  // arm calibration: which local-axis rotation on the upper arm actually brings the hand down?
+  try {
+    const ch3 = window.__ch;
+    const B = {}; ch3.root.traverse((o) => { if (o.isBone) B[o.name] = o; });
+    const res = {};
+    for (const side of ['Left', 'Right']) {
+      const up = B[side + 'Arm'], hand = B[side + 'Hand'];
+      if (!up || !hand) { res[side] = 'missing'; continue; }
+      const rest = up.quaternion.clone();
+      const hip = B['Hips'].getWorldPosition(new THREE.Vector3());
+      const rows = [];
+      const q = new THREE.Quaternion();
+      for (const ax of ['x', 'y', 'z']) {
+        for (const deg of [-90, -45, 45, 90]) {
+          up.quaternion.copy(rest);
+          q.setFromAxisAngle(new THREE.Vector3(ax === 'x' ? 1 : 0, ax === 'y' ? 1 : 0, ax === 'z' ? 1 : 0), deg * Math.PI / 180);
+          up.quaternion.multiply(q);
+          ch3.root.updateMatrixWorld(true);
+          const hp = hand.getWorldPosition(new THREE.Vector3());
+          rows.push({ ax, deg, handY: +hp.y.toFixed(2), outX: +hp.distanceTo(hip).toFixed(2), hx: +hp.x.toFixed(2), hz: +hp.z.toFixed(2) });
+        }
+      }
+      up.quaternion.copy(rest); ch3.root.updateMatrixWorld(true);
+      const restP = hand.getWorldPosition(new THREE.Vector3());
+      res[side] = { rest: { y: +restP.y.toFixed(2), out: +restP.distanceTo(hip).toFixed(2) }, rows };
+    }
+    out.armCal = res;
+  } catch (e) { out.armCalErr = String(e).slice(0, 200); }
   cam.position.set(0.45, 1.55, 2.1); cam.lookAt(0, 1.05, 0);
   renderer.render(scene, cam);
 } catch (e) {

@@ -322,7 +322,7 @@ function makeShop(T, seed = 3) {
     for (let i = 0; i < 7; i++) {
       const hh = 0.17 + ((i + row) % 3) * 0.045;
       const jx = -2.35 + i * 0.78 + row * 0.18;
-      const jy = row === 0 ? 1.71 : 1.34;
+      const jy = row === 0 ? 1.652 : 1.337;   // the tin's foot on the board, not in the air above it
       const j = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.058, hh, 12, 1, true), jarMat);
       j.position.set(jx, jy + hh / 2, -D / 2 + 0.30);
       j.castShadow = true; g.add(j);
@@ -343,6 +343,16 @@ function makeShop(T, seed = 3) {
   // second shelf for the upper row
   const shelf2 = new THREE.Mesh(new THREE.BoxGeometry(W - 1.6, 0.05, 0.26), darkWood);
   shelf2.position.set(0, 1.31, -D / 2 + 0.30); shelf2.castShadow = true; g.add(shelf2);
+  // a lit front edge on each board. In the dusk light the top of a shelf and the wall behind it are
+  // the same value, so the board disappeared and the tins read as floating. The edge is the one
+  // surface that catches the bulb, and it is what tells the eye there is a shelf there.
+  {
+    const edgeMat = new THREE.MeshStandardMaterial({ color: 0x8a6a45, roughness: 0.7, metalness: 0.0, envMapIntensity: 0.35 });
+    const e1 = new THREE.Mesh(new THREE.BoxGeometry(W - 1.6, 0.022, 0.012), edgeMat);
+    e1.position.set(0, 1.632, -D / 2 + 0.34 + 0.14); g.add(e1);
+    const e2 = new THREE.Mesh(new THREE.BoxGeometry(W - 1.6, 0.02, 0.012), edgeMat);
+    e2.position.set(0, 1.322, -D / 2 + 0.30 + 0.13); g.add(e2);
+  }
   // a patched panel of plaster where the boards were repaired, and the dark gap where two have shrunk
   const plaster = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 1.05),
     new THREE.MeshStandardMaterial({ color: 0x8d8579, roughness: 0.98, metalness: 0.0, envMapIntensity: 0.25 }));
@@ -712,12 +722,17 @@ function makeRain(seed, count, box, opts = {}) {
       uBox: { value: box }, uWidth: { value: opts.width || 0.012 },
       uLen: { value: opts.len || 0.55 }, uOpacity: { value: opts.opacity ?? 0.3 },
       uColor: { value: new THREE.Color(opts.color || '#dbe6ec') },
-      uFadeNear: { value: opts.fadeNear ?? 2.0 }, uFadeFar: { value: opts.fadeFar ?? 120.0 }
+      uFadeNear: { value: opts.fadeNear ?? 2.0 }, uFadeFar: { value: opts.fadeFar ?? 120.0 },
+      // the shop has a roof. Rain that keeps falling inside it is the one thing in the frame that
+      // cannot be true, and a single streak drifting through the shelves reads as a scratch on the
+      // lens. This cylinder is the shop's interior, and rain is faded out inside it.
+      uDryC: { value: new THREE.Vector3(...(opts.dryC || [0, 0, 0])) }, uDryR: { value: opts.dryR || 0 }
     },
     vertexShader: `
       attribute vec3 aOffset; attribute float aSpeed; attribute float aSeed;
       uniform float uTime; uniform vec3 uCam; uniform vec3 uBox;
       uniform float uWidth, uLen, uFadeNear, uFadeFar;
+      uniform vec3 uDryC; uniform float uDryR;
       varying float vA; varying float vSeed;
       void main(){
         float fall = mod(aOffset.y - uTime*aSpeed, uBox.y);
@@ -733,6 +748,12 @@ function makeRain(seed, count, box, opts = {}) {
         mv.x += mv.y*0.05;
         vA = smoothstep(0.0, 0.25, fall/uBox.y) * smoothstep(1.0, 0.75, fall/uBox.y)
            * smoothstep(uFadeFar, uFadeFar*0.35, dist) * smoothstep(uFadeNear, uFadeNear*2.5, dist);
+        if (uDryR > 0.0) {
+          vec3 dh = world - uDryC;
+          float inCyl = (1.0 - smoothstep(uDryR * 0.88, uDryR, length(dh.xz)))
+                      * (1.0 - smoothstep(1.45, 1.95, abs(dh.y)));
+          vA *= (1.0 - inCyl);
+        }
         vSeed = aSeed;
         gl_Position = projectionMatrix * mv;
       }
@@ -1289,8 +1310,9 @@ export function buildWorld(scene, T, renderer, opts = {}) {
 
   // ---- rain
   const RAIN = opts.rainScale ?? 1;
-  const rainNear = makeRain(7, Math.round(7000 * RAIN), new THREE.Vector3(64, 34, 64), { speed: 16, len: 0.34, width: 0.007, opacity: 0.22, fadeNear: 1.2, fadeFar: 60 });
-  const rainMid = makeRain(19, Math.round(6000 * RAIN), new THREE.Vector3(160, 50, 160), { speed: 21, len: 0.55, width: 0.012, opacity: 0.10, color: '#c6d3da', fadeNear: 14, fadeFar: 170 });
+  const DRY = { dryC: [shopX, terrainHeight(shopX, shopZ) + 1.45, shopZ], dryR: 3.9 };
+  const rainNear = makeRain(7, Math.round(7000 * RAIN), new THREE.Vector3(64, 34, 64), { speed: 16, len: 0.34, width: 0.007, opacity: 0.22, fadeNear: 1.2, fadeFar: 60, ...DRY });
+  const rainMid = makeRain(19, Math.round(6000 * RAIN), new THREE.Vector3(160, 50, 160), { speed: 21, len: 0.55, width: 0.012, opacity: 0.10, color: '#c6d3da', fadeNear: 14, fadeFar: 170, ...DRY });
   scene.add(rainNear, rainMid);
 
   const veils = [];
