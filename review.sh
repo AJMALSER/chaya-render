@@ -39,6 +39,6 @@ t=json.load(open('data/timeline40.json'));c=0.0
 for s in t['shots']:
     if s['n']==$n: print(round(c,2)); break
     c+=s['dur']")
-  v=$(ffmpeg -v error -ss "$st" -t "$dur" -i out/mix.wav -af volumedetect -f null /dev/null 2>&1 | grep -m1 mean_volume | awk '{print $(NF-1)}')
+  v=$(ffmpeg -hide_banner -nostats -ss "$st" -t "$dur" -i out/mix.wav -af volumedetect -f null - 2>&1 | grep -m1 mean_volume | awk '{print $(NF-1)}')
   printf "shot %2d  %6s s  %5s dB\n" "$n" "$dur" "$v"
 done < /tmp/rev/times.txt
