@@ -896,3 +896,7 @@ Checked by still: 1, 2, 3, 4, 5, 7, 9, 11, 13, 15, 17.
   gives a warm wall, kettle, bulb and rain instead of an empty street. The rainGlass prop is dropped from both:
   its plane faces +z and the new look direction leaves it edge-on. 14 (the coin) had the coin inside the bench
   seat and the lens under it; coin raised to P(1.45,-1.18,0.665) on the seat, camera P(1.16,-1.02,0.74). Verified.
+- 13:17 Bushes cleared off the shop frontage (world.js: any bush instance within 9.5 m of the shop anchor is
+  pushed out along the roadside). They were scattered across the yard and veranda at 1-1.9 m height, so green
+  blobs floated between the lens and the actors in 15, 16, 19, 20, 21, 22. The adjustment uses no extra rng call,
+  so every other seeded placement in the world is unchanged. Verified 19 and 21.
