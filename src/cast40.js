@@ -25,7 +25,9 @@ export function dress(ch, look) {
   ch.root.traverse((o) => { if ((o.isMesh || o.isSkinnedMesh) && o.material) meshes.push(o); });
   for (const o of meshes) {
     const nm = o.material.name || '';
-    if (/^skin|^hair|^eyebrow|^moustache|^eye|^earring|^visor/i.test(nm)) continue;
+    // the packs' eyes are dark bars and their brows float: addFace() builds both properly
+    if (/^hair|^eyebrow|^moustache|^eye/i.test(nm)) { o.visible = false; continue; }
+    if (/^skin|^earring|^visor/i.test(nm)) continue;
     box.setFromObject(o);
     const cy = (box.min.y + box.max.y) / 2;
     const top = box.max.y;
@@ -39,6 +41,12 @@ export function dress(ch, look) {
     else if (look.trousers && cy < 0.92) setCol(o.material, look.trousers);
     else if (look.shirt && cy >= 0.92) setCol(o.material, look.shirt);
     else if (look.trousers) setCol(o.material, look.trousers);
+    // cloth is matte: no specular lobe, no environment sheen, so the bulb cannot blow it out
+    if (o.material.isMeshStandardMaterial) {
+      o.material.roughness = 1.0; o.material.metalness = 0.0;
+      o.material.envMapIntensity = 0.0; o.material.flatShading = true;
+      o.material.needsUpdate = true;
+    }
   }
 }
 
@@ -54,15 +62,15 @@ const FILE = {
 // skin: warm dark south-Indian tones; hair goes grey for the two old men.
 export const CHAR40 = {
   soman: { file: 'Adventurer', scale: 0.96, skin: '#7d5238', hair: '#cfc9bd',
-    shirt: '#e6e1d2', trousers: '#e2dccb', shoe: '#4a4038',
+    shirt: '#cfc9b8', trousers: '#d8d2c0', shoe: '#4a4038',
     base: { armL: 82, armR: 82, elbowL: 8, elbowR: 8, chest: -3, neck: 3, headScale: 1.14 } },
 
-  babu: { file: 'Casual2', scale: 1.0, skin: '#744a2e', hair: '#1e150e',
-    shirt: '#dcdcd2', trousers: '#8d7a52', shoe: '#3a3128',
+  babu: { file: 'Casual2', scale: 1.0, skin: '#744a2e', hair: '#241a12',
+    shirt: '#c3b9a4', trousers: '#8d7a52', shoe: '#3a3128',
     base: { armL: 80, armR: 80, elbowL: 10, elbowR: 10, chest: 1, headScale: 1.13 } },
 
   kunhappu: { file: 'Casual2', scale: 0.92, skin: '#66412a', hair: '#c8c1b4', brow: '#a89f92',
-    shirt: '#9c8f74', trousers: '#7a6a4c', shoe: '#33291f',
+    shirt: '#6f6552', trousers: '#5d5140', shoe: '#33291f',
     base: { armL: 76, armR: 76, elbowL: 14, elbowR: 14, chest: -9, hipsPitch: 4, neck: 7, headScale: 1.12 } },
 
   dasan: { file: 'Casual2', scale: 1.02, skin: '#734a30', hair: '#241a12',
@@ -106,8 +114,21 @@ export async function getChar(name, base = 'models/') {
   ch.root.scale.multiplyScalar(spec.scale);
   pose(ch, spec.base);
   dress(ch, spec);
-  // The packs already model eyes, brows and a mouth ('Eye', 'Eyebrows', 'Red'), so the extra
-  // face geometry sat on top of them and floated above the head. The model's own face is used.
+  // The packs' own face is a pair of detached brow bars and a mouth that never reads at phone
+  // distance, and their hair is a spiked helmet. addFace() raycasts every feature onto the real
+  // skull surface, so the mouth and brows sit on the face; a flat-shaded cap gives the hair
+  // volume and a hairline. The packs' versions are hidden in dress().
+  const face = addFace(ch, { faceY: 0.104, iris: 0x2a1a10, blink: 0.22 });
+  if (face) {
+    const d = face.dbg;
+    const hairMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(spec.hair), roughness: 0.95, metalness: 0, flatShading: true });
+    const cap = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 1), hairMat);
+    const hh = d.hh || 0.24, ry = hh * 0.34;
+    cap.scale.set((d.hw || 0.085) * 1.04, ry * 0.92, (d.depth || 0.20) * 0.62);
+    cap.position.set(d.C[0], d.C[1] + 0.038 + ry * 0.92, d.C[2] - 0.014);
+    cap.castShadow = false;
+    face.group.add(cap);
+  }
   ch.__base = { ...spec.base };
   cache.set(name, ch);
   return ch;

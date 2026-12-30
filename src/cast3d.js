@@ -317,10 +317,10 @@ export function addFace(ch, opts = {}) {
     roughness: 0.62, metalness: 0.0, envMapIntensity: 0.5
   });
   const dark = new THREE.MeshStandardMaterial({ color: 0x1d1410, roughness: 0.6, metalness: 0.0 });
-  const white = new THREE.MeshStandardMaterial({ color: 0xded8cd, roughness: 0.36, metalness: 0.0, envMapIntensity: 0.5 });
+  const white = new THREE.MeshStandardMaterial({ color: 0x6a5a4a, roughness: 0.65, metalness: 0.0, envMapIntensity: 0.25 });
   const irisMat = new THREE.MeshStandardMaterial({ color: opts.iris || 0x2b1c12, roughness: 0.20, metalness: 0.0, envMapIntensity: 1.0 });
   const lip = new THREE.MeshStandardMaterial({
-    color: (skinMat && skinMat.color) ? skinMat.color.clone().multiplyScalar(0.80) : new THREE.Color('#6b4230'),
+    color: (skinMat && skinMat.color) ? skinMat.color.clone().multiplyScalar(0.62) : new THREE.Color('#6b4230'),
     roughness: 0.5, metalness: 0.0
   });
   const mouthMat = new THREE.MeshStandardMaterial({ color: 0x1a0d0b, roughness: 0.85, metalness: 0.0 });
@@ -330,7 +330,7 @@ export function addFace(ch, opts = {}) {
   // because the box includes the hair volume above the skull
   const eyeSep = 0.036;
   const eyeVert = 0.012;
-  const eyeR = 0.0185;
+  const eyeR = 0.0158;
 
   const eyes = [];
   for (const sgn of [-1, 1]) {
@@ -339,7 +339,7 @@ export function addFace(ch, opts = {}) {
     const ball = new THREE.Mesh(new THREE.SphereGeometry(eyeR, 16, 12), white);
     ball.scale.set(1.0, 0.80, 0.45);
     eyeG.add(ball);
-    const ir = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.46, 12, 10), irisMat);
+    const ir = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 0.56, 12, 10), irisMat);
     ir.position.set(0, 0, eyeR * 0.26);
     ir.scale.set(1, 1, 0.42);
     eyeG.add(ir);
@@ -351,7 +351,7 @@ export function addFace(ch, opts = {}) {
     const lid = new THREE.Mesh(new THREE.SphereGeometry(eyeR * 1.04, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.46), skin);
     lid.position.z = -eyeR * 0.02;
     lidG.add(lid);
-    lidG.rotation.x = -0.10;
+    lidG.rotation.x = -0.42;
     eyeG.add(lidG);
     eyes.push({ eyeG, lidG, sgn });
   }
@@ -403,7 +403,7 @@ export function addFace(ch, opts = {}) {
     dbg: Object.assign(meas, { used: sane ? 'measured' : 'bone', hh, depth, hw: +hw.toFixed(4), C: [+C.x.toFixed(3), +C.y.toFixed(3), +C.z.toFixed(3)] }),
     blink(v2) {
       const a = Math.max(0, Math.min(1, v2));
-      for (const e of eyes) e.lidG.rotation.x = -0.10 + a * 1.7;
+      for (const e of eyes) e.lidG.rotation.x = -0.42 + a * 1.9;
     },
     mouth(open, shape = 0) {
       const o = Math.max(0, Math.min(1, open));
