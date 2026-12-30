@@ -248,7 +248,7 @@ export function buildBody(root, meshes, look = {}) {
     palm.castShadow = true; parent.add(palm);
     rig.push({ side, arm, fore, hand, palm, fingers,
       sleeve: limb(cloth, 18), upper: limb(skin, 16), lower: limb(skin, 16),
-      elbow: ball(skin, 0.036), shoulder: ball(cloth, 0.045), lip, hideSleeve: !!look.suitShirt });
+      elbow: ball(skin, 0.036), shoulder: ball(cloth, 0.050), lip, hideSleeve: !!look.suitShirt });
   }
   function fitArms() {
     for (const r of rig) {
@@ -262,7 +262,7 @@ export function buildBody(root, meshes, look = {}) {
       r.elbow.position.copy(e);
       r.lip.position.copy(cuff);
       r.lip.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
-      r.shoulder.position.copy(s); r.shoulder.scale.set(1.15, 0.82, 1.05);
+      r.shoulder.position.copy(s); r.shoulder.scale.set(1.02, 0.92, 1.02);
       r.lip.scale.setScalar(0.052);
       // palm from the wrist to the knuckles
       const knuck = W(bones[r.side + 'HandMiddle1'] || r.hand);
@@ -298,15 +298,20 @@ export function buildBody(root, meshes, look = {}) {
   window.__fitArms = fitArms;
 
   // the shirt: one clean shell over the torso, waist to collar
+  // the shell follows the avatar's own bones so it fits any build
+  const bp = (n) => { const bb = bones[n]; if (!bb) return null; const v = new THREE.Vector3(); bb.getWorldPosition(v); return v; };
+  const hipV = bp('Hips'), waV = bp('Spine1') || bp('Spine'), chV = bp('Spine2'), nkV = bp('Neck'), armV = bp('LeftArm');
+  const hipY = hipV ? hipV.y : 0.95, waY = waV ? waV.y : 1.14, chY = chV ? chV.y : 1.26;
+  const nkY = nkV ? nkV.y : 1.41, shX = armV ? Math.abs(armV.x) : 0.152, armY = armV ? armV.y : 1.39;
   const rings = [
-    { y: 0.985, rx: 0.132, rz: 0.096 },
-    { y: 1.055, rx: 0.138, rz: 0.100 },
-    { y: 1.140, rx: 0.158, rz: 0.108 },
-    { y: 1.230, rx: 0.176, rz: 0.114 },
-    { y: 1.310, rx: 0.178, rz: 0.112 },
-    { y: 1.375, rx: 0.176, rz: 0.106 },
-    { y: 1.418, rx: 0.140, rz: 0.090 },
-    { y: 1.442, rx: 0.088, rz: 0.070 },
+    { y: hipY + 0.040, rx: shX * 0.86, rz: shX * 0.60 },
+    { y: waY, rx: shX * 0.88, rz: shX * 0.60 },
+    { y: (waY + chY) / 2, rx: shX * 1.00, rz: shX * 0.66 },
+    { y: chY, rx: shX * 1.09, rz: shX * 0.70 },
+    { y: armY - 0.020, rx: shX * 1.26, rz: shX * 0.78 },
+    { y: armY + 0.030, rx: shX * 1.22, rz: shX * 0.76 },
+    { y: nkY - 0.020, rx: shX * 0.86, rz: shX * 0.60 },
+    { y: nkY + 0.012, rx: shX * 0.46, rz: shX * 0.36 },
   ];
   const shirt = new THREE.Mesh(shell(rings, 28), cloth);
   shirt.visible = !(look.ownShirt || look.suitShirt);
@@ -315,25 +320,51 @@ export function buildBody(root, meshes, look = {}) {
   const spine = bones.Spine2 || bones.Spine1 || bones.Spine;
   if (spine) attachWorld(root, shirt, spine); else (root.parent || root).add(shirt);
 
+  // the hem: a folded band that closes the bottom of the shell so it reads as cloth over the mundu
+  const hemBand = new THREE.Mesh(new THREE.TorusGeometry(shX * 0.86, 0.009, 8, 30), cloth);
+  hemBand.rotation.x = Math.PI / 2;
+  hemBand.scale.set(1, 0.60 / 0.86, 1);
+  hemBand.position.set(0, hipY + 0.040, 0);
+  hemBand.castShadow = true;
+  if (spine) attachWorld(root, hemBand, spine); else (root.parent || root).add(hemBand);
+
   // collar band
   const collar = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.011, 10, 26), cloth);
   collar.visible = !(look.ownShirt || look.suitShirt);
   collar.rotation.x = Math.PI / 2;
   collar.scale.set(1, 1, 0.86);
-  collar.position.set(0, 1.437, 0.004);
+  collar.position.set(0, nkY - 0.006, 0.004);
   collar.castShadow = true;
   if (spine) attachWorld(root, collar, spine); else (root.parent || root).add(collar);
 
   // placket and buttons down the front
   const placket = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.375, 0.012), cloth);
   placket.visible = !(look.ownShirt || look.suitShirt);
-  placket.position.set(0, 1.232, 0.106);
+  placket.position.set(0, (waY + chY) / 2 - 0.01, shX * 0.70);
   if (spine) attachWorld(root, placket, spine); else (root.parent || root).add(placket);
   for (let i = 0; i < 5; i++) {
     const b = new THREE.Mesh(new THREE.SphereGeometry(0.0085, 10, 8), flat('#e6dcc6', 0.8));
     b.visible = !(look.ownShirt || look.suitShirt);
-    b.position.set(0, 1.075 + i * 0.072, 0.114);
+    b.position.set(0, waY - 0.02 + i * (chY - waY) * 0.30, shX * 0.755);
     if (spine) attachWorld(root, b, spine); else (root.parent || root).add(b);
+  }
+
+  // sandals: a dark sole and a strap across the foot, on the foot bones
+  for (const side of ['Left', 'Right']) {
+    const ft = bones[side + 'Foot'], toe = bones[side + 'ToeBase'] || bones[side + 'Toe'];
+    if (!ft) continue;
+    const fp = new THREE.Vector3(); ft.getWorldPosition(fp);
+    const tp = new THREE.Vector3(); if (toe) toe.getWorldPosition(tp); else tp.copy(fp).add(new THREE.Vector3(0, 0, 0.12));
+    const len = Math.max(0.14, Math.abs(tp.z - fp.z) * 0.95 + 0.055);
+    const sole = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.028, len), flat(look.shoe || '#3a2a1e', 0.9));
+    sole.position.set(fp.x, fp.y - 0.058, (fp.z + tp.z) / 2 + 0.030);
+    sole.castShadow = true; sole.receiveShadow = true;
+    root.parent ? root.parent.add(sole) : root.add(sole);
+    if (ft) attachWorld(root, sole, ft);
+    const strap = new THREE.Mesh(new THREE.BoxGeometry(0.078, 0.016, 0.038), flat(look.shoe || '#3a2a1e', 0.9));
+    strap.position.set(fp.x, fp.y - 0.030, fp.z + 0.035);
+    strap.castShadow = true;
+    attachWorld(root, strap, ft);
   }
 
   window.__body = { hands, rig: rig.length };
