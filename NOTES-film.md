@@ -845,3 +845,15 @@ Fastest next test: give hairMat emissive '#241a12' and color '#241a12' - if the 
 it was lighting/normals, if it stays cream the material is not the one drawing. Then
 hairMesh.geometry.computeVertexNormals() and hairMesh.bind(headMesh.skeleton) without the bind
 matrix argument.
+
+## 12:48 white shirt solved, shot 5 reframe attempt
+- The "white shirt" was albedo, not a material bug: #b9b09c under the day key + fill clips to white.
+  Babu now #7d7563 / trousers #9a927f; sampled shirt pixels (167,153,130) = a real beige.
+- `window.__rpm` is now the default cast (`cast=pack` gives the old Quaternius path).
+- Shot 5 (glass close-up) was aimed at the bench, not the glass: POS.glass sits at at(-0.95,-0.85,1.01)
+  inside the shop, the old look target P(1.55,-1.25,0.50) is the veranda bench. Four camera placements
+  tried (out -0.28/-0.42/-0.46, y 1.16/1.20/1.46); all still blocked by a large pale slab between
+  camera and the glass, plus the counter-top edge cutting the glass in half. NEXT: identify the
+  occluder in shot 5's scene (window.__shot.scene, raycast from the camera) and either move the camera
+  over it or move the glass onto the visible part of the counter. Shot 5 stays flagged weak.
+- Shot 17 still reads: empty rain street, no figure in frame -> framing/blocking pass needed.
