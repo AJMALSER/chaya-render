@@ -1175,3 +1175,14 @@ stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
 - Open: arm rotation direction (rotating LeftArm about +Z by -0.62 crosses the chest instead of
   dropping to the side; try +0.62 on the left). Hair cap still too small. Beard mesh reads as a
   heavy black moustache - replace with a modelled moustache.
+
+## 18:02 - bone scale trap
+- Bones in this rig carry a scale. `Object3D.attach()` then distorts anything parented to them (the
+  moustache ballooned to cover the whole face), and `rotateOnWorldAxis` on an arm bone barely moves
+  the hand. Keep added pieces in world space, and if a piece must follow a bone, compensate for the
+  bone's scale.
+- `Box3.setFromObject()` on a skinned head is not reliable for sizing (returns a much taller box once
+  the model is posed); size face pieces from fixed metric values (head height ~0.24 m), not from h.
+- State: shirt, placket, buttons, collar, sleeves with rolled cuffs and bare forearms, mundu with gold
+  kasavu, shoes all read correctly. Open: moustache size, hair cap invisible (suspect backface/dome),
+  arms still in the A-pose (45 deg out).

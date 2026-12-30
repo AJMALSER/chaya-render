@@ -80,6 +80,7 @@ export function dressRpm(root, look = {}, opts = {}) {
   // the garment's own sleeve region skins to the wrong bones, so it is cut out and rebuilt
   window.__cut = cutSleeves(top, meshes, root);
   addHair(root, meshes, look);
+  if (look.moustache !== false) addMoustache(root, meshes, look);
   addCollar(root, meshes, look);
 
   return { meshes };
@@ -232,21 +233,21 @@ export function addHair(root, meshes, look = {}) {
   const h = box.max.y - box.min.y;
   const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.98, metalness: 0.0 });
   const g = new THREE.Group();
-  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), mat);
-  cap.scale.set(h * 0.385, h * 0.34, h * 0.41);
-  cap.position.set(0, box.max.y - h * 0.215, -h * 0.010);
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 26, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), mat);
+  cap.scale.set(h * 0.395, h * 0.315, h * 0.425);
+  cap.position.set(0, box.max.y - h * 0.175, -h * 0.012);
   cap.castShadow = true;
   g.add(cap);
   for (let i = 0; i < 9; i++) {
     const a = (i / 9 - 0.5) * 2.3;
     const c = new THREE.Mesh(new THREE.SphereGeometry(h * 0.062, 10, 8), mat);
-    c.position.set(Math.sin(a) * h * 0.285, box.max.y - h * 0.235 + Math.cos(a) * h * 0.02, Math.cos(a) * h * 0.26);
+    c.position.set(Math.sin(a) * h * 0.26, box.max.y - h * 0.19 + Math.cos(a) * h * 0.015, Math.cos(a) * h * 0.235);
     c.scale.set(1, 0.7, 0.9);
     g.add(c);
   }
   root.add(g);
   let headBone = null; root.traverse((o) => { if (!headBone && /^Head$/i.test(o.name || '')) headBone = o; });
-  if (headBone) { g.updateMatrixWorld(true); headBone.attach(g); }
+  // NOTE: bones in this rig carry a scale, so attach() distorts the piece; keep it in world space
   return g;
 }
 
@@ -263,6 +264,29 @@ export function addCollar(root, meshes, look = {}) {
   c.castShadow = true;
   root.add(c);
   let neck = null; root.traverse((o) => { if (!neck && /^Neck$/i.test(o.name || '')) neck = o; });
-  if (neck) { c.updateMatrixWorld(true); neck.attach(c); }
+  // world space: the neck bone carries a scale
   return c;
+}
+
+// a trimmed moustache, modelled rather than borrowed from the avatar's full beard
+export function addMoustache(root, meshes, look = {}) {
+  const head = meshes['Wolf3D_Head'];
+  if (!head) return null;
+  const box = new THREE.Box3().setFromObject(head);
+  const h = box.max.y - box.min.y;
+  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(look.hair || '#1c120c'), roughness: 0.95 });
+  const g = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const half = new THREE.Mesh(new THREE.CapsuleGeometry(h * 0.028, h * 0.085, 4, 10), mat);
+    half.rotation.z = Math.PI / 2;
+    half.rotation.y = s * 0.22;
+    half.position.set(s * h * 0.075, box.min.y + h * 0.215, box.max.z - h * 0.055);
+    half.scale.set(1, 1, 0.5);
+    half.castShadow = true;
+    g.add(half);
+  }
+  root.add(g);
+  let headBone = null; root.traverse((o) => { if (!headBone && /^Head$/i.test(o.name || '')) headBone = o; });
+  // NOTE: bones in this rig carry a scale, so attach() distorts the piece; keep it in world space
+  return g;
 }

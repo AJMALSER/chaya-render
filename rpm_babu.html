@@ -108,7 +108,7 @@ function rollSleeves(mesh, bones, keep = 0.45) {
   return idx.length - out.length;
 }
 
-const LOOK = { skin: '#8d5a37', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: true };
+const LOOK = { skin: '#8d5a37', hair: '#1c120c', shirt: '#efe4cd', cloth: '#f6f1e2', border: '#c19a3c', mundu: true, shoe: '#2c2119', moustache: false };
 
 try {
   const ch = await loadCharacter('/models/readyplayer.me.glb');
@@ -150,8 +150,12 @@ try {
   {
     const Z = new THREE.Vector3(0, 0, 1);
     const la = bones.LeftArm, ra = bones.RightArm;
-    if (la) la.rotateOnWorldAxis(Z, -0.62);
-    if (ra) ra.rotateOnWorldAxis(Z, 0.62);
+    const A = Q.get('arm') !== null ? parseFloat(Q.get('arm')) : 0;
+    const all = [];
+    ch.root.traverse((o) => { if (o.isBone && /^(Left|Right)Arm$/.test(o.name || '')) all.push(o); });
+    ch.root.traverse((o) => { if (o.isSkinnedMesh && o.skeleton) for (const b of o.skeleton.bones) if (/^(Left|Right)Arm$/.test(b.name || '') && !all.includes(b)) all.push(b); });
+    for (const b of all) b.rotateOnWorldAxis(Z, /^Left/.test(b.name) ? A : -A);
+    window.__posedBones = all.length;
     ch.root.updateMatrixWorld(true);
   }
   dressRpm(ch.root, LOOK, { noStrip: Q.get('nostrip') === '1' });
@@ -187,7 +191,7 @@ try {
   else if (VIEW === 'gesture') { camera.position.set(1.9, cy + 0.55, 2.9); camera.lookAt(0, cy + 0.28, 0); }
   else if (VIEW === 'waist') { camera.position.set(0.2, cy + 0.35, 2.6); camera.lookAt(0, cy + 0.25, 0); }
   camera.updateProjectionMatrix();
-  window.__h = { Ht, headY, cy, v: 10, sl: window.__sleeveDbg, cut: window.__cut, b3: window.__bones3, geo: window.__geo, arms: window.__arms, hat: window.__hatTris };
+  window.__h = { Ht, headY, cy, v: 11, posed: window.__posedBones, sl: window.__sleeveDbg, cut: window.__cut, b3: window.__bones3, geo: window.__geo, arms: window.__arms, hat: window.__hatTris };
 
   renderer.render(scene, camera);
   window.__renderFrame = () => { renderer.render(scene, camera); return true; };
