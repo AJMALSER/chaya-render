@@ -343,4 +343,5 @@ export async function initShot() {
   window.__ready = true;
   window.__renderFrame = (t) => { update(t); composer.render(0.016); return true; };
   window.__shot = { n, scene, camera, cast, props, world, renderer, S };
+  if (!window.THREE) window.THREE = THREE;
 }

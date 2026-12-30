@@ -857,3 +857,13 @@ matrix argument.
   occluder in shot 5's scene (window.__shot.scene, raycast from the camera) and either move the camera
   over it or move the glass onto the visible part of the counter. Shot 5 stays flagged weak.
 - Shot 17 still reads: empty rain street, no figure in frame -> framing/blocking pass needed.
+- 12:54 Set geometry learned the hard way: the counter is at out -1.3 (0.7 deep, front lip out -0.95,
+  top surface y 1.01). POS.glass = at(-0.95,-0.85,1.01) puts the glass exactly ON the front lip, so from
+  the customer side the counter top cuts across it and the counter front (plank material) fills the rest.
+  Shot 5 is left at the P(-0.42,-0.62,1.20) / look P(-0.95,-0.85,1.00) framing: the glass reads, low angle.
+  NEXT for shot 5: put the glass at out -1.25 (on the counter top, not the lip) AND shoot from inside the
+  shop (out -1.9, y 1.30) looking out, so the counter surface and the shop behind carry the frame.
+  `probe5.js` (raycast from the camera, nearest meshes) is committed for that pass.
+- GitHub Actions is queueing: runs 52696759640, 52696821436, 52701283600 all sat `queued` for 7+ minutes
+  on 2026-12-30; the token has no Actions scope so runs cannot be cancelled from here. Poll before assuming
+  a run is broken; the newest commit is e7ab66c.
