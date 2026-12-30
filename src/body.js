@@ -147,6 +147,13 @@ export function ownHair(root, meshes, look = {}) {
       for (const i of set) {
         pos.setXYZ(i, c.x + (pos.getX(i) - c.x) * sx + ox, c.y + (pos.getY(i) - c.y) * sy + oy, c.z + (pos.getZ(i) - c.z) * sz + oz);
       }
+      // flatten the fedora's centre crease so the top reads as a crop, not a hat
+      if (look.crownFlatten) {
+        let ymax = -9;
+        for (const i of set) ymax = Math.max(ymax, pos.getY(i));
+        const cut = ymax - look.crownFlatten;
+        for (const i of set) if (pos.getY(i) > cut) pos.setY(i, cut);
+      }
       pos.needsUpdate = true;
     }
   }

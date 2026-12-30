@@ -1236,3 +1236,14 @@ stylised humans about 4.3 heads tall with real anatomy. New rig: src/human.js.
 - Head: reshaping the fedora crown into a short crop works in principle (dark dome on top, side
   hair kept) but the side hair breaks into fragments at the temples and the crown has a pinch at
   the front. Needs another pass on crownScale/crownOffset and a crop of island 0.
+
+## 19:01 - Mixamo pair rendered and rejected; crown still reads as a hat
+- models/Soldier.glb is Mixamo's "vanguard": a sci-fi armoured suit with a full helmet, one mesh
+  (vanguard_Mesh, 7325 verts) plus a visor. There is no face and no shirt under it. Rendered with
+  charview.html (same lights/camera as the RPM views): /downloads/char/cv_*_sol.png.
+- models/Michelle.glb is a stylized woman with afro puffs, headphones, sunglasses, crop top and
+  yellow trousers. Also unusable. Frames: /downloads/char/cv_*_mic.png.
+- Generic GLB viewer added: charview.html + char_views.js (EXTRA='&model=/models/x.glb').
+- Crown pass: crown scaled, flattened crease, side hair cropped at 1.443 - still reads as a hat
+  sitting on long hair. Frames v47_*. Gesture view now shows the raised arm correctly (arm refit
+  works after the pose).
