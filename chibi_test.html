@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ml">
+<head>
+<meta charset="utf-8">
+<title>chibi cast</title>
+<style>html,body{margin:0;background:#cfe8f4;overflow:hidden}#c{display:block}</style>
+<script type="importmap">
+{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { buildChibi, CHIBI_CAST } from '/src/chibi.js';
+import { ensureMalayalamFont } from '/src/fonts.js';
+
+const W = 1080, H = 1920;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+renderer.setSize(W, H, false);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#bfe4f5');
+const camera = new THREE.PerspectiveCamera(30, W / H, 0.1, 100);
+
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8ec95c, 1.9);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff3d8, 2.4);
+sun.position.set(-4, 9, 7);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.left = -4; sun.shadow.camera.right = 4;
+sun.shadow.camera.top = 6; sun.shadow.camera.bottom = -2;
+scene.add(sun);
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x8ec95c, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+const who = ['babu', 'soman', 'suni', 'philip'];
+const chars = who.map((n, i) => {
+  const spec = Object.assign({}, CHIBI_CAST[n], { name: n, height: CHIBI_CAST[n].height * 1.22 });
+  const ch = buildChibi(spec);
+  ch.root.position.set((i - (who.length - 1) / 2) * 1.0, 0, 0);
+  ch.root.rotation.y = 0;
+  scene.add(ch.root);
+  return ch;
+});
+
+await ensureMalayalamFont();
+camera.position.set(0, 1.35, 8.2);
+camera.lookAt(0, 1.05, 0);
+
+const open = parseFloat(new URLSearchParams(location.search).get('open') || '0.6');
+for (const ch of chars) { ch.update(1.2, {}); ch.face.mouth(open); }
+renderer.render(scene, camera);
+window.__ready = true;
+</script>
+</body>
+</html>

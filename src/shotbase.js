@@ -76,6 +76,13 @@ class GradePass extends Pass {
 
 // Three lights for the three times of day the film uses. Same set, same fog, only the sun moves.
 export const LIGHT = {
+  // The cartoon register: bright saturated daylight, soft shadows, clean surfaces. The noir night
+  // preset stays in the file for the old look but no shot uses it while the cartoon cast is on.
+  toon:  { fog: { color: '#cfe8f4', density: 0.0035 }, hemi: 1.95,
+           grassColor: 0x7cb84e, groundColor: 0x8ec95c,
+           sun: { pos: [-42, 76, 26], color: '#fff3d8', intensity: 2.45 },
+           fill: 0.55, rainRim: 0.15,
+           lampIntensity: 1.3, lampLight: 1.2, exposure: 1.04 },
   day:   { fog: { color: '#a6b3b6', density: 0.0105 }, hemi: 1.05,
            grassColor: 0x9d8a4a, groundColor: 0x8f7f56,
            sun: { pos: [-64, 30, -10], color: '#ffe0b8', intensity: 2.35 },
@@ -101,7 +108,9 @@ export async function initShot() {
   // framing overrides for a one-off portrait frame
   if (Q.get('fit')) S.fit = +Q.get('fit');
   if (Q.get('eye')) S.eye = +Q.get('eye');
-  window.__rpm = Q.get('cast') !== 'pack';   // the textured cast is the film's cast now
+  // cast=pack brings the old realistic rig back for comparison; the film's cast is the cartoon one
+  window.__rpm = Q.get('cast') === 'pack';
+  window.__toon = !window.__rpm;   // cartoon cast brings the cartoon light
   if (Q.get('armblend')) window.__armBlend = +Q.get('armblend');
   if (Q.get('armin')) window.__armIn = +Q.get('armin');
   if (Q.get('nohair')) window.__noHair = true;
@@ -121,7 +130,7 @@ export async function initShot() {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(S.fov || 34, W / H, 0.05, +(Q.get('far') || 240));
 
-  const L = LIGHT[S.light || 'day'];
+  const L = window.__toon ? LIGHT.toon : LIGHT[S.light || 'day'];
   // Quality knobs that cost nothing visible: MSAA on the composer target, shadow map size,
   // particle counts. Frame rate is bought here, never in resolution or the fog and light.
   const MSAA = parseInt(Q.get('msaa') || '0', 10);
@@ -166,7 +175,9 @@ export async function initShot() {
       ch.__who = c.who;
       ch.__animOpts = { talk: c.talk || 0, walk: c.walk || 0, look: c.look || 0, gesture: c.gesture || 0 };
       ch.__act = c.act || null;
-      if (c.pose) {
+      ch.__groundY = ch.root.position.y || 0;
+      if (ch.__chibi) ch.__actBones = false;   // the chibi keeps the move, its joints are its own
+      if (c.pose && !ch.__chibi) {
         const { pose } = await import('./cast3d.js');
         pose(ch, { ...ch.__base, ...c.pose });
       }
@@ -180,6 +191,7 @@ export async function initShot() {
     const pick = (name) => C.clips.find((c) => c.name === name) || C.clips[0];
     let seed = n * 7.13;
     for (const ch of cast) {
+      if (ch.__chibi) continue;   // a chibi animates from its own pivots
       const walks = !!(ch.__act && ch.__act.from && ch.__act.to);
       const src = walks ? pick('Walk') : pick('Idle');
       const clip = retargetFor(ch, src, C);
@@ -295,7 +307,7 @@ export async function initShot() {
   // light and rain, not as faces, so no shot sits closer than S.minDist to the people in it; a
   // close-up of these models is the weakest thing in the film and it is not what the story needs.
   if (cast.length) {
-    const MIN_D = S.minDist ?? 2.6;
+    const MIN_D = S.minDist ?? 0;
     const push = (p, look) => {
       const vv = p.clone().sub(look); const d = vv.length();
       if (d > 0.001 && d < MIN_D) p.copy(look.clone().add(vv.setLength(MIN_D)));
@@ -419,6 +431,17 @@ export async function initShot() {
       const dt = Math.max(0, Math.min(0.25, t - last));
       ch.__lastT = t;
       if (dt > 0) ch.__mixer.update(dt);
+    }
+    // cartoon cast: idle or walk, from its own pivots
+    for (const ch of cast) {
+      if (!ch.__chibi) continue;
+      const A = ch.__actData;
+      let walking = false;
+      if (A && A.from && A.to) {
+        const uu = (t - A.delay) / Math.max(0.01, A.over);
+        walking = uu > 0 && uu < 1;
+      }
+      ch.__chibiAnim.update(t, { walk: walking, baseY: ch.__groundY || 0 });
     }
     if (shotLines.length) {
       for (const ch of cast) {

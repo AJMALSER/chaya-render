@@ -2,6 +2,7 @@
 // Every person is one body off the same rig, told apart by build, age, colour and posture,
 // because the film keeps them in the same clothes through all 35 shots.
 import { loadCharacter, tint, pose, addFace } from './cast3d.js';
+import { buildChibi, CHIBI_CAST } from './chibi.js';
 import * as THREE from 'three';
 
 // These packs name their materials by colour, not by garment, so tinting by name paints a man
@@ -247,6 +248,19 @@ export const RPM_CAST = {
 };
 
 export async function getChar(name, base = 'models/') {
+  // Cartoon style (main's direction, 16:25): the cast is built from rounded primitives, not
+  // loaded from the realistic packs. window.__rpm=1 still brings the old rig back for comparison.
+  if (!window.__rpm) {
+    // the shots were framed for a 1.7 m figure; a chibi keeps its proportions but is built to
+    // a height that keeps those compositions (and the camera heights) working
+    const base = CHIBI_CAST[name] || CHIBI_CAST.babu;
+    const spec = Object.assign({}, base, { name, height: (base.height || 1.3) * 1.22 });
+    const ch = buildChibi(spec);
+    ch.name = name; ch.spec = spec; ch.__chibi = true; ch.__chibiAnim = ch;
+    ch.bones = {}; ch.materials = {}; ch.__base = {};
+    ch.height = spec.height || 1.3;
+    return ch;
+  }
   if (window.__rpm) {
     if (cache.has('rpm:' + name)) return cache.get('rpm:' + name);
     const spec = Object.assign({}, RPM, RPM_CAST[name] || RPM_CAST.babu);
